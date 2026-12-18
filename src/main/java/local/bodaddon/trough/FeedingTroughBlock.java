@@ -1,5 +1,6 @@
 package local.bodaddon.trough;
 
+import local.bodaddon.Safeguard;
 import com.mojang.serialization.MapCodec;
 import local.bodaddon.ModBlocks;
 import net.minecraft.core.BlockPos;
@@ -123,7 +124,7 @@ public class FeedingTroughBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(footPos(state, pos)) instanceof FeedingTroughBlockEntity trough) {
             if (player.isShiftKeyDown() && level instanceof ServerLevel server) {
-                trough.status(server).forEach(line -> player.displayClientMessage(line, false));
+                Safeguard.run(Safeguard.Feature.TROUGH, () -> trough.status(server).forEach(line -> player.displayClientMessage(line, false)));
             } else {
                 player.openMenu(trough);
             }

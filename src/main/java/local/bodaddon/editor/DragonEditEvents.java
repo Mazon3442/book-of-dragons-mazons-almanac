@@ -1,5 +1,6 @@
 package local.bodaddon.editor;
 
+import local.bodaddon.Safeguard;
 import local.bodaddon.ModItems;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.minecraft.nbt.Tag;
@@ -25,14 +26,14 @@ public final class DragonEditEvents {
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player) SketchbookSessions.tick(player);
+        if (event.getEntity() instanceof ServerPlayer player) Safeguard.run(Safeguard.Feature.EDITOR, () -> SketchbookSessions.tick(player));
     }
 
     @SubscribeEvent
     public static void onTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof DragonBase d) || !(d.level() instanceof ServerLevel)) return;
         if ((d.tickCount + d.getId()) % PERIOD != 0) return;
-        if (d.getPersistentData().contains(DragonEdits.TRAITS_KEY, Tag.TAG_LIST)) DragonEdits.applyTraits(d);
+        if (d.getPersistentData().contains(DragonEdits.TRAITS_KEY, Tag.TAG_LIST)) Safeguard.run(Safeguard.Feature.EDITOR, () -> DragonEdits.applyTraits(d));
     }
 
     private DragonEditEvents() {}

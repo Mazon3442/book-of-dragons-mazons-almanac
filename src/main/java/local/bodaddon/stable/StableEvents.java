@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import local.bodaddon.BodAddonConfig;
+import local.bodaddon.Safeguard;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.magister.liberanimalium.fauna.api.Order;
 import net.magister.liberanimalium.fauna.core.FaunaMind;
@@ -47,6 +48,11 @@ public final class StableEvents {
     public static void onTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof DragonBase dragon) || !(dragon.level() instanceof ServerLevel level)) return;
         if ((dragon.tickCount + dragon.getId()) % CHECK_PERIOD != 0) return;
+        // If the plate ever has to switch off, each dragon it was holding is handed back to the engine on its next check.
+        Safeguard.run(Safeguard.Feature.STABLE_PLATE, () -> tick(level, dragon), () -> release(dragon));
+    }
+
+    private static void tick(ServerLevel level, DragonBase dragon) {
         FaunaMind mind = dragon.faunaMind();
         if (mind == null) return;
         CompoundTag data = dragon.getPersistentData();
@@ -68,6 +74,19 @@ public final class StableEvents {
             data.remove(RESTING_KEY);
             pin(mind, data, false);
         }
+    }
+
+    /** Whether the plate is holding this dragon now, or let it go only to eat or sleep. */
+    public static boolean wasHeld(CompoundTag data) {
+        return data.getBoolean(HELD_KEY) || data.getBoolean(RESTING_KEY);
+    }
+
+    private static void release(DragonBase dragon) {
+        CompoundTag data = dragon.getPersistentData();
+        if (!wasHeld(data)) return;
+        data.remove(HELD_KEY);
+        data.remove(RESTING_KEY);
+        if (dragon.faunaMind() != null) dragon.faunaMind().forceComply(Float.NaN);
     }
 
     /** Pins compliance at 1, or hands it back to the engine (NaN) if this class pinned it. */
@@ -119,7 +138,8 @@ public final class StableEvents {
     @SubscribeEvent
     public static void onDamaged(LivingDamageEvent.Post event) {
         if (event.getEntity() instanceof DragonBase dragon && !dragon.level().isClientSide && event.getNewDamage() > 0) {
-            dragon.getPersistentData().putLong(HURT_KEY, dragon.level().getGameTime());
+            Safeguard.run(Safeguard.Feature.STABLE_PLATE,
+                () -> dragon.getPersistentData().putLong(HURT_KEY, dragon.level().getGameTime()));
         }
     }
 
@@ -127,6 +147,10 @@ public final class StableEvents {
     @SubscribeEvent
     public static void onLevelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.getGameTime() % 200 != 0) return;
+        Safeguard.run(Safeguard.Feature.STABLE_PLATE, () -> forgetBrokenSigns(level));
+    }
+
+    private static void forgetBrokenSigns(ServerLevel level) {
         PlateData data = PlateData.get(level);
         for (BlockPos[] pair : data.pairs()) {
             boolean signGone = level.isLoaded(pair[0]) && !(level.getBlockState(pair[0]).getBlock() instanceof StableSignBlock);

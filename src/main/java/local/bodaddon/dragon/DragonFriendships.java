@@ -1,5 +1,6 @@
 package local.bodaddon.dragon;
 
+import local.bodaddon.Safeguard;
 import java.util.Objects;
 import java.util.UUID;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
@@ -103,6 +104,10 @@ public final class DragonFriendships {
     public static void onTick(EntityTickEvent.Pre event) {
         if (!(event.getEntity() instanceof DragonBase dragon) || !(dragon.level() instanceof ServerLevel level)) return;
         if ((dragon.tickCount + dragon.getId()) % 20 != 0 || !dragon.isAlive()) return;
+        Safeguard.run(Safeguard.Feature.SAGEFRUIT, () -> keepFriends(level, dragon));
+    }
+
+    private static void keepFriends(ServerLevel level, DragonBase dragon) {
         ListTag stored = dragon.getPersistentData().getList(FRIENDS_KEY, Tag.TAG_INT_ARRAY);
         if (stored.isEmpty()) return;
         ListTag kept = new ListTag();
@@ -122,13 +127,13 @@ public final class DragonFriendships {
     @SubscribeEvent
     public static void onTarget(LivingChangeTargetEvent event) {
         if (event.getEntity() instanceof DragonBase dragon && event.getNewAboutToBeSetTarget() instanceof DragonBase other
-            && friends(dragon, other)) event.setNewAboutToBeSetTarget(null);
+            && Safeguard.call(Safeguard.Feature.SAGEFRUIT, () -> friends(dragon, other), false)) event.setNewAboutToBeSetTarget(null);
     }
 
     @SubscribeEvent
     public static void onDamage(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof DragonBase dragon && event.getSource().getEntity() instanceof DragonBase other
-            && friends(dragon, other)) event.setCanceled(true);
+            && Safeguard.call(Safeguard.Feature.SAGEFRUIT, () -> friends(dragon, other), false)) event.setCanceled(true);
     }
 
     private DragonFriendships() {}

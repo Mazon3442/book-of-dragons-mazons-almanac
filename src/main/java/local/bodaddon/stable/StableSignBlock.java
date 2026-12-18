@@ -1,5 +1,6 @@
 package local.bodaddon.stable;
 
+import local.bodaddon.Safeguard;
 import javax.annotation.Nullable;
 
 import com.mojang.serialization.MapCodec;
@@ -143,7 +144,8 @@ public final class StableSignBlock extends BaseEntityBlock {
         if (player instanceof ServerPlayer sp && level instanceof ServerLevel server
                 && level.getBlockEntity(pos) instanceof StableSignBlockEntity sign) {
             if (player.isShiftKeyDown()) {
-                StableEvents.status(server, pos, sign.name()).forEach(line -> player.displayClientMessage(line, false));
+                Safeguard.run(Safeguard.Feature.STABLE_PLATE, () ->
+                    StableEvents.status(server, pos, sign.name()).forEach(line -> player.displayClientMessage(line, false)));
             } else {
                 StablePayloads.sendOpen(sp, pos, sign.name());
             }

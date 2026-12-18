@@ -1,5 +1,6 @@
 package local.bodaddon.editor;
 
+import local.bodaddon.Safeguard;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,7 +25,9 @@ public class DragonEditorItem extends Item {
             player.displayClientMessage(Component.translatable("bodaddon.editor.creative_only"), true);
             return InteractionResult.FAIL;
         }
-        if (player instanceof ServerPlayer sp) EditorPayloads.sendOpen(sp, DragonEdits.snapshot(sp, dragon));
+        if (player instanceof ServerPlayer sp) {
+            Safeguard.run(Safeguard.Feature.EDITOR, () -> EditorPayloads.sendOpen(sp, DragonEdits.snapshot(sp, dragon)));
+        }
         return InteractionResult.CONSUME;
     }
 }

@@ -1,7 +1,9 @@
 package local.bodaddon.trough;
 
+import local.bodaddon.Safeguard;
 import local.bodaddon.BodAddonConfig;
 import local.bodaddon.ModBlocks;
+import local.bodaddon.dragon.DragonFood;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.magister.liberanimalium.fauna.api.Order;
 import net.magister.liberanimalium.chassis.component.simulation.FaunaNeedsSystem;
@@ -40,7 +42,7 @@ import java.util.UUID;
 
 /**
  * A 27-slot food store. When a dragon within the configured radius (default 16 blocks) is hungry it sets one food from the dragon's diet
- * (favourites first) on the trough as a lure the dragons walk to and eat with their own animation; a dragon that ignores it
+ * (favourites first, see {@link DragonFood}) on the trough as a lure the dragons walk to and eat with their own animation; a dragon that ignores it
  * is fed directly after a while. Being a vanilla container it also works with hoppers and shows the chest screen.
  */
 public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
@@ -65,11 +67,15 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, FeedingTroughBlockEntity trough) {
         if (!(level instanceof ServerLevel server)) return;
+        Safeguard.run(Safeguard.Feature.TROUGH, () -> trough.tick(server, state));
+    }
+
+    private void tick(ServerLevel server, BlockState state) {
         long now = server.getGameTime();
-        if (trough.lure != null) {
-            if (now % LURE_STEP == 0) trough.tickLure(server, state);
-        } else if (now % CHECK_INTERVAL == 0 && !trough.isEmpty()) {
-            trough.startLure(server, state);
+        if (lure != null) {
+            if (now % LURE_STEP == 0) tickLure(server, state);
+        } else if (now % CHECK_INTERVAL == 0 && !isEmpty()) {
+            startLure(server, state);
         }
     }
 
@@ -107,7 +113,8 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
         DragonBase eater = null;
         for (DragonBase dragon : server.getEntitiesOfClass(DragonBase.class, area(state))) {
             if (dragon.isEating()) return;   // somebody is mid-meal: leave it be
-            if (hungry(dragon) && mayWalk(dragon) && (eater == null || dragon.distanceToSqr(item) < eater.distanceToSqr(item))) eater = dragon;
+            if (hungry(dragon) && mayWalk(dragon) && DragonFood.appeal(dragon, item.getItem()) > 0
+                && (eater == null || dragon.distanceToSqr(item) < eater.distanceToSqr(item))) eater = dragon;
         }
         if (eater != null) {
             double dx = eater.getX() - item.getX(), dz = eater.getZ() - item.getZ();
@@ -175,11 +182,12 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
     }
 
     /**
-     * Whether the trough may walk this dragon over to the lure. Not one that is ridden or under a stay order: the trough must
-     * never pull a dragon away from its rider or its post. Those are fed in place once the lure runs out (see feedDirect).
+     * Whether the trough may walk this dragon over to the lure: a wild one, or a tamed one left free to roam. Never one that is
+     * ridden, or told to stay or follow: the trough must not pull a dragon away from its rider, its post or its owner. Those
+     * are fed in place once the lure runs out (see feedDirect).
      */
-    private static boolean mayWalk(DragonBase dragon) {
-        return !dragon.isVehicle() && dragon.order() != Order.STAY;
+    static boolean mayWalk(DragonBase dragon) {
+        return !dragon.isVehicle() && (!dragon.isTame() || dragon.order() == Order.FREE);
     }
 
     private static boolean hungry(DragonBase dragon) {
@@ -195,17 +203,7 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
 
     /** The stack in the trough this dragon likes best among foods it will eat, or empty. */
     private ItemStack bestFoodFor(DragonBase dragon) {
-        ItemStack best = ItemStack.EMPTY;
-        int bestScore = 0;
-        for (ItemStack stack : items) {
-            if (stack.isEmpty() || !dragon.isFood(stack) || dragon.isDislikedFood(stack)) continue;
-            int score = dragon.isFavoriteFood(stack) ? 3 : dragon.isSpecialFood(stack) ? 2 : 1;
-            if (score > bestScore) {
-                best = stack;
-                bestScore = score;
-            }
-        }
-        return best;
+        return DragonFood.best(dragon, items);
     }
 
     /** The renderer draws the contents, so every change goes to nearby clients. */

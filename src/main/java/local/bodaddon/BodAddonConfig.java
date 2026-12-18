@@ -119,11 +119,18 @@ public final class BodAddonConfig {
         return new AttributeRange(floor, floor + width);
     }
 
-    /** Writes the configured ranges into the engine's per-species genetics configs. Safe to call repeatedly. */
+    private static boolean anyRatingSet() {
+        return RATINGS.values().stream().flatMap(row -> row.values().stream()).anyMatch(value -> value.get() != Rating.DEFAULT);
+    }
+
+    /**
+     * Writes the configured ranges into the engine's per-species genetics configs. Safe to call repeatedly. With every rating
+     * on DEFAULT (and none set earlier this session that must be put back) it leaves the engine's genetics untouched.
+     */
     @SuppressWarnings("unchecked")
     static boolean apply() {
         boolean fresh = false;
-        if (!SPEC.isLoaded()) return false;
+        if (!SPEC.isLoaded() || (ORIGINALS.isEmpty() && !anyRatingSet())) return false;
         for (DragonType type : DragonType.values()) {
             String id = type.getSerializedName();
             if (!SpeciesGeneticsConfigRegistry.has(id)) continue;
@@ -165,13 +172,13 @@ public final class BodAddonConfig {
     }
 
     @SubscribeEvent
-    public static void onServerAboutToStart(ServerAboutToStartEvent event) { apply(); }
+    public static void onServerAboutToStart(ServerAboutToStartEvent event) { Safeguard.run(Safeguard.Feature.RATINGS, BodAddonConfig::apply); }
 
     @SubscribeEvent
-    public static void onServerStarted(ServerStartedEvent event) { apply(); }
+    public static void onServerStarted(ServerStartedEvent event) { Safeguard.run(Safeguard.Feature.RATINGS, BodAddonConfig::apply); }
 
     @SubscribeEvent
-    public static void onTagsUpdated(TagsUpdatedEvent event) { apply(); }
+    public static void onTagsUpdated(TagsUpdatedEvent event) { Safeguard.run(Safeguard.Feature.RATINGS, BodAddonConfig::apply); }
 
     /**
      * The engine rebuilds every species config from its raw JSON when a player joins (data sync), which throws our ranges away.
@@ -180,15 +187,17 @@ public final class BodAddonConfig {
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % 20 != 0) return;
-        if (apply()) refreshDragons(event.getServer());
+        Safeguard.run(Safeguard.Feature.RATINGS, () -> {
+            if (apply()) refreshDragons(event.getServer());
+        });
     }
 
     /** The file was edited while the game runs (or the in-game screen saved it). */
     public static void onConfigReloaded(ModConfigEvent.Reloading event) {
         if (event.getConfig().getSpec() != SPEC) return;
-        apply();
+        Safeguard.run(Safeguard.Feature.RATINGS, BodAddonConfig::apply);
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server != null) server.execute(() -> refreshDragons(server));
+        if (server != null) server.execute(() -> Safeguard.run(Safeguard.Feature.RATINGS, () -> refreshDragons(server)));
     }
 
     private BodAddonConfig() {}

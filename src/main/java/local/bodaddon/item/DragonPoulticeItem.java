@@ -1,5 +1,6 @@
 package local.bodaddon.item;
 
+import local.bodaddon.Safeguard;
 import java.util.List;
 import local.bodaddon.editor.DragonEdits;
 import net.minecraft.ChatFormatting;
@@ -59,7 +60,7 @@ public final class DragonPoulticeItem extends DragonCareItem {
             dragon.getPersistentData().putInt(TREATMENT_KEY, remaining - 1);
         } else {
             dragon.getPersistentData().remove(TREATMENT_KEY);
-            DragonEdits.reduceInjuryTime(dragon, RECOVERY_REDUCTION_TICKS);
+            Safeguard.run(Safeguard.Feature.DRAGON_CARE, () -> DragonEdits.reduceInjuryTime(dragon, RECOVERY_REDUCTION_TICKS));
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, dragon.getX(), dragon.getEyeY(), dragon.getZ(), 12, 0.6, 0.3, 0.6, 0.03);
             level.playSound(null, dragon.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.NEUTRAL, 0.4F, 1.4F);
         }

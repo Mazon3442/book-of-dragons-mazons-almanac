@@ -1,5 +1,6 @@
 package local.bodaddon.dragon;
 
+import local.bodaddon.Safeguard;
 import local.bodaddon.BodAddonConfig;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -14,7 +15,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 /**
  * A tamed dragon with a chest eats from it when its food runs low (see {@link BodAddonConfig#CHEST_FEEDING_START}) and keeps
  * eating, one meal after another, until it is full or the chest holds nothing it will eat. It picks the food it likes best
- * among what it will eat, so a well-stocked saddlebag keeps a dragon fed on long trips.
+ * among what it will eat (see {@link DragonFood}), so a well-stocked saddlebag keeps a dragon fed on long trips.
  */
 public final class DragonSaddlebagFeeding {
     private static final int FULL = 100;
@@ -26,6 +27,10 @@ public final class DragonSaddlebagFeeding {
     public static void onTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof DragonBase dragon) || !(dragon.level() instanceof ServerLevel level)) return;
         if ((dragon.tickCount + dragon.getId()) % CHECK_PERIOD != 0) return;
+        Safeguard.run(Safeguard.Feature.CHEST_FEEDING, () -> feed(level, dragon));
+    }
+
+    private static void feed(ServerLevel level, DragonBase dragon) {
         var needs = dragon.getNeedsSystem();
         if (needs == null || !dragon.isTame() || !dragon.hasChest() || !dragon.isAlive() || dragon.isEating()) return;
         var data = dragon.getPersistentData();
@@ -34,7 +39,7 @@ public final class DragonSaddlebagFeeding {
             return;
         }
         if (!data.getBoolean(FEEDING_KEY) && needs.getFoodLevel() > BodAddonConfig.CHEST_FEEDING_START.get()) return;
-        ItemStack food = bestFood(dragon);
+        ItemStack food = DragonFood.best(dragon, dragon.getInventory().getItems());
         if (food.isEmpty() || !needs.eat(food)) {
             data.remove(FEEDING_KEY);   // nothing left it will eat: wait for the next time it is hungry
             return;
@@ -44,22 +49,6 @@ public final class DragonSaddlebagFeeding {
         level.playSound(null, dragon.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.6F, 1.0F);
         food.shrink(1);   // eat() applies the meal but leaves the stack to the caller
         dragon.getInventory().setChanged();
-    }
-
-    private static ItemStack bestFood(DragonBase dragon) {
-        ItemStack best = ItemStack.EMPTY;
-        int bestScore = 0;
-        var inventory = dragon.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
-            if (stack.isEmpty() || !dragon.isFood(stack) || dragon.isDislikedFood(stack) || local.bodaddon.eel.EelDread.isEelItem(stack)) continue;
-            int score = dragon.isFavoriteFood(stack) ? 3 : dragon.isSpecialFood(stack) ? 2 : 1;
-            if (score > bestScore) {
-                best = stack;
-                bestScore = score;
-            }
-        }
-        return best;
     }
 
     private DragonSaddlebagFeeding() {}

@@ -1,5 +1,6 @@
 package local.bodaddon.item;
 
+import local.bodaddon.Safeguard;
 import java.util.List;
 import local.bodaddon.dragon.DragonFriendships;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
@@ -30,7 +31,7 @@ public final class SagefruitItem extends Item {
             player.displayClientMessage(Component.translatable("bodaddon.sagefruit.owner_only"), true);
             return InteractionResult.FAIL;
         }
-        int added = DragonFriendships.befriendNearby(dragon);
+        int added = Safeguard.call(Safeguard.Feature.SAGEFRUIT, () -> DragonFriendships.befriendNearby(dragon), 0);
         if (added == 0) {
             player.displayClientMessage(Component.translatable("bodaddon.sagefruit.no_new_friends"), true);
             return InteractionResult.FAIL;

@@ -1,5 +1,6 @@
 package local.bodaddon.repel;
 
+import local.bodaddon.Safeguard;
 import java.util.List;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.minecraft.core.BlockPos;
@@ -21,6 +22,10 @@ public final class DragonRepel {
 
     /** Drops each wild dragon's target and, unless it is still on its last route, sends it another hop away from the centre. */
     public static void repel(ServerLevel level, Vec3 centre, double radius) {
+        Safeguard.run(Safeguard.Feature.REPELLENT, () -> driveAway(level, centre, radius));
+    }
+
+    private static void driveAway(ServerLevel level, Vec3 centre, double radius) {
         for (DragonBase dragon : wildDragonsNear(level, centre, radius)) {
             dragon.setTarget(null);
             var route = dragon.faunaMind().route();

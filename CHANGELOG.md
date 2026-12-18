@@ -2,6 +2,24 @@
 
 All notable changes to Book of Dragons: Mazon's Almanac. Newest first.
 
+## 0.5.0
+
+A safety release. Nothing in it should change how your game plays, except that dragons hurt by older versions make peace with you. Tested against Book of Dragons 1.4.2, FAUNA Engine 1.3 and NeoForge 21.1.268, with and without Beyond the Bond 0.1.4.
+
+### Fixed
+- **Dragons that turned on you:** FAUNA Engine 1.3 keeps grudges in long-term memory, so a dragon that turned hostile under the old Stable Plate (before 0.4.3) or Sagefruit (before 0.4.1) bugs could stay angry at you after the fix. Every tamed dragon those features touched now forgives its owner once, automatically. It stays tamed, and its bond is unchanged.
+- **Feeding Trough:** it no longer walks a dragon that is following you over to the food. It only walks wild dragons and tamed ones left free to roam. Others are fed where they are.
+
+### New
+- **Dragon Treat:** each treat now also eases a dragon's anger and fear toward you a little. Four treats calm the angriest dragon. A treat is accepted at full bond while the dragon is still upset with you.
+- **Works with Beyond the Bond:** with [Beyond the Bond](https://www.curseforge.com/minecraft/mc-mods/beyond-the-bond) 0.1.4 or newer installed, the Feeding Trough and chest feeding serve each dragon the food it loves first and never a food it hates. Tested with both mods loaded together.
+- **Feeding Trough:** it no longer serves eels, which dragons dread. Chest feeding already skipped them.
+
+### Safety
+- **No more crash loops from updates:** if a future Book of Dragons or FAUNA Engine update breaks one of the Almanac's features, that feature switches itself off until restart instead of crashing your world. A dragon the Stable Plate was holding is let go. Operators get a red chat message naming the feature, and the log has the details to report.
+- **Stat ratings:** the Almanac no longer touches dragon genetics at all unless you have set a stat rating in the config. Before, it re-applied the species' ranges every time a player joined.
+- **Spatial GUI:** if a newer Spatial GUI changes what the flight picking fix hooks into, the fix switches off instead of crashing the client.
+
 ## 0.4.3
 
 A fix for dragons assigned to a roost with a Stable Plate that turned hostile to everyone and stopped eating and sleeping. Update as soon as you can. Affected dragons calm down once they have eaten and slept, and nothing needs resetting.

@@ -1,5 +1,6 @@
 package local.bodaddon.editor;
 
+import local.bodaddon.Safeguard;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,7 +21,7 @@ public final class SketchbookItem extends Item {
         if (!(target instanceof DragonBase dragon)) return InteractionResult.PASS;
         if (player.level().isClientSide) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.FAIL;
-        var page = SketchbookSessions.open(serverPlayer, dragon, hand);
+        var page = Safeguard.call(Safeguard.Feature.EDITOR, () -> SketchbookSessions.open(serverPlayer, dragon, hand), null);
         if (page == null) {
             String message = SketchbookSessions.canEdit(serverPlayer, dragon)
                 ? "bodaddon.sketchbook.no_variants" : "bodaddon.sketchbook.owner_only";

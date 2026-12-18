@@ -26,7 +26,7 @@ public final class FlightPicking {
         try {
             return checkFlyingWithMenu();
         } catch (LinkageError e) {
-            unsupported = true;
+            disable(e);
             return false;
         }
     }
@@ -54,6 +54,13 @@ public final class FlightPicking {
         Minecraft mc = Minecraft.getInstance();
         return PROJECTION.isValid() && capturedLevel == mc.level && capturedScreen == mc.screen
                 && isFlyingWithMenu();
+    }
+
+    /** Turns the fix off for this session: a newer Spatial GUI changed something the hooks use. */
+    public static void disable(LinkageError cause) {
+        if (!unsupported) local.bodaddon.BodAddon.LOGGER.warn("Spatial GUI flight picking fix turned off: {}", cause.toString());
+        unsupported = true;
+        clear();
     }
 
     public static void clear() {

@@ -1,5 +1,6 @@
 package local.bodaddon.item;
 
+import local.bodaddon.Safeguard;
 import java.util.List;
 import local.bodaddon.ModEffects;
 import local.bodaddon.editor.DragonEdits;
@@ -31,6 +32,10 @@ public final class DragonNipItem extends Item {
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (!(target instanceof DragonBase dragon)) return InteractionResult.PASS;
         if (player.level().isClientSide) return InteractionResult.SUCCESS;
+        return Safeguard.call(Safeguard.Feature.DRAGON_NIP, () -> calm(stack, player, dragon), InteractionResult.FAIL);
+    }
+
+    private InteractionResult calm(ItemStack stack, Player player, DragonBase dragon) {
         if (stack.isEmpty() || !dragon.isAlive() || dragon.faunaMind() == null) return InteractionResult.FAIL;
         if (dragon.ownerId() != null && !player.getUUID().equals(dragon.ownerId())) {
             player.displayClientMessage(Component.translatable("bodaddon.nip.owner_only"), true);
@@ -77,15 +82,15 @@ public final class DragonNipItem extends Item {
     @SubscribeEvent
     public static void beforeTick(EntityTickEvent.Pre event) {
         if (event.getEntity() instanceof DragonBase dragon && dragon.level() instanceof ServerLevel
-            && dragon.hasEffect(ModEffects.CALMED)) applyCalming(dragon);
+            && dragon.hasEffect(ModEffects.CALMED)) Safeguard.run(Safeguard.Feature.DRAGON_NIP, () -> applyCalming(dragon));
     }
 
     @SubscribeEvent
     public static void afterTick(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof DragonBase dragon && dragon.level() instanceof ServerLevel
             && dragon.getPersistentData().getBoolean(APPLIED_KEY) && !dragon.hasEffect(ModEffects.CALMED)) {
-            DragonEdits.applyTraits(dragon);
             dragon.getPersistentData().remove(APPLIED_KEY);
+            Safeguard.run(Safeguard.Feature.DRAGON_NIP, () -> DragonEdits.applyTraits(dragon));
         }
     }
 }

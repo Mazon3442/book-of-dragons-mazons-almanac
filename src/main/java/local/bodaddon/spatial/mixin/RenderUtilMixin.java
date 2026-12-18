@@ -30,8 +30,14 @@ public abstract class RenderUtilMixin {
         if (!FlightPicking.isActive()) {
             return basis;
         }
-        return new RenderUtil.QuadBasis(FlightPicking.PROJECTION.relativeToOrigin(basis.centerOffset()),
-                basis.right(), basis.up(), basis.normal(), basis.halfWidth(), basis.halfHeight());
+        try {
+            return new RenderUtil.QuadBasis(FlightPicking.PROJECTION.relativeToOrigin(basis.centerOffset()),
+                    basis.right(), basis.up(), basis.normal(), basis.halfWidth(), basis.halfHeight());
+        } catch (LinkageError e) {
+            // A Spatial GUI that reshaped its records: leave its geometry as it is.
+            FlightPicking.disable(e);
+            return basis;
+        }
     }
 
     @ModifyVariable(method = "getCylinderUv", at = @At("HEAD"), argsOnly = true)
@@ -39,8 +45,13 @@ public abstract class RenderUtilMixin {
         if (!FlightPicking.isActive()) {
             return basis;
         }
-        return new RenderUtil.CylinderBasis(FlightPicking.PROJECTION.relativeToOrigin(basis.axisPos()),
-                basis.axisDir(), basis.refDir(), FlightPicking.PROJECTION.relativeToOrigin(basis.center()),
-                basis.radius(), basis.arcRadians(), basis.halfHeight());
+        try {
+            return new RenderUtil.CylinderBasis(FlightPicking.PROJECTION.relativeToOrigin(basis.axisPos()),
+                    basis.axisDir(), basis.refDir(), FlightPicking.PROJECTION.relativeToOrigin(basis.center()),
+                    basis.radius(), basis.arcRadians(), basis.halfHeight());
+        } catch (LinkageError e) {
+            FlightPicking.disable(e);
+            return basis;
+        }
     }
 }

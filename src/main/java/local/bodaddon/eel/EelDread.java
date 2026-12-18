@@ -1,5 +1,6 @@
 package local.bodaddon.eel;
 
+import local.bodaddon.Safeguard;
 import java.util.List;
 import local.bodaddon.BodAddonConfig;
 import local.bodaddon.ModItems;
@@ -50,6 +51,10 @@ public final class EelDread {
     public static void onTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof DragonBase dragon) || !(dragon.level() instanceof ServerLevel level)) return;
         if (!BodAddonConfig.EEL_FEAR.get() || !dragon.isAlive() || (dragon.tickCount + dragon.getId()) % PERIOD != 0 || dragon.faunaMind() == null) return;
+        Safeguard.run(Safeguard.Feature.EELS, () -> react(level, dragon));
+    }
+
+    private static void react(ServerLevel level, DragonBase dragon) {
         List<Entity> threats = level.getEntities(dragon, AABB.ofSize(dragon.position(), SIGHT * 2, SIGHT * 2, SIGHT * 2),
             e -> frightens(dragon, e) && e.distanceToSqr(dragon) <= SIGHT * SIGHT);
         if (threats.isEmpty()) return;
@@ -68,7 +73,7 @@ public final class EelDread {
         if (event.getLevel() instanceof ServerLevel level) {
             disgust(level, dragon);
             event.getEntity().displayClientMessage(Component.translatable("bodaddon.eel.refused"), true);
-            flee(level, dragon, event.getEntity().position());
+            Safeguard.run(Safeguard.Feature.EELS, () -> flee(level, dragon, event.getEntity().position()));
         }
     }
 

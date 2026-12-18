@@ -1,5 +1,6 @@
 package local.bodaddon.item;
 
+import local.bodaddon.Safeguard;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -24,7 +25,9 @@ abstract class DragonCareItem extends Item {
             player.displayClientMessage(Component.translatable("bodaddon.care.owner_only"), true);
             return InteractionResult.FAIL;
         }
-        if (!apply((ServerLevel) player.level(), player, dragon)) return InteractionResult.FAIL;
+        if (!Safeguard.call(Safeguard.Feature.DRAGON_CARE, () -> apply((ServerLevel) player.level(), player, dragon), false)) {
+            return InteractionResult.FAIL;
+        }
         if (!player.getAbilities().instabuild) stack.shrink(1);
         return InteractionResult.sidedSuccess(false);
     }

@@ -1,5 +1,6 @@
 package local.bodaddon.item;
 
+import local.bodaddon.dragon.MakingPeace;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -17,14 +18,20 @@ public final class DragonTreatItem extends DragonCareItem {
         super(properties);
     }
 
+    /** How much of a grudge (anger or fear, 0 to 1) toward the owner one treat eases: four treats clear the worst. */
+    static final float SOOTHE_PER_TREAT = 0.25F;
+
     @Override
     protected boolean apply(ServerLevel level, Player player, DragonBase dragon) {
+        if (dragon.faunaMind() == null) return false;
         int bond = dragon.getBond(player.getUUID());
-        if (bond >= MAX_BOND || dragon.faunaMind() == null) {
+        boolean soothed = MakingPeace.soothe(dragon, player.getUUID(), SOOTHE_PER_TREAT);
+        if (bond >= MAX_BOND && !soothed) {
             player.displayClientMessage(Component.translatable("bodaddon.care.bond_full"), true);
             return false;
         }
-        dragon.setBond(player.getUUID(), Math.min(MAX_BOND, Math.max(0, bond) + BOND_PER_TREAT));
+        if (soothed) player.displayClientMessage(Component.translatable("bodaddon.care.soothed"), true);
+        if (bond < MAX_BOND) dragon.setBond(player.getUUID(), Math.min(MAX_BOND, Math.max(0, bond) + BOND_PER_TREAT));
         level.sendParticles(ParticleTypes.HEART, dragon.getX(), dragon.getEyeY(), dragon.getZ(), 5, 0.4, 0.2, 0.4, 0.02);
         level.playSound(null, dragon.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.6F, 1.0F);
         return true;

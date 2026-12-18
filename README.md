@@ -119,6 +119,10 @@ Right-click any dragon with the Dragon Editor to open a work board with a live 3
 
 If you also have [Spatial GUI](https://www.curseforge.com/minecraft/mc-mods/spatial-gui) 1.x installed, the Almanac fixes its mouse picking while you ride a flying dragon. Spatial GUI normally builds its picking ray from camera yaw and pitch, which doesn't match the dragon flight camera, so menu clicks land in the wrong place. The Almanac uses the exact matrices Spatial GUI rendered the menu with instead. It only applies in flight with a Spatial GUI menu open, and it does nothing if Spatial GUI isn't installed. It's client-side only.
 
+## Beyond the Bond support
+
+The Almanac works alongside [Beyond the Bond](https://www.curseforge.com/minecraft/mc-mods/beyond-the-bond) 0.1.4 or newer. With it installed, the Feeding Trough and chest feeding serve each dragon the food it loves first and never a food it hates. Book of Dragons' own favourite foods still count when two foods are liked the same. Without Beyond the Bond, nothing changes.
+
 ## Requirements
 
 | Requirement | Version |
@@ -129,6 +133,7 @@ If you also have [Spatial GUI](https://www.curseforge.com/minecraft/mc-mods/spat
 | Book of Dragons | 1.4.2 or newer |
 | Fauna Engine | 1.3 or newer (below 2.0) |
 | Spatial GUI (optional) | 1.x |
+| Beyond the Bond (optional) | 0.1.4 or newer |
 
 <details>
 <summary>Config options</summary>
@@ -140,7 +145,7 @@ You can change how far feeding troughs and stable plates reach, the food level a
 <details>
 <summary>Building from source</summary>
 
-The build compiles against the Book of Dragons and Fauna Engine jars, which aren't included here. Put `bookofdragons-1.4.2-1.21.1.jar` and `faunaengine-1.3-1.21.1-neoforge.jar` in a `libs/` folder in the project root. Add `spatial-gui-1.12.0-hotfix-1.21.1-neoforge.jar` there too, since the Spatial GUI fix compiles against it. Then run:
+The build compiles against the Book of Dragons and Fauna Engine jars, which aren't included here. Put `bookofdragons-1.4.2-1.21.1.jar` and `faunaengine-1.3-1.21.1-neoforge.jar` in a `libs/` folder in the project root. Add `spatial-gui-1.13.2-1.21.1-neoforge.jar` and `beyond-the-bond-0.1.4-neoforge-1.21.1.jar` there too, since the Spatial GUI fix and the Beyond the Bond support compile against them. Add `-PwithBeyondTheBond` to a run task to load Beyond the Bond in the dev client or game tests. Then run:
 
 ```bash
 ./gradlew build

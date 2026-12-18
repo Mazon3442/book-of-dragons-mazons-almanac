@@ -1,5 +1,6 @@
 package local.bodaddon.editor;
 
+import local.bodaddon.Safeguard;
 import java.util.UUID;
 
 import local.bodaddon.BodAddon;
@@ -130,13 +131,13 @@ public final class EditorPayloads {
             }
         }));
         registrar.playToServer(SketchbookSaveLook.TYPE, SketchbookSaveLook.CODEC, (save, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer player) SketchbookSessions.saveLook(player, save.token());
+            if (ctx.player() instanceof ServerPlayer player) Safeguard.run(Safeguard.Feature.EDITOR, () -> SketchbookSessions.saveLook(player, save.token()));
         }));
         registrar.playToServer(SketchbookPaste.TYPE, SketchbookPaste.CODEC, (paste, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer player) {
+            if (ctx.player() instanceof ServerPlayer player) Safeguard.run(Safeguard.Feature.EDITOR, () -> {
                 SketchbookPage page = SketchbookSessions.paste(player, paste.token(), paste.slot());
                 if (page != null) sendSketchbook(player, page);
-            }
+            });
         }));
         local.bodaddon.stable.StablePayloads.register(registrar);
     }
@@ -148,7 +149,7 @@ public final class EditorPayloads {
 
     private static void onAct(Act act, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer player) DragonEdits.handle(player, act);
+            if (ctx.player() instanceof ServerPlayer player) Safeguard.run(Safeguard.Feature.EDITOR, () -> DragonEdits.handle(player, act));
         });
     }
 
