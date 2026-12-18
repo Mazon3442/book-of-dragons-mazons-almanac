@@ -116,19 +116,19 @@ public final class EditorPayloads {
         registrar.playToClient(SketchbookPage.TYPE, SketchbookPage.CODEC,
             (page, ctx) -> ctx.enqueueWork(() -> local.bodaddon.client.EditorClient.showSketchbook(page)));
         registrar.playToServer(SketchbookChoice.TYPE, SketchbookChoice.CODEC, (choice, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer player) {
+            if (ctx.player() instanceof ServerPlayer player) Safeguard.run(Safeguard.Feature.EDITOR, () -> {
                 SketchbookPage page = SketchbookSessions.change(player, choice);
                 if (page != null) sendSketchbook(player, page);
-            }
+            });
         }));
         registrar.playToServer(SketchbookClose.TYPE, SketchbookClose.CODEC, (close, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer player) SketchbookSessions.close(player, close.token());
+            if (ctx.player() instanceof ServerPlayer player) Safeguard.run(Safeguard.Feature.EDITOR, () -> SketchbookSessions.close(player, close.token()));
         }));
         registrar.playToServer(SketchbookRevert.TYPE, SketchbookRevert.CODEC, (revert, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer player) {
+            if (ctx.player() instanceof ServerPlayer player) Safeguard.run(Safeguard.Feature.EDITOR, () -> {
                 SketchbookPage page = SketchbookSessions.revert(player, revert.token());
                 if (page != null) sendSketchbook(player, page);
-            }
+            });
         }));
         registrar.playToServer(SketchbookSaveLook.TYPE, SketchbookSaveLook.CODEC, (save, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) Safeguard.run(Safeguard.Feature.EDITOR, () -> SketchbookSessions.saveLook(player, save.token()));

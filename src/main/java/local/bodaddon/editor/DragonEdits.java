@@ -41,7 +41,9 @@ public final class DragonEdits {
     static final double FRIEND_RADIUS = 32.0;
 
     public static void handle(ServerPlayer player, EditorPayloads.Act act) {
-        if (!player.isCreative()) return;
+        // A forged packet can carry NaN or infinity, which slip through every clamp below and would leave a dragon with
+        // broken health or personality for good.
+        if (!player.isCreative() || !Float.isFinite(act.value())) return;
         Entity e = player.level().getEntity(act.entityId());
         if (!(e instanceof DragonBase dragon) || dragon.distanceToSqr(player) > REACH_SQ) return;
 
@@ -127,14 +129,18 @@ public final class DragonEdits {
 
     private static float[] readTraits(DragonBase d) {
         float[] out = new float[Traits.COUNT];
-        CompoundTag data = d.getPersistentData();
-        if (data.contains(TRAITS_KEY, Tag.TAG_LIST)) {
-            ListTag list = data.getList(TRAITS_KEY, Tag.TAG_FLOAT);
-            for (int i = 0; i < out.length && i < list.size(); i++) out[i] = list.getFloat(i);
-            return out;
-        }
         float[] live = Temper.of(d.faunaId(), d.species()).readings();
         System.arraycopy(live, 0, out, 0, Math.min(out.length, live.length));
+        CompoundTag data = d.getPersistentData();
+        if (data.contains(TRAITS_KEY, Tag.TAG_LIST)) {
+            // Saves can be short, or hold NaN written by a forged packet before 0.5.0: anything unusable falls back to the
+            // dragon's natural reading rather than reaching the engine.
+            ListTag list = data.getList(TRAITS_KEY, Tag.TAG_FLOAT);
+            for (int i = 0; i < out.length && i < list.size(); i++) {
+                float saved = list.getFloat(i);
+                if (Float.isFinite(saved)) out[i] = Mth.clamp(saved, 0.0F, 1.0F);
+            }
+        }
         return out;
     }
 

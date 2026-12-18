@@ -1,0 +1,441 @@
+package local.bodaddon.smoke;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Stream;
+
+import local.bodaddon.BodAddon;
+import local.bodaddon.Safeguard;
+import local.bodaddon.SelfCheck;
+import local.bodaddon.editor.DragonEdits;
+import local.bodaddon.editor.EditAction;
+import local.bodaddon.editor.EditorPayloads;
+import local.bodaddon.stable.StablePayloads;
+import local.bodaddon.stable.StableSignBlock;
+import net.magister.bookofdragons.entity.ModEntities;
+import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.config.Property;
+
+/**
+ * The client smoke test: {@code gradlew clientSmokeTest} starts the real game, makes a flat creative world, places every
+ * Almanac block, spawns its creatures and a dragon, opens each of its screens, shows every item, and checks that nothing is
+ * missing (models, textures, names) and that nothing the Almanac does logs a warning or an error. The game tests run on a
+ * server with no screen, so this is the only automatic check of the Almanac's client side.
+ *
+ * <p>It only acts when the {@code bodaddon.smoke} system property is set, which only the {@code clientSmoke} run does. The
+ * result goes to {@code smoke-result.txt} in the run folder, with screenshots beside it; the Gradle task reads it.
+ */
+public final class ClientSmokeTest {
+    static final boolean ENABLED = Boolean.getBoolean("bodaddon.smoke");
+    private static final String WORLD = "bodaddon-smoke";
+    private static final long TIMEOUT_MS = 6 * 60 * 1000L;
+
+    private static final List<String> problems = new CopyOnWriteArrayList<>();
+    private static final List<String> passed = new ArrayList<>();
+    private static boolean worldStarted;
+    private static int ticksInWorld = -1;
+    private static BlockPos origin;
+    private static BlockPos signPos;
+    private static UUID dragonId;
+    private static volatile boolean finished;
+
+    /** Listens from the very start, so warnings while models and textures load are caught too. */
+    @EventBusSubscriber(modid = BodAddon.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+    public static final class Startup {
+        @SubscribeEvent
+        public static void onConstruct(FMLConstructModEvent event) {
+            if (!ENABLED) return;
+            watchLog();
+            Thread watchdog = new Thread(() -> {
+                try {
+                    Thread.sleep(TIMEOUT_MS);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                // If the test finished but the game is stuck shutting down, keep its result; otherwise record the timeout.
+                if (!finished) {
+                    problems.add("Timed out after " + TIMEOUT_MS / 1000 + " seconds");
+                    writeResult();
+                }
+                Runtime.getRuntime().halt(problems.isEmpty() ? 0 : 1);
+            }, "bodaddon-smoke-watchdog");
+            watchdog.setDaemon(true);
+            watchdog.start();
+        }
+    }
+
+    @EventBusSubscriber(modid = BodAddon.MOD_ID, value = Dist.CLIENT)
+    public static final class InGame {
+        @SubscribeEvent
+        public static void onTick(ClientTickEvent.Post event) {
+            if (!ENABLED || finished) return;
+            Minecraft mc = Minecraft.getInstance();
+            try {
+                if (!worldStarted && mc.level == null && (mc.screen instanceof TitleScreen || mc.screen instanceof AccessibilityOnboardingScreen)) {
+                    worldStarted = true;
+                    startWorld(mc);
+                } else if (mc.level != null && mc.player != null && mc.getSingleplayerServer() != null) {
+                    mc.getToasts().clear();   // tutorial and advancement pop-ups would cover the screenshots
+                    step(mc, ++ticksInWorld);
+                }
+            } catch (Throwable t) {
+                fail("Smoke test step at tick " + ticksInWorld + " threw " + t);
+                BodAddon.LOGGER.error("Smoke test step failed", t);
+                finish(mc);
+            }
+        }
+    }
+
+    private static void startWorld(Minecraft mc) throws IOException {
+        Path saves = FMLPaths.GAMEDIR.get().resolve("saves").resolve(WORLD);
+        if (Files.exists(saves)) {
+            try (Stream<Path> walk = Files.walk(saves)) {
+                for (Path p : walk.sorted(Comparator.reverseOrder()).toList()) Files.delete(p);
+            }
+        }
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+        LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules,
+            WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(1234L, false, false),
+            access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+            mc.screen);
+    }
+
+    /** One client tick in the world. Each stage waits for the last one's packets and screens to arrive. */
+    private static void step(Minecraft mc, int tick) {
+        switch (tick) {
+            case 40 -> onServer(mc, ClientSmokeTest::buildScene);
+            case 100 -> {
+                checkScene(mc);
+                screenshot(mc, "world");
+            }
+            case 110 -> onServer(mc, (level, player) -> {
+                DragonBase dragon = (DragonBase) level.getEntity(dragonId);
+                DragonEdits.handle(player, new EditorPayloads.Act(dragon.getId(), EditAction.SET_HEALTH, 0, dragon.getMaxHealth()));
+            });
+            case 140 -> expectScreen(mc, "DragonEditorScreen", "editor");
+            case 150 -> onServer(mc, (level, player) -> {
+                DragonBase dragon = (DragonBase) level.getEntity(dragonId);
+                player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(local.bodaddon.ModItems.SKETCHBOOK.get()));
+                player.interactOn(dragon, InteractionHand.OFF_HAND);
+            });
+            case 180 -> expectScreen(mc, "SketchbookScreen", "sketchbook");
+            case 190 -> onServer(mc, (level, player) -> StablePayloads.sendOpen(player, signPos, "Smoke"));
+            case 220 -> expectScreen(mc, "StableNameScreen", "stable-sign");
+            case 230 -> mc.setScreen(new ItemGallery());
+            case 250 -> {
+                screenshot(mc, "items");
+                mc.setScreen(null);
+                checkModelsAndNames(mc);
+                checkSpatialGui();
+                checkStillOn();
+                finish(mc);
+            }
+            default -> { }
+        }
+    }
+
+    private interface ServerStep {
+        void run(ServerLevel level, ServerPlayer player);
+    }
+
+    private static void onServer(Minecraft mc, ServerStep step) {
+        var server = mc.getSingleplayerServer();
+        UUID me = mc.player.getUUID();
+        server.execute(() -> {
+            try {
+                ServerPlayer player = server.getPlayerList().getPlayer(me);
+                step.run(player.serverLevel(), player);
+            } catch (Throwable t) {
+                fail("Server-side step threw " + t);
+                BodAddon.LOGGER.error("Smoke test server step failed", t);
+            }
+        });
+    }
+
+    /** Every Almanac block in a row, every Almanac creature, and a tamed dragon right in front of the player. */
+    private static void buildScene(ServerLevel level, ServerPlayer player) {
+        origin = player.blockPosition();
+        player.teleportTo(level, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 25.0F);
+        int x = -6;
+        for (Block block : ours(BuiltInRegistries.BLOCK)) {
+            BlockPos pos = origin.offset(x, 0, 6);
+            BlockState state = block.defaultBlockState();
+            if (block instanceof StableSignBlock) {
+                state = state.setValue(StableSignBlock.MOUNT, StableSignBlock.Mount.FLOOR).setValue(StableSignBlock.FACING, Direction.NORTH);
+                signPos = pos;
+            }
+            level.setBlock(pos.below(), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            level.setBlock(pos, state, 2 | 16);
+            x += 2;
+        }
+        if (signPos == null) fail("The Stable Sign block was not found in the registry");
+        int z = 4;
+        for (EntityType<?> type : ours(BuiltInRegistries.ENTITY_TYPE)) {
+            Entity entity = type.create(level);
+            if (entity == null) {
+                fail("Could not create " + BuiltInRegistries.ENTITY_TYPE.getKey(type));
+                continue;
+            }
+            entity.moveTo(origin.getX() + 4.5, origin.getY(), origin.getZ() + z++);
+            if (entity instanceof net.minecraft.world.entity.Mob mob) mob.setNoAi(true);
+            level.addFreshEntity(entity);
+        }
+        DragonBase dragon = ModEntities.TERRIBLE_TERROR.get().create(level);
+        dragon.moveTo(origin.getX() + 0.5, origin.getY(), origin.getZ() + 2.5);
+        dragon.finalizeSpawn(level, level.getCurrentDifficultyAt(dragon.blockPosition()), MobSpawnType.COMMAND, null);
+        dragon.setNoAi(true);
+        level.addFreshEntity(dragon);
+        dragon.adopt(player.getUUID());
+        dragon.setBond(player.getUUID(), 1000);
+        dragonId = dragon.getUUID();
+    }
+
+    private static void checkScene(Minecraft mc) {
+        int shown = 0;
+        for (Entity entity : mc.level.entitiesForRendering()) {
+            ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+            if (!BodAddon.MOD_ID.equals(id.getNamespace())) continue;
+            shown++;
+            ResourceLocation texture = mc.getEntityRenderDispatcher().getRenderer(entity).getTextureLocation(entity);
+            if (mc.getResourceManager().getResource(texture).isEmpty()) fail("Texture " + texture + " for " + id + " is missing");
+        }
+        if (shown < ours(BuiltInRegistries.ENTITY_TYPE).size()) fail("Only " + shown + " Almanac creatures reached the client");
+        else pass("creatures render with their textures");
+        boolean dragonShown = false;
+        for (Entity entity : mc.level.entitiesForRendering()) dragonShown |= entity.getUUID().equals(dragonId);
+        if (!dragonShown) fail("The dragon did not reach the client");
+    }
+
+    /** {@code type} is the simple name of one of our screens in the client package (some are not public). */
+    private static void expectScreen(Minecraft mc, String type, String name) {
+        if (mc.screen != null && mc.screen.getClass().getName().equals("local.bodaddon.client." + type)) {
+            pass(name + " screen opens");
+            screenshot(mc, name);
+        } else {
+            fail("Expected the " + name + " screen, but the screen is " + (mc.screen == null ? "none" : mc.screen.getClass().getName()));
+        }
+        mc.setScreen(null);
+    }
+
+    /** Every item and block has a model, every model has its textures, and everything has a name. */
+    private static void checkModelsAndNames(Minecraft mc) {
+        ResourceLocation missing = MissingTextureAtlasSprite.getLocation();
+        BakedModel missingModel = mc.getModelManager().getMissingModel();
+        RandomSource random = RandomSource.create(0);
+        int checked = 0;
+        for (Item item : ours(BuiltInRegistries.ITEM)) {
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+            BakedModel model = mc.getItemRenderer().getModel(new ItemStack(item), mc.level, null, 0);
+            if (model == missingModel) fail("Item " + id + " has no model");
+            else if (usesMissingTexture(model, null, random, missing)) fail("Item " + id + " uses a missing texture");
+            if (!I18n.exists(item.getDescriptionId())) fail("Item " + id + " has no name (" + item.getDescriptionId() + ")");
+            checked++;
+        }
+        for (Block block : ours(BuiltInRegistries.BLOCK)) {
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+            for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+                if (state.getRenderShape() != RenderShape.MODEL) continue;
+                BakedModel model = mc.getBlockRenderer().getBlockModel(state);
+                if (model == missingModel) fail("Block state " + state + " has no model");
+                else if (usesMissingTexture(model, state, random, missing)) fail("Block state " + state + " uses a missing texture");
+            }
+            if (!I18n.exists(block.getDescriptionId())) fail("Block " + id + " has no name (" + block.getDescriptionId() + ")");
+            checked++;
+        }
+        for (EntityType<?> type : ours(BuiltInRegistries.ENTITY_TYPE)) {
+            if (!I18n.exists(type.getDescriptionId())) fail("Creature " + BuiltInRegistries.ENTITY_TYPE.getKey(type) + " has no name");
+        }
+        for (var effect : ours(BuiltInRegistries.MOB_EFFECT)) {
+            if (!I18n.exists(effect.getDescriptionId())) fail("Effect " + BuiltInRegistries.MOB_EFFECT.getKey(effect) + " has no name");
+        }
+        pass(checked + " items and blocks have models, textures and names");
+    }
+
+    private static boolean usesMissingTexture(BakedModel model, BlockState state, RandomSource random, ResourceLocation missing) {
+        if (model.getParticleIcon().contents().name().equals(missing)) return true;
+        List<Direction> sides = new ArrayList<>(List.of(Direction.values()));
+        sides.add(null);
+        for (Direction side : sides) {
+            for (var quad : model.getQuads(state, side, random)) {
+                if (quad.getSprite().contents().name().equals(missing)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** With Spatial GUI installed, every one of our hooks into it must have attached. */
+    private static void checkSpatialGui() {
+        if (!ModList.get().isLoaded("spatial_gui")) {
+            pass("Spatial GUI not installed: hooks not checked (run with -PwithSpatialGui)");
+            return;
+        }
+        try {
+            local.bodaddon.SpatialHookCheck.loadTargets();
+            List<String> missing = local.bodaddon.SpatialHookCheck.missing(FMLPaths.GAMEDIR.get().resolve(".mixin.out").resolve("class"));
+            if (missing.isEmpty()) {
+                String version = ModList.get().getModContainerById("spatial_gui").map(c -> c.getModInfo().getVersion().toString()).orElse("?");
+                pass("all 5 Spatial GUI " + version + " hooks attached");
+            } else {
+                missing.forEach(m -> fail("Spatial GUI hook: " + m));
+            }
+        } catch (ReflectiveOperationException | IOException e) {
+            fail("Could not check the Spatial GUI hooks: " + e);
+        }
+    }
+
+    /** The startup check found everything, and no feature was switched off while the smoke test played. */
+    private static void checkStillOn() {
+        for (Safeguard.Feature feature : Safeguard.Feature.values()) {
+            if (!Safeguard.isOn(feature)) fail("The Safeguard switched off " + feature.label);
+        }
+        try {
+            var report = SelfCheck.check(false, ModList.get().isLoaded("beyondthebond"));
+            if (!report.missing().isEmpty()) fail("Startup check found missing uses: " + report.missing());
+            else pass("startup check found all " + report.checked() + " uses");
+        } catch (IOException e) {
+            fail("Startup check could not run: " + e);
+        }
+    }
+
+    /** Draws every Almanac item, so their models and any special renderers run. */
+    private static final class ItemGallery extends Screen {
+        ItemGallery() { super(Component.literal("Almanac items")); }
+
+        @Override
+        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            super.render(graphics, mouseX, mouseY, partialTick);
+            int i = 0;
+            for (Item item : ours(BuiltInRegistries.ITEM)) {
+                int x = 20 + (i % 12) * 24;
+                int y = 20 + (i / 12) * 24;
+                graphics.renderItem(new ItemStack(item), x, y);
+                i++;
+            }
+        }
+    }
+
+    private static <T> List<T> ours(net.minecraft.core.Registry<T> registry) {
+        List<T> out = new ArrayList<>();
+        for (var entry : registry.entrySet()) {
+            if (entry.getKey().location().getNamespace().equals(BodAddon.MOD_ID)) out.add(entry.getValue());
+        }
+        out.sort(Comparator.comparing(t -> registry.getKey(t).toString()));
+        return out;
+    }
+
+    private static void screenshot(Minecraft mc, String name) {
+        Screenshot.grab(FMLPaths.GAMEDIR.get().toFile(), "bodaddon-smoke-" + name + ".png", mc.getMainRenderTarget(), msg -> { });
+    }
+
+    /** Fails on any warning or error that mentions the Almanac, from any logger: missing models and textures, mixin problems, our own. */
+    private static void watchLog() {
+        LoggerContext context = (LoggerContext) LogManager.getContext(false);
+        AbstractAppender appender = new AbstractAppender("BodAddonSmoke", null, null, true, Property.EMPTY_ARRAY) {
+            @Override
+            public void append(LogEvent event) {
+                if (!event.getLevel().isMoreSpecificThan(Level.WARN)) return;
+                String text = event.getMessage().getFormattedMessage();
+                Throwable thrown = event.getThrown();
+                String all = text + (thrown == null ? "" : " " + thrown);
+                if (thrown != null) for (StackTraceElement e : thrown.getStackTrace()) all += " " + e.getClassName();
+                if (all.contains(BodAddon.MOD_ID) && !text.startsWith("Smoke test")) {
+                    problems.add("Log " + event.getLevel() + " from " + event.getLoggerName() + ": " + all);
+                }
+            }
+        };
+        appender.start();
+        context.getConfiguration().getRootLogger().addAppender(appender, Level.WARN, null);
+        context.getConfiguration().getLoggers().values().forEach(logger -> logger.addAppender(appender, Level.WARN, null));
+        context.updateLoggers();
+    }
+
+    private static void pass(String what) {
+        passed.add(what);
+        BodAddon.LOGGER.info("Smoke test: {}", what);
+    }
+
+    private static void fail(String what) {
+        problems.add(what);
+        BodAddon.LOGGER.info("Smoke test problem: {}", what);
+    }
+
+    private static void finish(Minecraft mc) {
+        if (finished) return;
+        finished = true;
+        writeResult();
+        // Save and quit the way the pause menu does, so the built-in server shuts down cleanly, then close the game.
+        if (mc.level != null) mc.level.disconnect();
+        mc.disconnect();
+        mc.stop();
+    }
+
+    private static synchronized void writeResult() {
+        StringBuilder out = new StringBuilder(problems.isEmpty() ? "PASS\n" : "FAIL\n");
+        problems.forEach(p -> out.append("problem: ").append(p).append('\n'));
+        passed.forEach(p -> out.append("ok: ").append(p).append('\n'));
+        try {
+            Files.writeString(FMLPaths.GAMEDIR.get().resolve("smoke-result.txt"), out.toString());
+        } catch (IOException e) {
+            BodAddon.LOGGER.error("Smoke test could not write its result", e);
+        }
+    }
+
+    private ClientSmokeTest() {}
+}

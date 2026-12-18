@@ -40,7 +40,6 @@ public final class SketchbookGameTests {
         holdBook(owner);
         List<Packet<?>> sent = new ArrayList<>();
         capturePackets(owner, sent);
-        float health = dragon.getHealth();
         helper.assertTrue(owner.interactOn(dragon, InteractionHand.OFF_HAND).consumesAction(),
             "Normal right-click with an off-hand sketchbook should open it");
         var open = sent.stream().filter(ClientboundCustomPayloadPacket.class::isInstance).map(ClientboundCustomPayloadPacket.class::cast)
@@ -64,10 +63,13 @@ public final class SketchbookGameTests {
             ResourceLocation.parse(row.ids()[row.current()]));
         helper.assertTrue(SketchbookSessions.change(owner, nextChoice) != null, "One consumed book should cover the entire session");
 
+        // Read health only now: Beyond the Bond can heal a dragon a little when its owner interacts with it.
+        float health = dragon.getHealth();
         DragonEdits.handle(owner, new EditorPayloads.Act(dragon.getId(), EditAction.SET_HEALTH, 0, 1));
         DragonEdits.handle(owner, new EditorPayloads.Act(dragon.getId(), EditAction.SET_VARIANT, 0, option));
         helper.assertTrue(dragon.getHealth() == health && VariantEdits.rows(dragon)[0].current() == row.current(),
-            "The creative packet must stay unavailable to survival players, including players with an open book");
+            "The creative packet must stay unavailable to survival players, including players with an open book: health "
+                + health + " -> " + dragon.getHealth() + "/" + dragon.getMaxHealth() + ", look " + row.current() + " -> " + VariantEdits.rows(dragon)[0].current());
         SketchbookSessions.close(owner, open.token());
         helper.assertTrue(SketchbookSessions.change(owner, choice) == null, "Closing should invalidate the session");
         helper.succeed();
@@ -438,13 +440,13 @@ public final class SketchbookGameTests {
         return n;
     }
 
-    private static DragonBase dragon(GameTestHelper helper) {
+    static DragonBase dragon(GameTestHelper helper) {
         DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
         dragon.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(dragon.blockPosition()), MobSpawnType.COMMAND, null);
         return dragon;
     }
 
-    private static ServerPlayer player(GameTestHelper helper, DragonBase dragon) {
+    static ServerPlayer player(GameTestHelper helper, DragonBase dragon) {
         var level = helper.getLevel();
         ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "SketchbookTest"),
             ClientInformation.createDefault());
@@ -452,11 +454,11 @@ public final class SketchbookGameTests {
         return player;
     }
 
-    private static void holdBook(ServerPlayer player) {
+    static void holdBook(ServerPlayer player) {
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.SKETCHBOOK.get()));
     }
 
-    private static void capturePackets(ServerPlayer player, List<Packet<?>> sent) {
+    static void capturePackets(ServerPlayer player, List<Packet<?>> sent) {
         var cookie = CommonListenerCookie.createInitial(player.getGameProfile(), false);
         player.connection = new ServerGamePacketListenerImpl(player.serverLevel().getServer(), new Connection(PacketFlow.SERVERBOUND), player, cookie) {
             @Override public void send(Packet<?> packet) { sent.add(packet); }

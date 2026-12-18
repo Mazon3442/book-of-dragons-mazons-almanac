@@ -19,6 +19,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -64,6 +65,8 @@ public class BodAddon {
         modBus.addListener(BodAddonConfig::onConfigReloaded);
         NeoForge.EVENT_BUS.register(BodAddonConfig.class);
         NeoForge.EVENT_BUS.register(StableEvents.class);
+        NeoForge.EVENT_BUS.register(Safeguard.class);
+        modBus.addListener((FMLCommonSetupEvent event) -> SelfCheck.run());
         if (FMLEnvironment.dist == Dist.CLIENT) ConfigClient.register(container);
         ModItems.register(modBus);
         ModEffects.register(modBus);

@@ -145,11 +145,20 @@ You can change how far feeding troughs and stable plates reach, the food level a
 <details>
 <summary>Building from source</summary>
 
-The build compiles against the Book of Dragons and Fauna Engine jars, which aren't included here. Put `bookofdragons-1.4.2-1.21.1.jar` and `faunaengine-1.3-1.21.1-neoforge.jar` in a `libs/` folder in the project root. Add `spatial-gui-1.13.2-1.21.1-neoforge.jar` and `beyond-the-bond-0.1.4-neoforge-1.21.1.jar` there too, since the Spatial GUI fix and the Beyond the Bond support compile against them. Add `-PwithBeyondTheBond` to a run task to load Beyond the Bond in the dev client or game tests. Then run:
+The build compiles against the Book of Dragons and Fauna Engine jars, which aren't included here. Put `bookofdragons-1.4.2-1.21.1.jar` and `faunaengine-1.3-1.21.1-neoforge.jar` in a `libs/` folder in the project root. Add `spatial-gui-1.13.2-1.21.1-neoforge.jar` and `beyond-the-bond-0.1.4-neoforge-1.21.1.jar` there too, since the Spatial GUI fix and the Beyond the Bond support compile against them. Add `-PwithBeyondTheBond` to a run task to load Beyond the Bond in the dev client or game tests. To load Spatial GUI in the dev client, also put `yet_another_config_lib_v3-3.8.2+1.21.1-neoforge.jar` (YACL, which Spatial GUI needs) in `libs/` and add `-PwithSpatialGui`. Then run:
 
 ```bash
 ./gradlew build
 ```
+
+To test:
+
+```bash
+./gradlew runGameTestServer   # the game tests, on a server with no screen
+./gradlew clientSmokeTest     # opens the real game, plays through every block, creature and screen, then quits
+```
+
+The smoke test fails on any missing model, texture or name, and on any warning or error that mentions the Almanac. With `-PwithSpatialGui` it also checks that every Spatial GUI hook attached. Its result and screenshots are left in `run/smoke`.
 
 </details>
 

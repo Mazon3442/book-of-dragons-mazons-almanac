@@ -5,7 +5,7 @@
   "bodaddon.care.owner_only": "Use this on your own tamed dragon.",
   "bodaddon.care.bond_full": "This dragon's loyalty is already full.",
   "bodaddon.care.soothed": "Your dragon calms down a little around you.",
-  "bodaddon.safeguard.off": "Mazon's Almanac: %s hit an error with this version of Book of Dragons and is off until restart. Everything else still works. Details are in the log.",
+  "bodaddon.safeguard.off": "Mazon's Almanac: %s does not work with this version of Book of Dragons and has been turned off. Everything else still works. Details are in the log.",
   "bodaddon.care.not_injured": "This dragon has no injuries to treat.",
   "bodaddon.care.treating": "This dragon already has a poultice applied.",
   "bodaddon.care.treatment_started": "Poultice applied. In 60 seconds, injury recovery will shorten by one hour.",

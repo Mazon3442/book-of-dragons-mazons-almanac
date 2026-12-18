@@ -42,10 +42,19 @@ public final class StablePayloads {
 
     private static void onSet(Set payload, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            if (!(ctx.player() instanceof ServerPlayer player)) return;
-            if (player.distanceToSqr(payload.pos().getCenter()) > REACH_SQ) return;
-            if (player.level().getBlockEntity(payload.pos()) instanceof StableSignBlockEntity sign) sign.setName(payload.name());
+            if (ctx.player() instanceof ServerPlayer player) rename(player, payload.pos(), payload.name());
         });
+    }
+
+    /**
+     * What a rename packet may do: the packet can be forged, so the sign must be within reach and the player allowed to change
+     * blocks (not a spectator, nor an adventure-mode visitor on someone's map).
+     */
+    static boolean rename(ServerPlayer player, BlockPos pos, String name) {
+        if (!player.mayBuild() || player.distanceToSqr(pos.getCenter()) > REACH_SQ) return false;
+        if (!(player.level().getBlockEntity(pos) instanceof StableSignBlockEntity sign)) return false;
+        sign.setName(name);
+        return true;
     }
 
     public static void sendOpen(ServerPlayer player, BlockPos pos, String name) {

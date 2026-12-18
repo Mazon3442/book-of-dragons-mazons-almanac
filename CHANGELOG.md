@@ -4,11 +4,12 @@ All notable changes to Book of Dragons: Mazon's Almanac. Newest first.
 
 ## 0.5.0
 
-A safety release. Nothing in it should change how your game plays, except that dragons hurt by older versions make peace with you. Tested against Book of Dragons 1.4.2, FAUNA Engine 1.3 and NeoForge 21.1.268, with and without Beyond the Bond 0.1.4.
+A safety release. Nothing in it should change how your game plays, except that dragons hurt by older versions make peace with you. Tested against Book of Dragons 1.4.2, FAUNA Engine 1.3 and NeoForge 21.1.268, with and without Beyond the Bond 0.1.4, and in the full game with Spatial GUI 1.13.2 (with YACL 3.8.2).
 
 ### Fixed
 - **Dragons that turned on you:** FAUNA Engine 1.3 keeps grudges in long-term memory, so a dragon that turned hostile under the old Stable Plate (before 0.4.3) or Sagefruit (before 0.4.1) bugs could stay angry at you after the fix. Every tamed dragon those features touched now forgives its owner once, automatically. It stays tamed, and its bond is unchanged.
 - **Feeding Trough:** it no longer walks a dragon that is following you over to the food. It only walks wild dragons and tamed ones left free to roam. Others are fed where they are.
+- **Sketchbook:** the strip between the covers of the Sketchbook in your hand showed the purple-and-black missing texture. It now has the spine's leather.
 
 ### New
 - **Dragon Treat:** each treat now also eases a dragon's anger and fear toward you a little. Four treats calm the angriest dragon. A treat is accepted at full bond while the dragon is still upset with you.
@@ -19,6 +20,10 @@ A safety release. Nothing in it should change how your game plays, except that d
 - **No more crash loops from updates:** if a future Book of Dragons or FAUNA Engine update breaks one of the Almanac's features, that feature switches itself off until restart instead of crashing your world. A dragon the Stable Plate was holding is let go. Operators get a red chat message naming the feature, and the log has the details to report.
 - **Stat ratings:** the Almanac no longer touches dragon genetics at all unless you have set a stat rating in the config. Before, it re-applied the species' ranges every time a player joined.
 - **Spatial GUI:** if a newer Spatial GUI changes what the flight picking fix hooks into, the fix switches off instead of crashing the client.
+- **Startup check:** when the game starts, the Almanac checks that everything it uses in Book of Dragons and FAUNA Engine is still there. If an update removed something, only the features that use it are switched off, before any world loads. The log names exactly what is missing, and operators are told when they join. Before, a missing piece was only found the first time a feature tried to use it, with a dragon involved.
+- **Dragon Editor:** it now refuses impossible numbers. A modified client could send one that left a dragon with broken health or personality for good. Dragons whose saved personality was already damaged this way get their natural one back for those traits when they load.
+- **Stable Sign:** spectators and adventure-mode players can no longer rename one.
+- **Removing the Almanac:** tested to leave ordinary dragons behind. They stay tamed by you with their bond, nothing holds them in place, and they keep their natural personality.
 
 ## 0.4.3
 

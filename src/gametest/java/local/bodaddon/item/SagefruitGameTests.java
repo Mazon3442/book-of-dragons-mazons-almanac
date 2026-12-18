@@ -161,7 +161,8 @@ public final class SagefruitGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(!DragonFriendships.isFriend(laterTamed, wild.getUUID()) && !DragonFriendships.isFriend(wild, laterTamed.getUUID()),
                 "A friendship that now crosses owners must be dropped on both sides");
-            helper.assertTrue(social.band(wild.getUUID()) == null, "The forced pack band must be released");
+            helper.assertTrue(social.band(wild.getUUID()) == null, "The forced pack band must be released: band=" + social.band(wild.getUUID())
+                + " like=" + social.of(wild.getUUID()).like() + " owners=" + laterTamed.ownerId() + "/" + wild.ownerId());
             helper.assertTrue(social.of(wild.getUUID()).like() <= 0.0F, "The forced liking must be taken back");
             float health = wild.getHealth();
             wild.hurt(helper.getLevel().damageSources().mobAttack(laterTamed), 1.0F);

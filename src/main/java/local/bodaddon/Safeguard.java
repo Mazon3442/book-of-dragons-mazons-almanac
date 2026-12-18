@@ -8,7 +8,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
@@ -78,6 +80,29 @@ public final class Safeguard {
         } catch (LinkageError | RuntimeException e) {
             trip(feature, e);
             return fallback;
+        }
+    }
+
+    /**
+     * Switches a feature off before it ever runs, as the startup check does when something it needs is missing. Operators hear
+     * about it when they join.
+     */
+    public static void disable(Feature feature, String why) {
+        if (!OFF.add(feature)) return;
+        BodAddon.LOGGER.error("Mazon's Almanac turned off \"{}\" because {}. This happens when Book of Dragons {} or FAUNA Engine {}{} "
+                + "changed something the Almanac relies on. The rest of the mod keeps running. Please report this with your log.",
+            feature.label, why, version("bookofdragons"), version("faunaengine"),
+            ModList.get().isLoaded("beyondthebond") ? " (with Beyond the Bond " + version("beyondthebond") + ")" : "");
+    }
+
+    /** Tells an operator who joins which features are off, so a quietly disabled feature is never a mystery. */
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (OFF.isEmpty() || !(event.getEntity() instanceof ServerPlayer player) || !player.hasPermissions(2)) return;
+        for (Feature feature : Feature.values()) {
+            if (OFF.contains(feature)) {
+                player.sendSystemMessage(Component.translatable("bodaddon.safeguard.off", feature.label).withStyle(ChatFormatting.RED));
+            }
         }
     }
 
