@@ -2,6 +2,13 @@
 
 All notable changes to Book of Dragons: Mazon's Almanac. Newest first.
 
+## 0.6.2
+
+New textures. Nothing else changes.
+
+### Changed
+- **New textures:** the Eel (its skin, the raw and cooked Eel items and the spawn egg), Sage Leaves, Fruiting Sage Leaves, the Sage Sapling and the Dragon Repellent Block.
+
 ## 0.6.1
 
 New textures. Nothing else changes.
