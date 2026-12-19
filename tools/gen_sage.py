@@ -5,7 +5,6 @@ import argparse
 from pathlib import Path
 import zipfile
 from PIL import Image, ImageDraw
-from native_item_art import sagefruit_icon
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "src/main/resources"
@@ -169,40 +168,10 @@ for y, row in enumerate(sapling_grid):
         if symbol != ".":
             sapling.putpixel((x, y), sapling_palette[symbol])
 
-# Item sprite, hand placed per the Blockbench Minecraft style guide: midtone shape, clearly darker outline that shifts
-# with the fruit (green, olive, red-brown), light from the top left, hue-shifted ramps (cool shadows, warm highlights).
-FRUIT_ART = [
-    "................",
-    ".......W.lLL....",
-    ".......WlLLl....",
-    "......aaaa......",
-    "......aGga......",
-    "......aGga......",
-    ".....aGgyha.....",
-    ".....bGYyzb.....",
-    "....bGYyyzzb....",
-    "...bGYyyoozzb...",
-    "...cYyoOooppc...",
-    "...cyoOoooppc...",
-    "....cooOoopc....",
-    ".....cppppc.....",
-    "......cccc......",
-    "................",
-]
-FRUIT_PAL = {c: tuple(bytes.fromhex(h)) + (255,) for c, h in {
-    "a": "2f4a30", "b": "58502a", "c": "6e3128",      # outline
-    "G": "a9d06a", "g": "78a84a", "h": "4d7a40",      # green: light, mid, shadow
-    "Y": "e6e08c", "y": "c3b84e", "z": "88883f",      # yellow
-    "O": "f8c260", "o": "e08a3a", "p": "b2542f",      # orange
-    "W": "5a3d28", "w": "9a7340", "l": "34502f", "L": "76a64a",  # stem, leaf
-}.items()}
-fruit = Image.new("RGBA", (16, 16))
-for y, row in enumerate(FRUIT_ART):
-    assert len(row) == 16, (y, row)
-    for x, ch in enumerate(row):
-        if ch in FRUIT_PAL:
-            fruit.putpixel((x, y), FRUIT_PAL[ch])
-fruit = sagefruit_icon(fruit)
+with Image.open(ROOT / "tools/art/sagefruit.png") as source:
+    if source.format != "PNG" or source.size != (16, 16) or source.mode != "RGBA":
+        raise ValueError("Sagefruit artwork must be a 16x16 RGBA PNG.")
+    fruit = source.copy()
 
 for name, im, folder in [("sage_leaves", leaves, "block"), ("sage_leaves_fruit", leaves_fruit, "block"), ("sage_sapling", sapling, "block"), ("sagefruit", fruit, "item")]:
     if ONLY and name not in ONLY:

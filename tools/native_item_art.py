@@ -65,23 +65,3 @@ def plate_icon():
         im.putpixel((7, y), shade(post.getpixel((7, y)), 1.35))
         im.putpixel((8, y), shade(post.getpixel((8, y)), 0.65))
     return im
-
-
-def sagefruit_icon(pear):
-    apple = texture("item/apple")
-    gradient = [(111, 154, 69), (169, 182, 83), (224, 187, 76), (231, 142, 49), (191, 83, 43)]
-    im = pear.copy()
-    for y in range(3, 15):
-        xs = [x for x in range(16) if pear.getpixel((x, y))[3]]
-        samples = [apple.getpixel((x, y)) for x in range(16) if apple.getpixel((x, y))[3]]
-        if not xs or not samples:
-            continue
-        position = (y - 3) / 11 * (len(gradient) - 1)
-        index = min(int(position), len(gradient) - 2)
-        blend = position - index
-        color = tuple(round(a * (1 - blend) + b * blend) for a, b in zip(gradient[index], gradient[index + 1]))
-        for i, x in enumerate(xs):
-            sample = samples[round(i / max(1, len(xs) - 1) * (len(samples) - 1))]
-            light = 0.48 + sample[0] / 255 * 0.65
-            im.putpixel((x, y), shade(color + (255,), light))
-    return im
