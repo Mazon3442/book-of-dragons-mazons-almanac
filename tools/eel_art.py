@@ -13,54 +13,6 @@ def color(value):
     return ImageColor.getrgb(value) + (255,)
 
 
-def skin():
-    atlas = Image.new('RGBA', (32, 32))
-    # Each band uses a global body coordinate, including across hinged joins.
-    dark = ['#354348', '#253337', '#172429']
-    gold = ['#ebce68', '#c6a345', '#947732']
-
-    def tone(z, face):
-        return color((gold if z >= 3 and z % 4 == 0 else dark)[face])
-
-    def box(u, v, w, h, depth, start):
-        for z in range(depth):
-            for x in range(w):
-                # Cube's horizontal face UVs run backwards along depth.
-                atlas.putpixel((u + depth + x, v + depth - 1 - z), tone(start + z, 0))
-                atlas.putpixel((u + depth + w + x, v + depth - 1 - z), tone(start + z, 2))
-            for y in range(h):
-                atlas.putpixel((u + depth - 1 - z, v + depth + y), tone(start + z, 1 + y))
-                atlas.putpixel((u + depth + w + z, v + depth + y), tone(start + z, 1 + y))
-        for offset, z in ((u + depth, start), (u + 2 * depth + w, start + depth - 1)):
-            for y in range(h):
-                for x in range(w):
-                    atlas.putpixel((offset + x, v + depth + y), tone(z, 1 + y))
-
-    box(0, 0, 2, 2, 3, 0)
-    box(0, 6, 2, 2, 5, 3)
-    box(0, 14, 2, 2, 5, 8)
-    box(0, 22, 2, 2, 4, 13)
-    atlas.putpixel((2, 3), color('#e5ce81'))
-    atlas.putpixel((5, 3), color('#e5ce81'))
-    for x in (3, 4):
-        atlas.putpixel((x, 4), color('#142126'))
-    # Zero-width vertical fins: visible sides are at v+depth, not at v.
-    for v, start in ((8, 3), (14, 8)):
-        for z in range(5):
-            for x in (20 - z, 21 + z):
-                atlas.putpixel((x, v + 5), tone(start + z, 1))
-    for y in range(4):
-        for z in range(3):
-            for x in (16 + z, 19 + z):
-                atlas.putpixel((x, 3 + y), color('#b49a48' if y in (0, 3) else '#35494b'))
-    # Pectoral fins are zero-height boxes: paint both top and bottom UVs.
-    for v in (0, 2):
-        for y in range(2):
-            for x in range(26, 30):
-                atlas.putpixel((x, v + y), color('#526361' if y == 0 else '#2b3f43'))
-    return atlas
-
-
 def raw_eel():
     spec = json.loads((ROOT / 'tools/eel_item.json').read_text())
     assert len(spec['grid']) == 16 and all(len(row) == 16 for row in spec['grid'])
@@ -72,25 +24,11 @@ def raw_eel():
     return image
 
 
-def painted_item(name):
+def painted_art(name, size=(16, 16)):
     with Image.open(ROOT / 'tools/art' / f'{name}.png') as source:
-        if source.format != 'PNG' or source.size != (16, 16) or source.mode != 'RGBA':
-            raise ValueError(f'{name} artwork must be a 16x16 RGBA PNG.')
+        if source.format != 'PNG' or source.size != size or source.mode != 'RGBA':
+            raise ValueError(f'{name} artwork must be a {size[0]}x{size[1]} RGBA PNG.')
         return source.copy()
-
-
-def spawn_egg():
-    image = Image.new('RGBA', (16, 16))
-    # Keep vanilla's egg silhouette and shading, with the eel's charcoal/gold colors.
-    for name, tint in [('spawn_egg', (53, 67, 72)), ('spawn_egg_overlay', (235, 206, 104))]:
-        layer = texture('item/' + name)
-        for y in range(16):
-            for x in range(16):
-                pixel = layer.getpixel((x, y))
-                if pixel[3]:
-                    layer.putpixel((x, y), tuple(round(pixel[i] * tint[i] / 255) for i in range(3)) + (pixel[3],))
-        image.alpha_composite(layer)
-    return image
 
 
 def repellent_face(top=False):
@@ -130,10 +68,10 @@ def repellent_face(top=False):
 
 
 def generate():
-    images = {'entity/eel.png': skin(), 'item/eel.png': raw_eel(),
-              'item/eel_spawn_egg.png': spawn_egg(),
-              'item/eel_bucket.png': painted_item('eel_bucket'),
-              'item/dragon_repellent.png': painted_item('dragon_repellent'),
+    images = {'entity/eel.png': painted_art('eel_skin', (32, 32)), 'item/eel.png': raw_eel(),
+              'item/eel_spawn_egg.png': painted_art('eel_spawn_egg'),
+              'item/eel_bucket.png': painted_art('eel_bucket'),
+              'item/dragon_repellent.png': painted_art('dragon_repellent'),
               'block/dragon_repellent_block.png': repellent_face(),
               'block/dragon_repellent_block_top.png': repellent_face(top=True)}
     for path, image in images.items():
