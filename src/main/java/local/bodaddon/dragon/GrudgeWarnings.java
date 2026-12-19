@@ -45,6 +45,16 @@ public final class GrudgeWarnings {
         });
     }
 
+    /** "angry" or "afraid" when this tamed dragon's grudge toward its owner is at the warning level, else null. */
+    public static String feeling(DragonBase dragon) {
+        UUID owner = dragon.ownerId();
+        var mind = dragon.faunaMind();
+        if (owner == null || mind == null) return null;
+        var opinion = mind.knowledge().social().remembered(owner);
+        if (Math.max(opinion.anger(), opinion.fear()) < WARN_AT) return null;
+        return opinion.anger() >= opinion.fear() ? "angry" : "afraid";
+    }
+
     /** {@code player} is the owner if they are online, else null: the warning then waits until they are. */
     static void check(ServerLevel level, DragonBase dragon, UUID owner, ServerPlayer player) {
         var mind = dragon.faunaMind();

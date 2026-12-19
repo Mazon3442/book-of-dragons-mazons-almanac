@@ -5,6 +5,13 @@ import java.util.List;
 
 import local.bodaddon.BodAddonConfig;
 import local.bodaddon.Safeguard;
+import local.bodaddon.compat.BeyondTheBond;
+import local.bodaddon.dragon.GrudgeWarnings;
+import local.bodaddon.trough.FeedingTroughBlockEntity;
+import net.magister.liberanimalium.chassis.component.simulation.FaunaNeedsSystem;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.magister.liberanimalium.fauna.api.Order;
 import net.magister.liberanimalium.fauna.core.FaunaMind;
@@ -128,11 +135,74 @@ public final class StableEvents {
             CompoundTag data = dragon.getPersistentData();
             boolean hurt = data.contains(HURT_KEY) && level.getGameTime() - data.getLong(HURT_KEY) <= HURT_WINDOW;
             String key = hurt ? "hurt" : data.getBoolean(RESTING_KEY) ? "resting" : "held";
-            lines.add(Component.translatable("bodaddon.stable.status.dragon." + key, dragon.getDisplayName()));
+            lines.add(rosterLine(dragon, key));
+            Component comfort = comfortLine(dragon);
+            if (comfort != null) lines.add(comfort);
             listed++;
         }
         if (listed == 0) lines.add(Component.translatable("bodaddon.stable.status.none", Math.round(radius)));
+        List<FeedingTroughBlockEntity> troughs = troughs(level, roost, radius);
+        for (FeedingTroughBlockEntity trough : troughs) {
+            BlockPos at = trough.getBlockPos();
+            lines.add(Component.translatable("bodaddon.stable.status.trough", at.getX(), at.getY(), at.getZ(), trough.storedCount()));
+        }
+        if (troughs.isEmpty()) lines.add(Component.translatable("bodaddon.stable.status.no_trough"));
         return lines;
+    }
+
+    /** One dragon: how the stable is holding it, its food and health, whether it is asleep or tired, and any grudge. */
+    private static MutableComponent rosterLine(DragonBase dragon, String key) {
+        MutableComponent line = Component.translatable("bodaddon.stable.status.dragon." + key, dragon.getDisplayName());
+        FaunaNeedsSystem needs = dragon.getNeedsSystem();
+        if (needs != null) line.append(Component.translatable("bodaddon.stable.roster.food", Math.round(needs.getFoodLevel())));
+        line.append(Component.translatable("bodaddon.stable.roster.health",
+            Math.round(100 * dragon.getHealth() / Math.max(1.0F, dragon.getMaxHealth()))));
+        FaunaMind mind = dragon.faunaMind();
+        if (dragon.asleep()) line.append(Component.translatable("bodaddon.stable.roster.asleep"));
+        else if (mind != null && mind.reservoirs().fatigue() >= SLEEP_LET_GO) line.append(Component.translatable("bodaddon.stable.roster.tired"));
+        String grudge = Safeguard.call(Safeguard.Feature.GRUDGE_WARNINGS, () -> GrudgeWarnings.feeling(dragon), null);
+        if (grudge != null) line.append(Component.translatable("bodaddon.stable.roster." + grudge).withStyle(ChatFormatting.GOLD));
+        return line;
+    }
+
+    /**
+     * With Beyond the Bond, a line for a dragon that dislikes the climate or weather where it stays, and what may help. Beyond
+     * the Bond never moves a dragon that is told to stay, so a stable dragon cannot leave to find a better spot by itself.
+     */
+    private static Component comfortLine(DragonBase dragon) {
+        BeyondTheBond.Comfort comfort = BeyondTheBond.comfort(dragon);
+        if (comfort == null) return null;
+        Component name = dragon.getDisplayName();
+        if (comfort.climateRating() < 0) {
+            String climate = comfort.climate();
+            String key = climate.contains("hot") ? "too_hot" : climate.contains("cold") ? "too_cold" : "climate";
+            return Component.translatable("bodaddon.stable.comfort." + key, name, tasteName(climate)).withStyle(ChatFormatting.YELLOW);
+        }
+        if (comfort.weatherRating() < 0) {
+            String key = "clear".equals(comfort.weather()) ? "weather_clear" : "weather";
+            return Component.translatable("bodaddon.stable.comfort." + key, name, tasteName(comfort.weather())).withStyle(ChatFormatting.YELLOW);
+        }
+        return null;
+    }
+
+    /** Beyond the Bond's own name for a climate or weather, as its book shows it. */
+    private static Component tasteName(String value) {
+        return Component.translatableWithFallback("beyondthebond.book.value." + value, value.replace('_', ' '));
+    }
+
+    /** The loaded Feeding Troughs linked to the stable around {@code roost}. */
+    private static List<FeedingTroughBlockEntity> troughs(ServerLevel level, BlockPos roost, double radius) {
+        List<FeedingTroughBlockEntity> out = new ArrayList<>();
+        int reach = (int) Math.ceil(radius);
+        for (int cx = (roost.getX() - reach) >> 4; cx <= (roost.getX() + reach) >> 4; cx++) {
+            for (int cz = (roost.getZ() - reach) >> 4; cz <= (roost.getZ() + reach) >> 4; cz++) {
+                if (!level.hasChunk(cx, cz)) continue;
+                for (BlockEntity entity : level.getChunk(cx, cz).getBlockEntities().values()) {
+                    if (entity instanceof FeedingTroughBlockEntity trough && roost.equals(trough.stableRoost())) out.add(trough);
+                }
+            }
+        }
+        return out;
     }
 
     @SubscribeEvent

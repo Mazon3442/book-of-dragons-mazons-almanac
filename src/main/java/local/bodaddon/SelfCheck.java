@@ -50,9 +50,14 @@ public final class SelfCheck {
         ROOTS.put(Feature.BEYOND_THE_BOND, List.of("compat/BeyondTheBond"));
     }
 
-    /** Classes every feature touches only for registries, settings or logging: following them would tie every feature together. */
+    /**
+     * Classes every feature touches only for registries, settings or logging, and feature classes another feature only reads
+     * from behind its own Safeguard (the Stable Sign lists troughs, grudges and Beyond the Bond comfort). Following them would
+     * tie features together, so one broken piece would switch off others that merely mention it. Each is still checked as the
+     * root of its own feature.
+     */
     static final Set<String> SHARED = Set.of("BodAddon", "BodAddonConfig", "ModItems", "ModBlocks", "ModEffects", "ModEntities",
-        "Safeguard", "SelfCheck");
+        "Safeguard", "SelfCheck", "trough/FeedingTroughBlockEntity", "dragon/GrudgeWarnings", "compat/BeyondTheBond");
 
     /** Members our code reaches by name through reflection, which the class scan cannot see: {class of ours, their class, member}. */
     static final String[][] BY_NAME = {

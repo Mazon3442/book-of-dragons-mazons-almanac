@@ -61,7 +61,8 @@ public class FeedingTroughBlock extends BaseEntityBlock {
         return state.getValue(PART) == BedPart.FOOT ? along : along.getOpposite();
     }
 
-    private static BlockPos footPos(BlockState state, BlockPos pos) {
+    /** The FOOT half, which owns the inventory, for either half of a trough. */
+    public static BlockPos footPos(BlockState state, BlockPos pos) {
         return state.getValue(PART) == BedPart.FOOT ? pos : pos.relative(toOther(state));
     }
 

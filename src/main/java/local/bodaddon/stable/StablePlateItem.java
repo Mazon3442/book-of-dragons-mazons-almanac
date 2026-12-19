@@ -3,6 +3,8 @@ package local.bodaddon.stable;
 import java.util.List;
 
 import local.bodaddon.BodAddonConfig;
+import local.bodaddon.trough.FeedingTroughBlock;
+import local.bodaddon.trough.FeedingTroughBlockEntity;
 import net.magister.liberanimalium.roost.RoostBlock;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -44,6 +46,7 @@ public final class StablePlateItem extends BlockItem {
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
+        if (level.getBlockState(pos).getBlock() instanceof FeedingTroughBlock) return linkTrough(context, pos);
         if (!(level.getBlockState(pos).getBlock() instanceof RoostBlock)) return super.useOn(context);
         ItemStack stack = context.getItemInHand();
         stack.update(DataComponents.CUSTOM_DATA, CustomData.EMPTY, data -> data.update(tag -> {
@@ -57,6 +60,41 @@ public final class StablePlateItem extends BlockItem {
         }
         level.playSound(null, pos, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.4F, 1.4F);
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Right-clicking a Feeding Trough with a linked plate makes it that stable's trough. The plate is not used up, so one kept
+     * as the stable's key can link any number of troughs. A trough already linked to this roost goes back to feeding everyone.
+     */
+    private InteractionResult linkTrough(UseOnContext context, BlockPos clicked) {
+        Level level = context.getLevel();
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        Player player = context.getPlayer();
+        BlockPos foot = FeedingTroughBlock.footPos(level.getBlockState(clicked), clicked);
+        if (!(level.getBlockEntity(foot) instanceof FeedingTroughBlockEntity trough)) return InteractionResult.FAIL;
+        if (player != null && !player.mayBuild()) return InteractionResult.FAIL;
+        CompoundTag tag = link(context.getItemInHand());
+        double radius = BodAddonConfig.STABLE_RADIUS.get();
+        String message;
+        if (!tag.contains(ROOST)) {
+            message = "bodaddon.stable.unlinked";
+        } else if (!level.dimension().location().toString().equals(tag.getString(DIM))) {
+            message = "bodaddon.stable.wrong_dimension";
+        } else {
+            BlockPos roost = BlockPos.of(tag.getLong(ROOST));
+            if (foot.getCenter().distanceToSqr(roost.getCenter()) > radius * radius) {
+                message = "bodaddon.stable.trough_too_far";
+            } else if (roost.equals(trough.stableRoost())) {
+                trough.linkStable(null);
+                message = "bodaddon.stable.trough_unlinked";
+            } else {
+                trough.linkStable(roost);
+                message = "bodaddon.stable.trough_linked";
+                level.playSound(null, foot, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.4F, 1.4F);
+            }
+        }
+        if (player != null) player.displayClientMessage(Component.translatable(message, Math.round(radius)), true);
+        return InteractionResult.CONSUME;
     }
 
     @Override
