@@ -1,4 +1,4 @@
-"""Generate vanilla-based paper-and-moss poultice and reddish jerky-strip treats."""
+"""Install the painted poultice and generate vanilla-based jerky-strip treats."""
 import io
 from pathlib import Path
 import zipfile
@@ -12,21 +12,11 @@ with zipfile.ZipFile(ROOT / "build/moddev/artifacts/neoforge-21.1.265-minecraft-
     def load(path):
         return Image.open(io.BytesIO(vanilla.read("assets/minecraft/textures/" + path + ".png"))).convert("RGBA")
 
-    poultice = load("item/paper")
-    paper_colors = {
-        (135, 135, 135): (101, 82, 67),
-        (174, 174, 174): (152, 129, 98),
-        (193, 193, 193): (181, 157, 119),
-        (214, 214, 214): (209, 187, 146),
-        (233, 234, 235): (232, 212, 174),
-        (252, 252, 242): (250, 235, 201),
-    }
-    poultice.putdata([paper_colors.get(p[:3], p[:3]) + (p[3],) for p in poultice.getdata()])
-    moss = load("block/moss_block")
-    mask = Image.new("L", (16, 16))
-    ImageDraw.Draw(mask).polygon([(7, 4), (10, 5), (11, 7), (10, 9), (8, 11), (5, 9), (4, 7)], fill=255)
-    poultice.paste(moss, (0, 0), mask)
-    poultice.save(RES / "dragon_poultice.png")
+    source = ROOT / "tools/art/dragon_poultice.png"
+    with Image.open(source) as poultice:
+        if poultice.size != (16, 16) or poultice.mode != "RGBA":
+            raise ValueError("Dragon poultice artwork must be a 16x16 RGBA PNG.")
+    (RES / "dragon_poultice.png").write_bytes(source.read_bytes())
 
     meat = load("item/cooked_beef")
     treat = Image.new("RGBA", (16, 16))
@@ -54,4 +44,4 @@ with zipfile.ZipFile(ROOT / "build/moddev/artifacts/neoforge-21.1.265-minecraft-
             draw.line([(9, 11), (11, 8), (12, 6)], fill="#b76b40")
     treat.save(RES / "dragon_treat.png")
 
-print("Generated vanilla-based dragon poultice and treat textures.")
+print("Installed the dragon poultice and generated the dragon treat texture.")

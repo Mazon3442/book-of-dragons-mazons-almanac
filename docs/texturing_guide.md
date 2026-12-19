@@ -52,3 +52,23 @@ Render the model at in-game size and at close range after each pass. If a pass m
 `tools/gen_trough.py` follows these passes in each texture function: `board()` does the blocking and blending for a plank,
 `planks()` then adds knots, scuffs and nails; `corner()` blocks and blends an iron strap on a post and then adds rivets;
 `emblem()` builds a clean board and carves the crest last.
+
+## Softer shading for 16×16 item sprites
+
+Use the [Dragon Nip study](../tools/art/dragon_nip_shaded.json) as a reference for flat inventory sprites. Its diagonal silhouette,
+transparent gaps between leaves, and warm straw tie read at inventory size.
+
+1. Block in the silhouette and add a dark edge, a midtone, and a highlight. Light the sprite from the upper left.
+2. Place intermediate shades in a few small clusters where light, midtone, and shadow meet. Let the variation follow the shape
+   of each leaf or material. Keep quiet areas flat and reserve the strongest contrast for the details the player needs to see.
+3. Review the sprite at 16×16 and in an enlarged nearest-neighbor preview. Check that the silhouette and key details still read.
+   Export a 16×16 RGBA PNG with fully transparent backgrounds and opaque painted pixels.
+
+The Dragon Nip palette uses two intermediate greens and a warm tie midtone. Reuse the shading approach with colors that suit each
+item. Render the editable grid from the repository root with the local Minecraft icon renderer.
+
+```powershell
+python C:/Users/mason/minecraft-art/mc_icon.py --spec tools/art/dragon_nip_shaded.json
+```
+
+The command renders the study to `mc_out/dragon_nip_shaded.png`.

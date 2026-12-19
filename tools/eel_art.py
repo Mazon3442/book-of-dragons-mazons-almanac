@@ -1,4 +1,4 @@
-"""Eel UV painting and vanilla-derived repellent materials; no gameplay/data writes."""
+"""Generate eel and repellent textures from painted and vanilla materials."""
 import json
 from pathlib import Path
 
@@ -72,29 +72,11 @@ def raw_eel():
     return image
 
 
-def bucket():
-    image = texture('item/water_bucket')
-    # The water occupies rows 3-5. Keep the entire metal bucket untouched.
-    rows = ['.hdYdo..', 'Yd...dYo', '.oYdo...']
-    palette = {'h': '#596867', 'd': '#303e42', 'o': '#182328', 'Y': '#ddbd55'}
-    for y, row in enumerate(rows, 3):
-        for x, glyph in enumerate(row, 4):
-            if glyph != '.':
-                base = image.getpixel((x, y))
-                if base[2] > base[0] * 1.25 and base[2] > base[1] * 1.1:
-                    image.putpixel((x, y), color(palette[glyph]))
-    return image
-
-
-def bottle():
-    liquid = texture('item/potion_overlay')
-    for y in range(16):
-        for x in range(16):
-            r, g, b, a = liquid.getpixel((x, y))
-            if a:
-                liquid.putpixel((x, y), (round(r * .58), round(g * .68), round(b * .24), a))
-    liquid.alpha_composite(texture('item/potion'))
-    return liquid
+def painted_item(name):
+    with Image.open(ROOT / 'tools/art' / f'{name}.png') as source:
+        if source.format != 'PNG' or source.size != (16, 16) or source.mode != 'RGBA':
+            raise ValueError(f'{name} artwork must be a 16x16 RGBA PNG.')
+        return source.copy()
 
 
 def spawn_egg():
@@ -150,7 +132,8 @@ def repellent_face(top=False):
 def generate():
     images = {'entity/eel.png': skin(), 'item/eel.png': raw_eel(),
               'item/eel_spawn_egg.png': spawn_egg(),
-              'item/eel_bucket.png': bucket(), 'item/dragon_repellent.png': bottle(),
+              'item/eel_bucket.png': painted_item('eel_bucket'),
+              'item/dragon_repellent.png': painted_item('dragon_repellent'),
               'block/dragon_repellent_block.png': repellent_face(),
               'block/dragon_repellent_block_top.png': repellent_face(top=True)}
     for path, image in images.items():

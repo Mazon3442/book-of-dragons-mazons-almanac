@@ -1,21 +1,15 @@
 """Generate the wild dragon nip grass: 2-block plant art, models, sword/shears loot, world generation and tags."""
 import json
-import io
 import sys
 import zipfile
 from pathlib import Path
 from PIL import Image
-from gen_nip import tint_foliage
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "src/main/resources"
-VANILLA = zipfile.ZipFile(ROOT / "build/moddev/artifacts/neoforge-21.1.265-minecraft-resources-aka-client-extra.jar")
-TEXTURES_ONLY = "--textures-only" in sys.argv
 
 
 def write(path, value):
-    if TEXTURES_ONLY:
-        return
     target = RES / path
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
@@ -25,12 +19,13 @@ def vanilla(path):
     return json.loads(VANILLA.read(path))
 
 
-# Vanilla's tall-grass blades already join correctly across the two-block seam.
-upper = tint_foliage(Image.open(io.BytesIO(VANILLA.read("assets/minecraft/textures/block/tall_grass_top.png"))))
-lower = tint_foliage(Image.open(io.BytesIO(VANILLA.read("assets/minecraft/textures/block/tall_grass_bottom.png"))))
-canvas = Image.new("RGBA", (16, 32))
-canvas.alpha_composite(upper, (0, 0))
-canvas.alpha_composite(lower, (0, 16))
+# Split a single painted plant so the blades continue across the block seam.
+with Image.open(ROOT / "tools/art/dragon_nip_grass.png") as source:
+    canvas = source.convert("RGBA")
+if canvas.size != (16, 32):
+    raise ValueError("Dragon nip grass source artwork must be 16x32.")
+upper = canvas.crop((0, 0, 16, 16))
+lower = canvas.crop((0, 16, 16, 32))
 for name, im in [("dragon_nip_grass_bottom", lower), ("dragon_nip_grass_top", upper)]:
     dest = RES / f"assets/bodaddon/textures/block/{name}.png"
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -41,7 +36,13 @@ preview.alpha_composite(upper, (16, 0))
 preview.alpha_composite(lower, (16, 16))
 preview.alpha_composite(upper, (32, 0))
 preview.alpha_composite(lower, (32, 16))
-preview.resize((384, 256), Image.Resampling.NEAREST).save(ROOT / ".scratch/dragon_nip_grass_preview.png")
+preview_path = ROOT / ".scratch/dragon_nip_grass_preview.png"
+preview_path.parent.mkdir(parents=True, exist_ok=True)
+preview.resize((384, 256), Image.Resampling.NEAREST).save(preview_path)
+if "--textures-only" in sys.argv:
+    sys.exit(0)
+
+VANILLA = zipfile.ZipFile(ROOT / "build/moddev/artifacts/neoforge-21.1.265-minecraft-resources-aka-client-extra.jar")
 
 # ---- models ----
 write("assets/bodaddon/blockstates/dragon_nip_grass.json", {"variants": {

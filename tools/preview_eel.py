@@ -67,7 +67,7 @@ if __name__ == '__main__':
     draw = ImageDraw.Draw(output)
     draw.text((18, 195), 'Eel - existing model, revised skin (software preview)', fill='#eee7d6')
     draw.text((535, 195), 'Repellent block', fill='#eee7d6')
-    for i, (name, label) in enumerate((('eel', 'Raw eel'), ('eel_bucket', 'Vanilla water bucket + eel'), ('dragon_repellent', 'Vanilla potion + olive liquid'))):
+    for i, (name, label) in enumerate((('eel', 'Raw eel'), ('eel_bucket', 'Vanilla water bucket + eel'), ('dragon_repellent', 'Repellent flask'))):
         image = Image.open(ASSETS / f'textures/item/{name}.png')
         x = 70 + i * 260
         output.alpha_composite(image.resize((160, 160), Image.Resampling.NEAREST), (x, 235))

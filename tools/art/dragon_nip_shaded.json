@@ -1,0 +1,35 @@
+{
+  "name": "dragon_nip_shaded",
+  "width": 16,
+  "height": 16,
+  "transparent": true,
+  "palette": {
+    "o": "#2e4936",
+    "s": "#3e6242",
+    "g": "#759b5c",
+    "h": "#c4d48b",
+    "k": "#9d7035",
+    "y": "#f3dc9c",
+    "m": "#54784a",
+    "l": "#9bb66f",
+    "t": "#d2b66d"
+  },
+  "grid": [
+    "................",
+    "............oo..",
+    ".......oo.ohlo..",
+    "......ohsolgso..",
+    "......olhlgmso..",
+    "....o.oglgso....",
+    "...ohosmsoo.....",
+    "...ohlgso.hlso..",
+    "...olgmsoolgso..",
+    "....osoyhlgmso..",
+    ".....oshtgmsoo..",
+    "....ohymsoo.....",
+    "...oktsso.......",
+    "..oskoo.........",
+    "..oo............",
+    "................"
+  ]
+}
