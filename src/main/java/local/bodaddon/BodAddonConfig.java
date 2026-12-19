@@ -47,6 +47,7 @@ public final class BodAddonConfig {
     public static final ModConfigSpec.DoubleValue TROUGH_RADIUS;
     public static final ModConfigSpec.DoubleValue STABLE_RADIUS;
     public static final ModConfigSpec.BooleanValue EEL_FEAR;
+    public static final ModConfigSpec.BooleanValue GRUDGE_WARNINGS;
     public static final ModConfigSpec.IntValue CHEST_FEEDING_START;
     public static final ModConfigSpec.BooleanValue SKETCHBOOK_REQUIRE_BOND;
     private static final ModConfigSpec.IntValue[] SKETCHBOOK_BOND = new ModConfigSpec.IntValue[3];
@@ -90,6 +91,11 @@ public final class BodAddonConfig {
         b.translation(KEY + "eels").push("eels");
         EEL_FEAR = b.comment("Wild dragons run from live eels and eel items. Tamed dragons only sniff and hiss at eel items and never run. Turn off to stop it.")
             .translation(KEY + "eels.fear").define("dragons_fear_eels", true);
+        b.pop();
+        b.translation(KEY + "grudges").push("grudges");
+        GRUDGE_WARNINGS = b.comment("Tell an owner in chat when one of their tamed dragons is growing angry with them or afraid of them,",
+                "for example after being hit by accident. Only the owner sees it, once until the dragon calms down. Turn off to stop it.")
+            .translation(KEY + "grudges.warn").define("warn_owner", true);
         b.pop();
         b.comment("Stat letter per dragon species. DEFAULT keeps Book of Dragons' own rating. S, A, B, C or D moves that stat's",
                 "range to that letter, so the Book shows the new letter and the dragon's real stat changes with it.")

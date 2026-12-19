@@ -35,6 +35,7 @@ public final class Safeguard {
         RATINGS("Stat ratings"),
         EDITOR("Dragon Editor and Sketchbook"),
         MAKING_PEACE("Making peace"),
+        GRUDGE_WARNINGS("Grudge warnings"),
         BEYOND_THE_BOND("Beyond the Bond food tastes");
 
         public final String label;

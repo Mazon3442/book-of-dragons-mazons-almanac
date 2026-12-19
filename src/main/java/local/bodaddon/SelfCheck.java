@@ -46,6 +46,7 @@ public final class SelfCheck {
         ROOTS.put(Feature.EDITOR, List.of("editor/DragonEdits", "editor/SketchbookSessions", "editor/DragonEditEvents",
             "editor/DragonEditorItem", "editor/SketchbookItem", "client/LiveSlots", "client/SketchbookScreen"));
         ROOTS.put(Feature.MAKING_PEACE, List.of("dragon/MakingPeace"));
+        ROOTS.put(Feature.GRUDGE_WARNINGS, List.of("dragon/GrudgeWarnings"));
         ROOTS.put(Feature.BEYOND_THE_BOND, List.of("compat/BeyondTheBond"));
     }
 

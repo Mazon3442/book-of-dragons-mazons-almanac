@@ -2,6 +2,11 @@
 
 All notable changes to Book of Dragons: Mazon's Almanac. Newest first.
 
+## Unreleased
+
+### New
+- **Grudge warnings:** FAUNA Engine 1.3 makes a dragon angry with anyone who hits it, even by accident with a sweeping sword or a stray arrow, and afraid of anyone who startles or crowds it, and it remembers. When one of your tamed dragons grows angry with you or afraid of you, you now get one warning in chat naming it, so you can calm it with Dragon Treats before it turns on you. You are not warned again until it has calmed down, and never more than once every five minutes per dragon. If you are offline, the warning waits until you are back. The warning changes nothing about the dragon. Turn it off with `warn_owner` in the config.
+
 ## 0.5.0
 
 A safety release. Nothing in it should change how your game plays, except that dragons hurt by older versions make peace with you. Tested against Book of Dragons 1.4.2, FAUNA Engine 1.3 and NeoForge 21.1.268, with and without Beyond the Bond 0.1.4, and in the full game with Spatial GUI 1.13.2 (with YACL 3.8.2).

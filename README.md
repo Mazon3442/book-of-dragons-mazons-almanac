@@ -80,6 +80,7 @@ Dragon Root is a plant that grows in four stages. Once it is fully grown it driv
 - **Stable Plate:** right-click a Dragon Roost with it to link them, then place it like a sign within 24 blocks of the roost. Dragons assigned to that roost keep their stay order when they are told to stay, and still rest and eat when they need to. You can change the range in the config.
 - **Status:** sneak and right-click a Feeding Trough or a Stable Sign with an empty hand to see who is in reach, who is hungry, how full the trough is, and how the stable is holding its dragons. A normal right-click still opens the chest or the name box.
 - **Dragon Treat and Dragon Poultice:** use them on your own tamed dragon. The poultice takes 60 seconds to work and then cuts an hour off the injury.
+- **Grudge warnings:** dragons remember being hit, even by accident. When one of your tamed dragons grows angry with you or afraid of you, you get one warning in chat. Dragon Treats calm it, and the Book of Dragons shows its exact feelings on its Relations page. You can turn the warnings off in the config.
 - **Dragon Root Seeds:** plant them on dirt, grass, or farmland in light level 9 or more. The plant grows through four stages and only the last one repels dragons. It grows about two and a half times faster on farmland than on plain dirt, and Bone Meal moves it up a stage.
 - **Chest feeding:** a tamed dragon with a chest starts eating from it when its food drops to 70 out of 100, and keeps eating until it is full or the chest has nothing it will eat. You can change the start level in the config.
 - **Eels and dragons:** wild dragons run from live eels, eel items and buckets of eel. Tamed dragons sniff and hiss at eel items but never run, so they keep following your orders. Every dragon refuses an eel if you offer it.
@@ -138,7 +139,7 @@ The Almanac works alongside [Beyond the Bond](https://www.curseforge.com/minecra
 <details>
 <summary>Config options</summary>
 
-You can change how far feeding troughs and stable plates reach, the food level at which a dragon starts eating from its chest, and the bond the Sketchbook asks for each rarity, or turn the Sketchbook's bond lock off altogether. Every species also has editable letter grades for its stats.
+You can change how far feeding troughs and stable plates reach, the food level at which a dragon starts eating from its chest, and the bond the Sketchbook asks for each rarity, or turn the Sketchbook's bond lock off altogether. You can also turn off grudge warnings. Every species also has editable letter grades for its stats.
 
 </details>
 

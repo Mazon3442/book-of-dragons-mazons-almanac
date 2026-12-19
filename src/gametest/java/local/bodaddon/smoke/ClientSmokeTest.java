@@ -120,6 +120,13 @@ public final class ClientSmokeTest {
     @EventBusSubscriber(modid = BodAddon.MOD_ID, value = Dist.CLIENT)
     public static final class InGame {
         @SubscribeEvent
+        public static void onChat(net.neoforged.neoforge.client.event.ClientChatReceivedEvent event) {
+            if (ENABLED && event.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) {
+                chatKeys.add(t.getKey());
+            }
+        }
+
+        @SubscribeEvent
         public static void onTick(ClientTickEvent.Post event) {
             if (!ENABLED || finished) return;
             Minecraft mc = Minecraft.getInstance();
@@ -185,10 +192,131 @@ public final class ClientSmokeTest {
                 checkModelsAndNames(mc);
                 checkSpatialGui();
                 checkStillOn();
+            }
+            case 260 -> onServer(mc, ClientSmokeTest::spawnGrudgeDragons);
+            case 610 -> {
+                // Face both dragons and open the chat, which keeps the warnings on screen after they would have faded.
+                mc.player.setYRot(0.0F);
+                mc.player.setXRot(20.0F);
+                mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen(""));
+            }
+            case 620 -> {
+                checkGrudgeWarnings();
+                screenshot(mc, "grudge");
+                mc.setScreen(null);
                 finish(mc);
             }
-            default -> { }
+            default -> {
+                // Punch each free-roaming dragon by hand, the way a player would by accident, a few times seconds apart.
+                if (tick >= GRUDGE_FIRST_HIT && tick < GRUDGE_FIRST_HIT + GRUDGE_ROUNDS * GRUDGE_ROUND) {
+                    int phase = (tick - GRUDGE_FIRST_HIT) % GRUDGE_ROUND;
+                    if (phase == 0) onServer(mc, ClientSmokeTest::bringGrudgeDragonsClose);
+                    else if (phase == 5) punch(mc, GrudgeDragon.TIMID);
+                    else if (phase == 30) punch(mc, GrudgeDragon.FIERCE);
+                    else if (phase == GRUDGE_ROUND - 1) onServer(mc, ClientSmokeTest::logGrudges);
+                }
+            }
         }
+    }
+
+    private static final int GRUDGE_FIRST_HIT = 280;
+    private static final int GRUDGE_ROUND = 60;
+    private static final int GRUDGE_ROUNDS = 4;
+    private static final List<String> chatKeys = new CopyOnWriteArrayList<>();
+
+    /**
+     * Two tamed dragons with their minds running, so FAUNA itself decides how each feels about being hit. In FAUNA 1.3 a hit
+     * mostly frightens a Terrible Terror (fear 0.3 to 0.4 after the first hit, depending on the personality it spawned with)
+     * and enrages a Monstrous Nightmare (anger about 0.65 from the first hit).
+     */
+    private enum GrudgeDragon {
+        TIMID(-2.5, "bodaddon.grudge.afraid"), FIERCE(3.5, "bodaddon.grudge.angry");
+
+        final double offsetX;
+        final String expected;
+        UUID id;
+        int hits;
+        float peak;
+        final List<String> log = new ArrayList<>();
+
+        GrudgeDragon(double offsetX, String expected) {
+            this.offsetX = offsetX;
+            this.expected = expected;
+        }
+
+        EntityType<? extends DragonBase> type() {
+            return this == TIMID ? ModEntities.TERRIBLE_TERROR.get() : ModEntities.MONSTROUSNIGHTMARE.get();
+        }
+    }
+
+    private static void spawnGrudgeDragons(ServerLevel level, ServerPlayer player) {
+        for (GrudgeDragon which : GrudgeDragon.values()) {
+            DragonBase dragon = which.type().create(level);
+            dragon.moveTo(origin.getX() + which.offsetX, origin.getY(), origin.getZ() + 2.5);
+            dragon.finalizeSpawn(level, level.getCurrentDifficultyAt(dragon.blockPosition()), MobSpawnType.COMMAND, null);
+            level.addFreshEntity(dragon);
+            dragon.adopt(player.getUUID());
+            which.id = dragon.getUUID();
+        }
+    }
+
+    /** Puts each dragon back within reach (they move about between hits) and heals it, so it never dies of the test. */
+    private static void bringGrudgeDragonsClose(ServerLevel level, ServerPlayer player) {
+        for (GrudgeDragon which : GrudgeDragon.values()) {
+            if (!(level.getEntity(which.id) instanceof DragonBase dragon)) {
+                fail("The " + which + " grudge test dragon is gone");
+                continue;
+            }
+            dragon.teleportTo(player.getX() + which.offsetX, player.getY(), player.getZ() + 2.5);
+            dragon.setHealth(dragon.getMaxHealth());
+        }
+    }
+
+    private static void punch(Minecraft mc, GrudgeDragon which) {
+        for (Entity entity : mc.level.entitiesForRendering()) {
+            if (!entity.getUUID().equals(which.id)) continue;
+            mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, entity.getEyePosition());
+            mc.gameMode.attack(mc.player, entity);
+            mc.player.swing(InteractionHand.MAIN_HAND);
+            which.hits++;
+            return;
+        }
+        fail("The " + which + " grudge test dragon did not reach the client to be hit");
+    }
+
+    private static void logGrudges(ServerLevel level, ServerPlayer player) {
+        for (GrudgeDragon which : GrudgeDragon.values()) {
+            if (!(level.getEntity(which.id) instanceof DragonBase dragon) || dragon.faunaMind() == null) continue;
+            var opinion = dragon.faunaMind().knowledge().social().remembered(player.getUUID());
+            which.peak = Math.max(which.peak, Math.max(opinion.anger(), opinion.fear()));
+            String line = String.format(java.util.Locale.ROOT, "%s after %d hit(s): anger %.2f, fear %.2f, like %.2f, tame %s, warned %s",
+                which.type().getDescription().getString(), which.hits, opinion.anger(), opinion.fear(), opinion.like(),
+                dragon.isTame(), chatKeys.contains(which.expected));
+            which.log.add(line);
+            BodAddon.LOGGER.info("Smoke test grudge {}", line);
+        }
+    }
+
+    /**
+     * However many hits follow, the owner hears at most one warning per dragon, with the right feeling: one if its grudge
+     * clearly passed the warning line, none if it clearly stayed below. Feelings are sampled between checks, so a peak within
+     * 0.05 of the line may go either way.
+     */
+    private static void checkGrudgeWarnings() {
+        float line = local.bodaddon.dragon.GrudgeWarnings.WARN_AT;
+        for (GrudgeDragon which : GrudgeDragon.values()) {
+            which.log.forEach(entry -> passed.add("grudge: " + entry));
+            String name = which.type().getDescription().getString();
+            long heard = chatKeys.stream().filter(which.expected::equals).count();
+            String what = String.format(java.util.Locale.ROOT, "%d \"%s\" warning(s) for the %s, whose grudge peaked at %.2f (line %.2f)",
+                heard, which.expected, name, which.peak, line);
+            if (which.hits == 0) fail("The " + name + " grudge test dragon was never hit");
+            else if (heard > 1) fail(what + ": repeated");
+            else if (heard == 0 && which.peak >= line + 0.05F) fail(what + ": missed");
+            else if (heard == 1 && which.peak < line - 0.05F) fail(what + ": too early");
+            else pass("grudge: " + what);
+        }
+        if (chatKeys.stream().noneMatch(k -> k.startsWith("bodaddon.grudge."))) fail("No grudge warning reached the chat at all");
     }
 
     private interface ServerStep {
