@@ -158,9 +158,12 @@ To test:
 ```bash
 ./gradlew runGameTestServer   # the game tests, on a server with no screen
 ./gradlew clientSmokeTest     # opens the real game, plays through every block, creature and screen, then quits
+./gradlew removalTest         # saves dragons touched by every feature, then reopens the world without the Almanac
 ```
 
 The smoke test fails on any missing model, texture or name, and on any warning or error that mentions the Almanac. With `-PwithSpatialGui` it also checks that every Spatial GUI hook attached. Its result and screenshots are left in `run/smoke`.
+
+The removal test opens the game twice. First, with the Almanac, it puts dragons through every feature that writes to a dragon (Sketchbook and Editor edits, Nip, Sagefruit, Treats, Poultice, grudges, a stable, and Almanac items in a dragon's chest), records each dragon's saved data and saves the world. Then it opens that world with only Book of Dragons and FAUNA Engine, plus a small probe mod from `src/removal`, and fails if any dragon is missing or its genes or looks changed. It also lists what removing the Almanac drops, such as the Calmed effect and Almanac items in a dragon's chest. Its result is left in `run/removal/removal-result.txt`.
 
 </details>
 

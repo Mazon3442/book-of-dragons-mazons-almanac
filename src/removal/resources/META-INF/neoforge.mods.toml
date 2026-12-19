@@ -1,0 +1,9 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="bodaddonprobe"
+version="1.0.0"
+displayName="Almanac removal probe (test only)"
+description="Opens a world saved with Mazon's Almanac, without the Almanac, and checks every dragon survived. Never shipped."

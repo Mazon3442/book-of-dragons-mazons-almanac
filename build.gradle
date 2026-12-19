@@ -14,22 +14,38 @@ sourceSets {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }
+    // Test only, never shipped: a probe mod that opens a world saved with the Almanac in a game WITHOUT the Almanac.
+    // It deliberately cannot see the Almanac's classes.
+    removal
 }
 configurations.gametestImplementation.extendsFrom(configurations.implementation)
 configurations.gametestCompileOnly.extendsFrom(configurations.compileOnly)
 configurations.gametestRuntimeOnly.extendsFrom(configurations.runtimeOnly)
+configurations.removalRuntimeOnly.extendsFrom(configurations.runtimeOnly)
 
 neoForge {
     version = neo_version
     addModdingDependenciesTo(sourceSets.gametest)
+    addModdingDependenciesTo(sourceSets.removal)
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gametest
+        }
+        bodaddonprobe {
+            sourceSet sourceSets.removal
+        }
+    }
     runs {
         client {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            loadedMods = [mods.bodaddon]
         }
         server {
             server()
             programArgument '--nogui'
+            loadedMods = [mods.bodaddon]
         }
         // The client smoke test: starts the real game, plays through the Almanac's blocks, creatures and screens, then quits.
         // Run it with `gradlew clientSmokeTest`, not this task directly.
@@ -40,18 +56,31 @@ neoForge {
             systemProperty 'bodaddon.smoke', 'true'
             // Write classes our mixins changed to run/smoke/.mixin.out, so the test can prove the Spatial GUI hooks attached.
             systemProperty 'mixin.debug.export', 'true'
+            loadedMods = [mods.bodaddon]
+        }
+        // The removal check, in two runs that share run/removal. Run it with `gradlew removalTest`.
+        // First, with the Almanac: dragons go through every feature, their saved data is recorded, the world is saved.
+        removalMake {
+            client()
+            sourceSet = sourceSets.gametest
+            gameDirectory = file('run/removal')
+            systemProperty 'bodaddon.removal', 'make'
+            loadedMods = [mods.bodaddon]
+        }
+        // Then, without the Almanac (only Book of Dragons, FAUNA and the probe): the same world is opened and checked.
+        removalCheck {
+            client()
+            sourceSet = sourceSets.removal
+            gameDirectory = file('run/removal')
+            systemProperty 'bodaddon.removal', 'check'
+            loadedMods = [mods.bodaddonprobe]
         }
         gameTestServer {
             type = 'gameTestServer'
             sourceSet = sourceSets.gametest
             gameDirectory = file('run/gametest')
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
-        }
-    }
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
-            sourceSet sourceSets.gametest
+            loadedMods = [mods.bodaddon]
         }
     }
 }
@@ -71,6 +100,21 @@ tasks.register('clientSmokeTest') {
         String result = smokeResult.text
         println result
         if (!result.startsWith('PASS')) throw new GradleException('The client smoke test failed:\n' + result)
+    }
+}
+
+// Saves a world with the Almanac, then opens it without the Almanac and fails unless every dragon is still there.
+def removalResult = file('run/removal/removal-result.txt')
+tasks.matching { it.name == 'runRemovalCheck' }.configureEach { mustRunAfter 'runRemovalMake' }
+tasks.register('removalTest') {
+    group = 'verification'
+    description = 'Saves dragons touched by every Almanac feature, reopens the world without the Almanac, and checks none were lost.'
+    dependsOn 'runRemovalMake', 'runRemovalCheck'
+    doLast {
+        if (!removalResult.exists()) throw new GradleException('The removal check left no result. See run/removal/logs/latest.log')
+        String result = removalResult.text
+        println result
+        if (!result.startsWith('PASS')) throw new GradleException('Dragons were lost when the Almanac was removed:\n' + result)
     }
 }
 
