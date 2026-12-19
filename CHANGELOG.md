@@ -2,13 +2,18 @@
 
 All notable changes to Book of Dragons: Mazon's Almanac. Newest first.
 
-## Unreleased
+## 0.6.0
+
+Stables that look after their dragons, and a warning before a dragon turns on you. Tested against Book of Dragons 1.4.2, FAUNA Engine 1.3 and NeoForge 21.1.268, with and without Beyond the Bond 0.1.4, and in the full game client. Everything that uses Beyond the Bond is optional: without it, those lines and checks simply don't appear.
 
 ### New
 - **Stable troughs:** right-click a Feeding Trough with a Stable Plate linked to a roost, and the trough feeds only the dragons assigned to that roost, anywhere within the stable's reach. Wild dragons and visitors no longer eat the stable's food, and with hoppers the stable runs itself. The plate isn't used up, so keep a spare one as the stable's key. Use it on the trough again to undo. Dragons the stable holds are still fed where they stay and are never walked away from their post. If the roost is broken, the trough goes back to feeding every dragon in reach.
 - **Stable roster:** sneak and right-click a Stable Sign to see each of the stable's dragons with its food, health, whether it is asleep or tired, and whether it is angry with or afraid of its owner, plus the stable's troughs and how much food they hold.
 - **Stable comfort, with Beyond the Bond:** the roster also says when a stable dragon dislikes the climate or weather where it stays, and what may help (water and shade, a fire or lantern nearby, or a roof). Beyond the Bond never moves a dragon that is told to stay, so a stable dragon can't go looking for a better spot by itself. Without Beyond the Bond these lines simply don't appear.
 - **Grudge warnings:** FAUNA Engine 1.3 makes a dragon angry with anyone who hits it, even by accident with a sweeping sword or a stray arrow, and afraid of anyone who startles or crowds it, and it remembers. When one of your tamed dragons grows angry with you or afraid of you, you now get one warning in chat naming it, so you can calm it with Dragon Treats before it turns on you. You are not warned again until it has calmed down, and never more than once every five minutes per dragon. If you are offline, the warning waits until you are back. The warning changes nothing about the dragon. Turn it off with `warn_owner` in the config.
+
+### Changed
+- **Sagefruit:** a new item sprite.
 
 ## 0.5.0
 

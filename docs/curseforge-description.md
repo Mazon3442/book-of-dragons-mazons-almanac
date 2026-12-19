@@ -31,10 +31,10 @@
 |---|---|---|
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/main/docs/images/items/dragon_nip.png" width="48"> | **Dragon Nip** | Calms a wild dragon for five minutes so it's easier to tame. Grow more with Dragon Nip Grass. |
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/main/docs/images/items/sagefruit.png" width="48"> | **Sagefruit** | Makes a dragon befriend the dragons within 32 blocks that share its owner, or the other wild ones if it is wild. Grows on sage trees. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/main/docs/images/items/dragon_treat.png" width="48"> | **Dragon Treat** | Builds loyalty with a dragon you've already tamed. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/main/docs/images/items/dragon_treat.png" width="48"> | **Dragon Treat** | Builds loyalty with a dragon you've already tamed, and eases its anger and fear toward you. |
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/main/docs/images/items/dragon_poultice.png" width="48"> | **Dragon Poultice** | Shortens an injured dragon's recovery time. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/main/docs/images/items/feeding_trough.png" width="48"> | **Feeding Trough** | Hungry dragons nearby walk over and eat on their own. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/main/docs/images/items/stable_plate.png" width="48"> | **Stable Plate and Sign** | Link a plate to a Dragon Roost and name your stable. Dragons that live at the roost keep their stay order. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/main/docs/images/items/feeding_trough.png" width="48"> | **Feeding Trough** | Hungry dragons nearby walk over and eat on their own. Link it to a stable to feed only that stable's dragons. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/main/docs/images/items/stable_plate.png" width="48"> | **Stable Plate and Sign** | Link a plate to a Dragon Roost and name your stable. Dragons that live at the roost keep their stay order, and the sign shows how each one is doing. |
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/main/docs/images/items/dragon_repellent.png" width="48"> | **Dragon Repellent** | Drink it for 8 minutes of Dragon Scent and wild dragons keep their distance. Also a placeable block. |
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/main/docs/images/items/eel.png" width="48"> | **Eel** | A new catch when you fish in rivers and swamps. Wild dragons are scared of eels. Tamed ones are only disgusted by the item. |
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/main/docs/images/items/cooked_eel.png" width="48"> | **Cooked Eel** | Cook an Eel in a furnace, smoker, or campfire. Restores as much hunger as cooked cod. |
@@ -77,7 +77,9 @@ Dragon Root is a plant that grows in four stages. Once it is fully grown it driv
 
 - **Feeding Trough:** place it and dragons within 16 blocks come to eat. You can change the range in the config.
 - **Stable Plate:** right-click a Dragon Roost with it to link them, then place it like a sign within 24 blocks of the roost. Dragons assigned to that roost keep their stay order when they are told to stay, and still rest and eat when they need to. You can change the range in the config.
-- **Status:** sneak and right-click a Feeding Trough or a Stable Sign with an empty hand to see who is in reach, who is hungry, how full the trough is, and how the stable is holding its dragons. A normal right-click still opens the chest or the name box.
+- **Stable troughs:** right-click a Feeding Trough with a Stable Plate linked to a roost, and it feeds only that roost's dragons, anywhere in the stable's reach. Wild dragons and visitors no longer eat the stable's food. The plate isn't used up, so keep a spare as the stable's key. Use it on the trough again to undo.
+- **Grudge warnings:** dragons remember being hit, even by accident. When one of your tamed dragons grows angry with you or afraid of you, you get one warning in chat. Dragon Treats calm it down. You can turn the warnings off in the config.
+- **Status:** sneak and right-click a Feeding Trough or a Stable Sign with an empty hand to see who is in reach, who is hungry and how full the trough is. The Stable Sign lists each of the stable's dragons with its food, health, sleep and any grudge, and the stable's troughs. With Beyond the Bond it also says when a dragon dislikes the climate or weather where it stays, and what may help. A normal right-click still opens the chest or the name box.
 - **Dragon Treat and Dragon Poultice:** use them on your own tamed dragon. The poultice takes 60 seconds to work and then cuts an hour off the injury.
 - **Dragon Root Seeds:** plant them on dirt, grass, or farmland in light level 9 or more. The plant grows through four stages and only the last one repels dragons. It grows about two and a half times faster on farmland than on plain dirt, and Bone Meal moves it up a stage.
 - **Chest feeding:** a tamed dragon with a chest starts eating from it when its food drops to 70 out of 100, and keeps eating until it is full or the chest has nothing it will eat. You can change the start level in the config.
@@ -115,6 +117,14 @@ Right-click any dragon with the Dragon Editor to open a work board with a live 3
 
 If you also have [Spatial GUI](https://www.curseforge.com/minecraft/mc-mods/spatial-gui) 1.x installed, the Almanac fixes its mouse picking while you ride a flying dragon. Spatial GUI normally builds its picking ray from camera yaw and pitch, which doesn't match the dragon flight camera, so menu clicks land in the wrong place. The Almanac uses the exact matrices Spatial GUI rendered the menu with instead. It only applies in flight with a Spatial GUI menu open, and it does nothing if Spatial GUI isn't installed. It's client-side only.
 
+## Beyond the Bond support
+
+The Almanac works alongside [Beyond the Bond](https://www.curseforge.com/minecraft/mc-mods/beyond-the-bond) 0.1.4 or newer, and everything it does with it is optional. With it installed, the Feeding Trough and chest feeding serve each dragon the food it loves first and never a food it hates, and the Stable Sign says when a stable dragon dislikes the climate or weather where it stays. Without Beyond the Bond, none of this appears and nothing else changes.
+
+## Built to be safe
+
+Book of Dragons and Fauna Engine change often. If an update breaks one of the Almanac's features, that feature switches itself off instead of crashing your world, and operators are told in chat. When the game starts, the Almanac checks that everything it uses is still there and switches off only what's missing. Removing the Almanac leaves ordinary tamed dragons behind.
+
 ## Requirements
 
 | Requirement | Version |
@@ -125,21 +135,18 @@ If you also have [Spatial GUI](https://www.curseforge.com/minecraft/mc-mods/spat
 | Book of Dragons | 1.4.2 or newer |
 | Fauna Engine | 1.3 or newer (below 2.0) |
 | Spatial GUI (optional) | 1.x |
+| Beyond the Bond (optional) | 0.1.4 or newer |
 
 ## Config options
 
-You can change how far feeding troughs and stable plates reach, the food level at which a dragon starts eating from its chest, and the bond the Sketchbook asks for each rarity, or turn the Sketchbook's bond lock off altogether. Every species also has editable letter grades for its stats.
-
-## Building from source
-
-The build compiles against the Book of Dragons and Fauna Engine jars, which aren't included here. Put `bookofdragons-1.4.2-1.21.1.jar` and `faunaengine-1.3-1.21.1-neoforge.jar` in a `libs/` folder in the project root. Add `spatial-gui-1.11.0-1.21.1-neoforge.jar` there too, since the Spatial GUI fix compiles against it. Then run:
-
-```bash
-./gradlew build
-```
+You can change how far feeding troughs and stable plates reach, the food level at which a dragon starts eating from its chest, and the bond the Sketchbook asks for each rarity, or turn the Sketchbook's bond lock off altogether. You can also turn off grudge warnings. Every species also has editable letter grades for its stats.
 
 ## License
 
 Released under the [MIT license](https://github.com/Mazon3442/book-of-dragons-mazons-almanac/blob/main/LICENSE).
 
 This is a fan project. It is not affiliated with or endorsed by DreamWorks, Mojang, or the authors of Book of Dragons.
+
+Contains AI-generated code and text.
+
+Source code: [GitHub](https://github.com/Mazon3442/book-of-dragons-mazons-almanac)
