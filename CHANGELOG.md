@@ -2,6 +2,13 @@
 
 All notable changes to Book of Dragons: Mazon's Almanac. Newest first.
 
+## 0.6.1
+
+New textures. Nothing else changes.
+
+### Changed
+- **New sprites:** Dragon Nip (and the Calmed effect icon), both halves of Dragon Nip Grass, Dragon Poultice, Dragon Repellent and the Bucket of Eel.
+
 ## 0.6.0
 
 Stables that look after their dragons, and a warning before a dragon turns on you. Tested against Book of Dragons 1.4.2, FAUNA Engine 1.3 and NeoForge 21.1.268, with and without Beyond the Bond 0.1.4, and in the full game client. Everything that uses Beyond the Bond is optional: without it, those lines and checks simply don't appear.
