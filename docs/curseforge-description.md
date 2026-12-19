@@ -1,17 +1,17 @@
-<p align="center" style="text-align:center">
+<p style="text-align: center;">
   <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/banner.png" alt="Book of Dragons: Mazon's Almanac" width="100%">
 </p>
 
-<p align="center" style="text-align:center"><b>Raise your dragons like a real Viking: earn their trust, heal their wounds, and shape them your way.</b></p>
+<p style="text-align: center;"><b>Raise your dragons like a real Viking: earn their trust, heal their wounds, and shape them your way.</b></p>
 
-<p align="center" style="text-align:center">
-  <img alt="Minecraft 1.21.1" src="https://img.shields.io/badge/Minecraft-1.21.1-2fb3a8?style=for-the-badge">
-  <img alt="NeoForge" src="https://img.shields.io/badge/NeoForge-21.1-e2672a?style=for-the-badge">
-  <img alt="Java 21" src="https://img.shields.io/badge/Java-21-3b2358?style=for-the-badge">
-  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-444?style=for-the-badge">
+<p style="text-align: center;">
+  <img alt="Minecraft 1.21.1" src="https://raster.shields.io/badge/Minecraft-1.21.1-2fb3a8.png?style=for-the-badge">
+  <img alt="NeoForge" src="https://raster.shields.io/badge/NeoForge-21.1-e2672a.png?style=for-the-badge">
+  <img alt="Java 21" src="https://raster.shields.io/badge/Java-21-3b2358.png?style=for-the-badge">
+  <img alt="MIT license" src="https://raster.shields.io/badge/license-MIT-444.png?style=for-the-badge">
 </p>
 
-<p>Mazon's Almanac is an addon for <a href="https://www.curseforge.com/minecraft/mc-mods/book-of-dragons">Book of Dragons</a>. It adds the gear a dragon rider would actually carry: ways to win over wild dragons, treat injured ones, run a stable, and tweak every dragon to your liking.</p>
+<p style="text-align: center;">Mazon's Almanac is an addon for <a href="https://www.curseforge.com/minecraft/mc-mods/book-of-dragons">Book of Dragons</a>. It adds the gear a dragon rider would actually carry: ways to win over wild dragons, treat injured ones, run a stable, and tweak every dragon to your liking.</p>
 
 ## Quick start
 
@@ -104,8 +104,8 @@ Right-click any dragon with the Dragon Editor to open a work board with a live 3
     <td><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/editor-mind.png" alt="Mind tab: personality sliders and trait chart"></td>
   </tr>
   <tr>
-    <td align="center" style="text-align:center">Health, injuries, and breeding timer</td>
-    <td align="center" style="text-align:center">Personality sliders with a live trait chart</td>
+    <td style="text-align: center;">Health, injuries, and breeding timer</td>
+    <td style="text-align: center;">Personality sliders with a live trait chart</td>
   </tr>
 </table>
 
