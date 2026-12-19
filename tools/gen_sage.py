@@ -1,10 +1,9 @@
 """Generate sage tree resources from the project's Minecraft 1.21.1 schemas."""
 import json
-import io
 import argparse
 from pathlib import Path
 import zipfile
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "src/main/resources"
@@ -106,54 +105,15 @@ lang = json.loads((RES / "assets/bodaddon/lang/en_us.json").read_text(encoding="
 lang.update(LANG)
 write("assets/bodaddon/lang/en_us.json", lang)
 
-# Pear gradient, top to bottom: green fading through yellow to orange.
-PEAR = [(111, 154, 69), (150, 172, 80), (196, 176, 80), (226, 160, 64), (222, 118, 52), (190, 82, 44)]
+def painted_art(name):
+    with Image.open(ROOT / "tools/art" / f"{name}.png") as source:
+        if source.format != "PNG" or source.size != (16, 16) or source.mode != "RGBA":
+            raise ValueError(f"{name} artwork must be a 16x16 RGBA PNG.")
+        return source.copy()
 
 
-def pear_tone(t, k=1.0):
-    """Colour at t in 0..1 down the fruit; k < 1 darkens (outline, shade), k > 1 lightens (highlight)."""
-    pos = t * (len(PEAR) - 1)
-    i = min(int(pos), len(PEAR) - 2)
-    f = pos - i
-    rgb = [PEAR[i][c] * (1 - f) + PEAR[i + 1][c] * f for c in range(3)]
-    if k > 1:
-        rgb = [c + (255 - c) * (k - 1) for c in rgb]
-    else:
-        rgb = [c * k for c in rgb]
-    return tuple(int(c) for c in rgb) + (255,)
-
-
-def pear(draw, x, y, rows):
-    """rows = [(left, right), ...] relative spans from the top; shaded by row, lit on the left, dark rim."""
-    n = len(rows)
-    for r, (a, b) in enumerate(rows):
-        t = r / (n - 1)
-        for px in range(a, b + 1):
-            rim = px in (a, b) or r in (0, n - 1)
-            k = 0.62 if rim else (1.25 if px == a + 1 and 0 < r < n - 1 else 0.88 if px == b - 1 else 1.0)
-            draw.point((x + px, y + r), fill=pear_tone(t, k))
-
-
-# Reuse vanilla azalea's clustered foliage and cutout mask; recolor its four native tones to sage.
-leaves = Image.open(io.BytesIO(VANILLA.read("assets/minecraft/textures/block/azalea_leaves.png"))).convert("RGBA")
-SAGE_COLORS = {
-    (58, 76, 38): (46, 65, 56),
-    (80, 105, 44): (70, 94, 73),
-    (108, 128, 49): (101, 125, 91),
-    (112, 146, 45): (143, 163, 117),
-}
-leaves.putdata([SAGE_COLORS.get(pixel[:3], pixel[:3]) + (pixel[3],) for pixel in leaves.getdata()])
-
-
-def fruit_blob(draw, x, y):
-    """Small hanging pear, 4 wide and 6 tall."""
-    pear(draw, x, y, [(1, 2), (1, 2), (1, 2), (0, 3), (0, 3), (1, 2)])
-
-
-leaves_fruit = leaves.copy()
-d = ImageDraw.Draw(leaves_fruit)
-for x, y in [(2, 3), (9, 1), (7, 9)]:
-    fruit_blob(d, x, y)
+leaves = painted_art("sage_leaves")
+leaves_fruit = painted_art("sage_leaves_fruit")
 
 # The sapling has its own editable silhouette, rather than inheriting a vanilla tree's shape.
 sapling_art = json.loads((ROOT / "tools/sage_sapling.json").read_text(encoding="utf-8"))
@@ -168,10 +128,7 @@ for y, row in enumerate(sapling_grid):
         if symbol != ".":
             sapling.putpixel((x, y), sapling_palette[symbol])
 
-with Image.open(ROOT / "tools/art/sagefruit.png") as source:
-    if source.format != "PNG" or source.size != (16, 16) or source.mode != "RGBA":
-        raise ValueError("Sagefruit artwork must be a 16x16 RGBA PNG.")
-    fruit = source.copy()
+fruit = painted_art("sagefruit")
 
 for name, im, folder in [("sage_leaves", leaves, "block"), ("sage_leaves_fruit", leaves_fruit, "block"), ("sage_sapling", sapling, "block"), ("sagefruit", fruit, "item")]:
     if ONLY and name not in ONLY:
