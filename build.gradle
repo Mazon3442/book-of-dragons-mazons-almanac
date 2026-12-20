@@ -75,6 +75,15 @@ neoForge {
             systemProperty 'bodaddon.removal', 'check'
             loadedMods = [mods.bodaddonprobe]
         }
+        // A long soak: stable dragons against matching dragons that only stay, over two in-game days. Run it with
+        // `gradlew runStableSoak`; it is not part of the normal game tests.
+        stableSoak {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gametest
+            gameDirectory = file('run/soak')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'bodaddonsoak'
+            loadedMods = [mods.bodaddon]
+        }
         gameTestServer {
             type = 'gameTestServer'
             sourceSet = sourceSets.gametest

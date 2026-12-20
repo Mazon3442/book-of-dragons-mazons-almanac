@@ -82,6 +82,7 @@ public class BodAddon {
         NeoForge.EVENT_BUS.register(DragonFriendships.class);
         NeoForge.EVENT_BUS.register(local.bodaddon.dragon.MakingPeace.class);
         NeoForge.EVENT_BUS.register(local.bodaddon.dragon.GrudgeWarnings.class);
+        NeoForge.EVENT_BUS.register(local.bodaddon.dragon.MindRepair.class);
         NeoForge.EVENT_BUS.register(local.bodaddon.eel.EelDread.class);
         NeoForge.EVENT_BUS.register(local.bodaddon.dragon.DragonSaddlebagFeeding.class);
         TABS.register(modBus);

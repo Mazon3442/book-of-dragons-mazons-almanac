@@ -47,6 +47,7 @@ public final class SelfCheck {
             "editor/DragonEditorItem", "editor/SketchbookItem", "client/LiveSlots", "client/SketchbookScreen"));
         ROOTS.put(Feature.MAKING_PEACE, List.of("dragon/MakingPeace"));
         ROOTS.put(Feature.GRUDGE_WARNINGS, List.of("dragon/GrudgeWarnings"));
+        ROOTS.put(Feature.MIND_REPAIR, List.of("dragon/MindRepair"));
         ROOTS.put(Feature.BEYOND_THE_BOND, List.of("compat/BeyondTheBond"));
     }
 
@@ -62,6 +63,8 @@ public final class SelfCheck {
     /** Members our code reaches by name through reflection, which the class scan cannot see: {class of ours, their class, member}. */
     static final String[][] BY_NAME = {
         {"BodAddonConfig", "net/magister/liberanimalium/genetics/config/SpeciesGeneticsConfig", "attributeRanges"},
+        {"stable/StableEvents", "net/magister/liberanimalium/fauna/know/Obedience", "forced"},
+        {"dragon/MindRepair", "net/magister/liberanimalium/fauna/arbiter/Arbiter", "smoothed"},
         {"editor/DragonEdits", "net/magister/liberanimalium/fauna/know/SocialBook", "put"},
         {"editor/DragonEdits", "net/magister/liberanimalium/fauna/identity/Temper", "values"},
         {"editor/DragonEdits", "net/magister/liberanimalium/chassis/component/IncapacitationComponent", "stageTimerTicks"},

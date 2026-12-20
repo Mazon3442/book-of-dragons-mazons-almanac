@@ -2,6 +2,16 @@
 
 All notable changes to Book of Dragons: Mazon's Almanac. Newest first.
 
+## 0.6.3
+
+A fix for stable dragons that grew exhausted and stopped trusting their owners. Tested against Book of Dragons 1.4.2, FAUNA Engine 1.3 and NeoForge 21.1.268, with and without Beyond the Bond 0.1.4, and in the full game client. Update as soon as you can, and keep the Almanac installed: dragons the bug reached are only mended while it is.
+
+### Fixed
+- **Stable dragons growing exhausted and untrusting:** when the Stable Plate let a dragon go to eat or sleep while its owner was nearby, it could leave broken values (NaN, "not a number") in the dragon's mind. The dragon then never settled down to sleep, so it grew exhausted, and its fear, anger and liking toward its owner turned into broken values. FAUNA Engine saves these with the dragon, so the damage stayed after a restart, and even after removing the Almanac. The Stable Plate now lets dragons go without ever writing a broken value.
+
+### New
+- **Mind repair:** about every 30 seconds, each dragon is checked for broken values. A dragon that has them is mended: the broken values become neutral, it can sleep again, and it keeps its taming and bond. Its broken feelings toward its owner come back neutral, so it may need a few Dragon Treats to warm up again. Each repair is noted in the log.
+
 ## 0.6.2
 
 New textures. Nothing else changes.

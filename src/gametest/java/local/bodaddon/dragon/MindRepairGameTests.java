@@ -1,0 +1,85 @@
+package local.bodaddon.dragon;
+
+import java.util.UUID;
+
+import net.magister.bookofdragons.entity.ModEntities;
+import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Dragons the Stable Plate broke before 0.6.3 carry NaN in what their minds save. The repair must mend them without untaming
+ * them or costing their bond. (The stable soak, {@code gradlew runStableSoak}, checks that a mended dragon sleeps again.)
+ */
+@GameTestHolder("bodaddon")
+@PrefixGameTestTemplate(false)
+public final class MindRepairGameTests {
+
+    @GameTest(template = "empty")
+    public static void savedNanIsMendedAndTamingAndBondAreKept(GameTestHelper helper) {
+        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        UUID owner = UUID.randomUUID();
+        dragon.adopt(owner);
+        var mind = dragon.faunaMind();
+        var social = mind.knowledge().social();
+        social.angerTo(owner, 0.0F, true);   // the taming flag, as the taming ritual leaves it
+        social.rite(owner, 0.3F);
+        social.seedBond(owner, 400.0F);
+        var before = social.remembered(owner);
+        helper.assertTrue(before.ritual() && before.bond() > 0, "The owner row is tamed and bonded to start with: " + before);
+        helper.assertTrue(before.familiarity() > 0 && before.like() > 0, "It knows and likes its owner: " + before);
+        helper.assertTrue(!MindRepair.broken(dragon) && MindRepair.repair(dragon) == 0, "A healthy dragon is left alone");
+
+        // What a broken dragon looks like on disk: NaN liking, fear and anger toward its owner.
+        CompoundTag saved = new CompoundTag();
+        mind.save(saved);
+        ListTag rows = saved.getList("Social", 10);
+        boolean found = false;
+        for (int i = 0; i < rows.size(); i++) {
+            CompoundTag row = rows.getCompound(i);
+            if (row.hasUUID("Id") && row.getUUID("Id").equals(owner)) {
+                row.putFloat("L", Float.NaN);
+                row.putFloat("F", Float.NaN);
+                row.putFloat("A", Float.NaN);
+                found = true;
+            }
+        }
+        helper.assertTrue(found, "The owner has a saved row");
+        mind.load(saved);
+        helper.assertTrue(MindRepair.broken(dragon), "The NaN is noticed");
+
+        int fixed = MindRepair.repair(dragon);
+        var after = social.remembered(owner);
+        helper.assertTrue(fixed >= 3, "At least the three broken values are mended: " + fixed);
+        helper.assertTrue(!MindRepair.broken(dragon), "Nothing is left broken");
+        helper.assertTrue(after.fear() == 0 && after.anger() == 0 && after.like() == 0, "Broken feelings become neutral: " + after);
+        helper.assertTrue(after.ritual() && dragon.isTame() && owner.equals(dragon.ownerId()), "It is still tamed by its owner: " + after);
+        helper.assertTrue(after.bond() == before.bond() && after.familiarity() == before.familiarity(),
+            "Bond and familiarity, which were not broken, are kept: " + before + " -> " + after);
+        helper.assertTrue(MindRepair.repair(dragon) == 0, "A mended dragon is not mended again");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void cleanReplacesOnlyBrokenNumbers(GameTestHelper helper) {
+        CompoundTag tag = new CompoundTag();
+        tag.putFloat("ok", 0.5F);
+        tag.putFloat("nan", Float.NaN);
+        tag.putDouble("inf", Double.POSITIVE_INFINITY);
+        CompoundTag inner = new CompoundTag();
+        inner.putFloat("deep", Float.NaN);
+        inner.putString("name", "kept");
+        ListTag list = new ListTag();
+        list.add(inner);
+        tag.put("list", list);
+        helper.assertTrue(MindRepair.clean(tag) == 3, "Three broken numbers are found");
+        helper.assertTrue(tag.getFloat("ok") == 0.5F && tag.getFloat("nan") == 0 && tag.getDouble("inf") == 0
+            && tag.getList("list", 10).getCompound(0).getFloat("deep") == 0
+            && tag.getList("list", 10).getCompound(0).getString("name").equals("kept"), "Only the broken numbers change: " + tag);
+        helper.succeed();
+    }
+}

@@ -159,11 +159,14 @@ To test:
 ./gradlew runGameTestServer   # the game tests, on a server with no screen
 ./gradlew clientSmokeTest     # opens the real game, plays through every block, creature and screen, then quits
 ./gradlew removalTest         # saves dragons touched by every feature, then reopens the world without the Almanac
+./gradlew runStableSoak       # days of stable dragons against dragons that only stay, fed, hungry and with owners nearby
 ```
 
 The smoke test fails on any missing model, texture or name, and on any warning or error that mentions the Almanac. With `-PwithSpatialGui` it also checks that every Spatial GUI hook attached. Its result and screenshots are left in `run/smoke`.
 
 The removal test opens the game twice. First, with the Almanac, it puts dragons through every feature that writes to a dragon (Sketchbook and Editor edits, Nip, Sagefruit, Treats, Poultice, grudges, a stable, and Almanac items in a dragon's chest), records each dragon's saved data and saves the world. Then it opens that world with only Book of Dragons and FAUNA Engine, plus a small probe mod from `src/removal`, and fails if any dragon is missing or its genes or looks changed. It also lists what removing the Almanac drops, such as the Calmed effect and Almanac items in a dragon's chest. Its result is left in `run/removal/removal-result.txt`.
+
+The stable soak plays several in-game days at full speed. Stable dragons are set against the same kind of dragon that is only told to stay, with their owners away or standing nearby, with food kept topped up, with real hunger and a stocked trough, and with real hunger and no food at all. A stable dragon must never hold a broken (NaN) value in its mind, never become exhausted, and never go hungrier, grow more afraid of its owner, or go for its owner more than the dragon that only stays. A last run brings back the stable bug from before 0.6.3 on purpose and checks that the repair mends those dragons so they sleep again. Every sample is written to `run/soak/stable-soak-*.csv`.
 
 </details>
 

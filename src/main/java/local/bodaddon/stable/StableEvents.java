@@ -1,5 +1,6 @@
 package local.bodaddon.stable;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,6 +16,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.magister.liberanimalium.fauna.api.Order;
 import net.magister.liberanimalium.fauna.core.FaunaMind;
+import net.magister.liberanimalium.fauna.know.Obedience;
 import net.magister.liberanimalium.roost.RoostBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -93,17 +95,46 @@ public final class StableEvents {
         if (!wasHeld(data)) return;
         data.remove(HELD_KEY);
         data.remove(RESTING_KEY);
-        if (dragon.faunaMind() != null) dragon.faunaMind().forceComply(Float.NaN);
+        if (dragon.faunaMind() != null) unpin(dragon.faunaMind());
     }
 
-    /** Pins compliance at 1, or hands it back to the engine (NaN) if this class pinned it. */
+    /** Pins compliance at 1, or hands it back to the engine if this class pinned it. */
     private static void pin(FaunaMind mind, CompoundTag data, boolean on) {
         if (on) {
             mind.forceComply(1.0F);
             data.putBoolean(HELD_KEY, true);
         } else if (data.getBoolean(HELD_KEY)) {
-            mind.forceComply(Float.NaN);
+            unpin(mind);
             data.remove(HELD_KEY);
+        }
+    }
+
+    /** The engine's override for compliance: NaN when there is none. */
+    private static final Field FORCED;
+    static {
+        Field field;
+        try {
+            field = Obedience.class.getDeclaredField("forced");
+            field.setAccessible(true);
+        } catch (ReflectiveOperationException e) {
+            field = null;
+        }
+        FORCED = field;
+    }
+
+    /**
+     * Hands compliance back to the engine. {@code forceComply(NaN)} would do it, but it also sets the live compliance to NaN until
+     * the engine next works it out, and with the owner nearby the engine reads it first. The NaN then spreads into how the dragon
+     * sees its owner, and from there into the opinions it saves: it can no longer settle down to sleep near its owner, and its
+     * fear and anger toward them become NaN (fixed in 0.6.3; {@link local.bodaddon.dragon.MindRepair} mends dragons it reached).
+     * Clearing only the override leaves the last real value in place until the engine replaces it.
+     */
+    static void unpin(FaunaMind mind) {
+        if (FORCED == null) throw new IllegalStateException("FAUNA Engine no longer has Obedience.forced");
+        try {
+            FORCED.setFloat(mind.knowledge().obedience(), Float.NaN);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
         }
     }
 

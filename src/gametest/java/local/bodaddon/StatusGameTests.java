@@ -147,6 +147,9 @@ public final class StatusGameTests {
             holdCheck(dragon);
             helper.assertTrue(released(obedience) && dragon.getPersistentData().getBoolean("bodaddon_stable_resting"),
                 "A dragon getting hungry is let go completely, so it can eat");
+            // Regression (0.6.3): letting go used to set the live compliance to NaN until the engine next worked it out, and the NaN
+            // spread into how the dragon saw its owner, until it could not sleep near them.
+            helper.assertTrue(Float.isFinite(obedience.compliance()), "Letting go leaves a real compliance, never NaN: " + obedience.compliance());
             helper.assertTrue(dragon.hungerLevel() < 0.3F, "It is let go before even the most aggressive dragon's prey line");
             needs.setFoodLevel(85);
             holdCheck(dragon);
@@ -159,11 +162,12 @@ public final class StatusGameTests {
             dragon.faunaMind().reservoirs().fatigueTo(StableEvents.SLEEP_LET_GO);
             holdCheck(dragon);
             helper.assertTrue(released(obedience), "A tired dragon is let go completely, so it can sleep");
+            helper.assertTrue(Float.isFinite(obedience.compliance()), "Letting a tired dragon go leaves a real compliance: " + obedience.compliance());
             helper.assertTrue(StableEvents.SLEEP_LET_GO < 0.75F, "It is let go long before the Book would call it exhausted");
 
             command.setCommandForced(Stance.FOLLOW, Stance.FOLLOW.defaultModifier());
             holdCheck(dragon);
-            helper.assertTrue(!dragon.getPersistentData().contains("bodaddon_stable_held") && obedience.compliance() != 1.0F,
+            helper.assertTrue(!dragon.getPersistentData().contains("bodaddon_stable_held") && released(obedience),
                 "A dragon told to follow is let go at once");
         } finally {
             plates.removeSign(sign);
@@ -172,7 +176,7 @@ public final class StatusGameTests {
     }
 
     /** Whether compliance has been handed back to the engine rather than pinned. */
-    private static boolean released(net.magister.liberanimalium.fauna.know.Obedience obedience) {
+    static boolean released(net.magister.liberanimalium.fauna.know.Obedience obedience) {
         try {
             var forced = net.magister.liberanimalium.fauna.know.Obedience.class.getDeclaredField("forced");
             forced.setAccessible(true);

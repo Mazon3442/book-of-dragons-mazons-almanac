@@ -40,7 +40,8 @@ public final class MakingPeace {
         var social = mind.knowledge().social();
         var opinion = social.remembered(who);
         float grudge = Math.max(opinion.anger(), opinion.fear());
-        if (grudge <= 0) return false;
+        // A NaN grudge (see MindRepair) would turn into more NaN here; leave it to be mended.
+        if (!(grudge > 0)) return false;
         // soothe() past zero tips over into calm, so ease by no more than the larger of the two.
         social.soothe(who, Math.min(amount, grudge));
         if (dragon.getTarget() instanceof LivingEntity target && who.equals(target.getUUID())) dragon.setTarget(null);

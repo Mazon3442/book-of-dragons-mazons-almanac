@@ -72,8 +72,8 @@ public final class SafetyGameTests {
 
             Safeguard.run(Safeguard.Feature.STABLE_PLATE, () -> { throw new NoSuchMethodError("test"); });
             holdCheck(dragon);
-            helper.assertTrue(!StableEvents.wasHeld(dragon.getPersistentData()) && obedience.compliance() != 1.0F,
-                "Its next check hands it back to the engine");
+            helper.assertTrue(!StableEvents.wasHeld(dragon.getPersistentData()) && StatusGameTests.released(obedience)
+                && Float.isFinite(obedience.compliance()), "Its next check hands it back to the engine, with no NaN");
         } finally {
             plates.removeSign(sign);
             Safeguard.resetForTests();

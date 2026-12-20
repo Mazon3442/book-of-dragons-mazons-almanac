@@ -36,6 +36,7 @@ public final class Safeguard {
         EDITOR("Dragon Editor and Sketchbook"),
         MAKING_PEACE("Making peace"),
         GRUDGE_WARNINGS("Grudge warnings"),
+        MIND_REPAIR("Mind repair"),
         BEYOND_THE_BOND("Beyond the Bond support");
 
         public final String label;
