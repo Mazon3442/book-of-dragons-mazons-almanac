@@ -64,6 +64,39 @@ public final class MindRepairGameTests {
         helper.succeed();
     }
 
+    /**
+     * The repair must never touch a healthy dragon. Every species lives a while with its mind running, tamed and untamed; none
+     * may be seen as broken, and none may save a single NaN, since the repair zeroes every NaN in a broken dragon's save and must
+     * not wipe out a value the engine keeps as NaN on purpose.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void healthyDragonsOfEverySpeciesAreLeftAlone(GameTestHelper helper) {
+        var types = java.util.List.<net.minecraft.world.entity.EntityType<?>>of(ModEntities.NIGHTFURY.get(),
+            ModEntities.DEADLYNADDER.get(), ModEntities.SKRILL.get(), ModEntities.MONSTROUSNIGHTMARE.get(), ModEntities.GRONCKLE.get(),
+            ModEntities.HIDEOUS_ZIPPLEBACK.get(), ModEntities.WHISPERING_DEATH.get(), ModEntities.TERRIBLE_TERROR.get(),
+            ModEntities.HOBGOBBLER.get(), ModEntities.SPEED_STINGER.get(), ModEntities.HOOLIGAN_DRIFTER.get());
+        var dragons = new java.util.ArrayList<DragonBase>();
+        for (int i = 0; i < types.size(); i++) {
+            if (!(helper.spawn(types.get(i), 1 + (i % 4) * 2, 2, 1 + (i / 4) * 2) instanceof DragonBase dragon)) continue;
+            if (i % 2 == 0) dragon.adopt(UUID.randomUUID());
+            dragons.add(dragon);
+        }
+        helper.assertTrue(dragons.size() >= 10, "Nearly every species is a dragon: " + dragons.size());
+        helper.runAfterDelay(600, () -> {
+            for (DragonBase dragon : dragons) {
+                String name = dragon.getType().getDescriptionId();
+                helper.assertTrue(dragon.faunaMind() != null, name + " has a mind");
+                helper.assertTrue(!MindRepair.broken(dragon), name + " is not seen as broken");
+                CompoundTag saved = new CompoundTag();
+                dragon.faunaMind().save(saved);
+                int nans = MindRepair.clean(saved);
+                helper.assertTrue(nans == 0, name + " saves no NaN, so the repair could not wipe out a value kept on purpose: " + nans);
+                helper.assertTrue(MindRepair.repair(dragon) == 0, name + " is left alone");
+            }
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty")
     public static void cleanReplacesOnlyBrokenNumbers(GameTestHelper helper) {
         CompoundTag tag = new CompoundTag();
