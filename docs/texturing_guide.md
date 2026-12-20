@@ -1,5 +1,7 @@
 # Texturing a model: block, blend, detail
 
+For the preferred wood finish, see [Wood texture style](wood_texture_style.md).
+
 For stable signs, prioritize the Blockbench Minecraft Style Guide's pixel density over detail: one image pixel covers one
 model unit in both face directions. Atlas size alone cannot prove this. The 64x32 sign atlases store multiple UV islands;
 the standing board must sample 16x8 pixels for its final 16x8-unit face. Do not upscale the atlas to fit a finer emblem.
