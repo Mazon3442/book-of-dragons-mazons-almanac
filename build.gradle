@@ -54,6 +54,8 @@ neoForge {
             sourceSet = sourceSets.gametest
             gameDirectory = file('run/smoke')
             systemProperty 'bodaddon.smoke', 'true'
+            // Large enough for GUI scale 3, so its screenshots of the editor are sharp enough for the README.
+            programArguments.addAll('--width', '1600', '--height', '900')
             // Write classes our mixins changed to run/smoke/.mixin.out, so the test can prove the Spatial GUI hooks attached.
             systemProperty 'mixin.debug.export', 'true'
             loadedMods = [mods.bodaddon]

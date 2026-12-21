@@ -7,6 +7,9 @@ All notable changes to Book of Dragons: Mazon's Almanac. Newest first.
 ### New
 - **Wood types for the Stable Plate, Stable Sign and Feeding Trough:** each now comes in oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, bamboo, crimson and warped. Craft a trough from that wood's slabs, or a plate with that wood's planks in the top middle (`IPI` / `ILI`: iron, planks, iron over iron, leather, iron). A sign's lettering is dark on the pale woods so it stays readable.
 
+### Fixed
+- **Dragon Editor labels:** long row labels such as Nervousness, Overwing Color and Face/Limb Color 1 are drawn smaller to fit instead of being cut off.
+
 ### Changed
 - The original sign, plate and trough are now the spruce ones, and keep their ids, so the ones already in your world stay as they are. Slabs and planks of woods from other mods still make the spruce ones.
 - The Stable Plate's recipe takes one wood planks in place of the top middle iron ingot.

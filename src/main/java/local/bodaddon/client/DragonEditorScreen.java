@@ -548,11 +548,27 @@ public class DragonEditorScreen extends Screen {
         }
     }
 
+    /** A row's label in its column, shrunk to fit rather than cut off, so "Nervousness" and "Dorsal Color" read whole. */
+    private void drawLabel(GuiGraphics g, String text, int x, int y, int color) {
+        int room = LABEL_COL - 8;
+        int length = font.width(text);
+        if (length <= room) {
+            g.drawString(font, text, x, y, color, false);
+            return;
+        }
+        float scale = (float) room / length;
+        g.pose().pushPose();
+        g.pose().translate(x, y + font.lineHeight * (1 - scale) / 2, 0);
+        g.pose().scale(scale, scale, 1);
+        g.drawString(font, text, 0, 0, color, false);
+        g.pose().popPose();
+    }
+
     /** A label on a plate with a read-only dark field: a status dot and its text. */
     private void statusRow(GuiGraphics g, int y, Component label, String dot, Component text) {
         int x = contentX();
         g.blitSprite(sprite("row"), x, y, COL_W, ROW_PLATE_H);
-        g.drawString(font, font.plainSubstrByWidth(label.getString(), LABEL_COL - 8), x + 6, y + 5, INK, false);
+        drawLabel(g, label.getString(), x + 6, y + 5, INK);
         int fx = x + LABEL_COL;
         g.blitSprite(sprite("readout"), fx, y + 3, COL_W - LABEL_COL - 4, 11);
         g.blitSprite(sprite(dot), fx + 4, y + 6, 5, 5);
@@ -633,7 +649,7 @@ public class DragonEditorScreen extends Screen {
         protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
             boolean hot = isFocused() || isHovered();
             g.blitSprite(sprite("row"), getX(), getY(), width, height);
-            g.drawString(font, font.plainSubstrByWidth(row.label(), LABEL_COL - 8), getX() + 6, getY() + 5, hot ? INK : FADED, false);
+            drawLabel(g, row.label(), getX() + 6, getY() + 5, hot ? INK : FADED);
             int fx = getX() + LABEL_COL;
             int fw = width - LABEL_COL - 4;
             g.blitSprite(sprite("readout"), fx, getY() + 3, fw, 13);
@@ -692,8 +708,7 @@ public class DragonEditorScreen extends Screen {
             g.blitSprite(sprite("row"), getX(), getY(), width, height);
             Component v = valueText.apply(value);
             int valueWidth = font.width(v);
-            String caption = font.plainSubstrByWidth(label.getString(), LABEL_COL - 8);
-            g.drawString(font, caption, getX() + 6, getY() + 5, ink, false);
+            drawLabel(g, label.getString(), getX() + 6, getY() + 5, ink);
             g.drawString(font, v, getX() + width - 6 - valueWidth, getY() + 5, active ? INK : FADED, false);
             setMessage(label.copy().append(": ").append(v));
 

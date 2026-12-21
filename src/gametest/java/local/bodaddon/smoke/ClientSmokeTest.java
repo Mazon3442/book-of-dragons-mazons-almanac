@@ -176,7 +176,19 @@ public final class ClientSmokeTest {
                 DragonBase dragon = (DragonBase) level.getEntity(dragonId);
                 DragonEdits.handle(player, new EditorPayloads.Act(dragon.getId(), EditAction.SET_HEALTH, 0, dragon.getMaxHealth()));
             });
-            case 140 -> expectScreen(mc, "DragonEditorScreen", "editor");
+            // The editor stays open while each tab is shown and photographed (the README's editor pictures come from these).
+            case 140 -> {
+                if (expectScreen(mc, "DragonEditorScreen", "editor", false)) editorTab(mc, "VITALS");
+            }
+            case 142 -> { screenshot(mc, "editor-vitals"); editorTab(mc, "PERSONALITY"); }
+            case 144 -> { screenshot(mc, "editor-mind"); editorTab(mc, "VARIANTS"); }
+            case 147 -> { screenshot(mc, "editor-variants"); editorTab(mc, "SOCIAL"); }
+            case 149 -> {
+                screenshot(mc, "editor-social");
+                editorTab(mc, "BOND");
+                pass("every editor tab opens");
+                mc.setScreen(null);
+            }
             case 150 -> onServer(mc, (level, player) -> {
                 DragonBase dragon = (DragonBase) level.getEntity(dragonId);
                 player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(local.bodaddon.ModItems.SKETCHBOOK.get()));
@@ -416,13 +428,38 @@ public final class ClientSmokeTest {
 
     /** {@code type} is the simple name of one of our screens in the client package (some are not public). */
     private static void expectScreen(Minecraft mc, String type, String name) {
-        if (mc.screen != null && mc.screen.getClass().getName().equals("local.bodaddon.client." + type)) {
+        expectScreen(mc, type, name, true);
+    }
+
+    /** Whether the screen is open; {@code close} closes it after its screenshot. */
+    private static boolean expectScreen(Minecraft mc, String type, String name, boolean close) {
+        boolean open = mc.screen != null && mc.screen.getClass().getName().equals("local.bodaddon.client." + type);
+        if (open) {
             pass(name + " screen opens");
             screenshot(mc, name);
         } else {
             fail("Expected the " + name + " screen, but the screen is " + (mc.screen == null ? "none" : mc.screen.getClass().getName()));
         }
-        mc.setScreen(null);
+        if (close || !open) mc.setScreen(null);
+        return open;
+    }
+
+    /** Switches the open Dragon Editor to a tab, as clicking its ribbon would. The tabs are private to the screen. */
+    private static void editorTab(Minecraft mc, String tab) {
+        if (mc.screen == null || !mc.screen.getClass().getSimpleName().equals("DragonEditorScreen")) {
+            fail("The Dragon Editor closed before its " + tab + " tab was shown");
+            return;
+        }
+        try {
+            Class<?> tabs = Class.forName("local.bodaddon.client.DragonEditorScreen$Tab");
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            Object value = Enum.valueOf((Class) tabs, tab);
+            var select = mc.screen.getClass().getDeclaredMethod("selectTab", tabs);
+            select.setAccessible(true);
+            select.invoke(mc.screen, value);
+        } catch (ReflectiveOperationException e) {
+            fail("Could not switch the Dragon Editor to its " + tab + " tab: " + e);
+        }
     }
 
     /** Every item and block has a model, every model has its textures, and everything has a name. */
