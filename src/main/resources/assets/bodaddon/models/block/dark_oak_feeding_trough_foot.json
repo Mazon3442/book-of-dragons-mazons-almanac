@@ -1,0 +1,11 @@
+{
+  "parent": "bodaddon:block/feeding_trough_foot",
+  "textures": {
+    "wood": "bodaddon:block/dark_oak_feeding_trough",
+    "post": "bodaddon:block/dark_oak_feeding_trough_post",
+    "inner": "bodaddon:block/dark_oak_feeding_trough_inner",
+    "corner": "bodaddon:block/dark_oak_feeding_trough_corner",
+    "emblem": "bodaddon:block/dark_oak_feeding_trough_emblem",
+    "particle": "bodaddon:block/dark_oak_feeding_trough_post"
+  }
+}

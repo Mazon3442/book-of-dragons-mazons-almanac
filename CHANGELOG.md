@@ -2,6 +2,15 @@
 
 All notable changes to Book of Dragons: Mazon's Almanac. Newest first.
 
+## Unreleased
+
+### New
+- **Wood types for the Stable Plate, Stable Sign and Feeding Trough:** each now comes in oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, bamboo, crimson and warped. Craft a trough from that wood's slabs, or a plate with that wood's planks in the top middle (`IPI` / `ILI`: iron, planks, iron over iron, leather, iron). A sign's lettering is dark on the pale woods so it stays readable.
+
+### Changed
+- The original sign, plate and trough are now the spruce ones, and keep their ids, so the ones already in your world stay as they are. Slabs and planks of woods from other mods still make the spruce ones.
+- The Stable Plate's recipe takes one wood planks in place of the top middle iron ingot.
+
 ## 0.6.3
 
 A fix for stable dragons that grew exhausted and stopped trusting their owners. Tested against Book of Dragons 1.4.2, FAUNA Engine 1.3 and NeoForge 21.1.268, with and without Beyond the Bond 0.1.4, and in the full game client. Update as soon as you can, and keep the Almanac installed: dragons the bug reached are only mended while it is.

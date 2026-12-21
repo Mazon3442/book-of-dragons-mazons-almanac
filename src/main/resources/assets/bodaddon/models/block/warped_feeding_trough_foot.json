@@ -1,0 +1,11 @@
+{
+  "parent": "bodaddon:block/feeding_trough_foot",
+  "textures": {
+    "wood": "bodaddon:block/warped_feeding_trough",
+    "post": "bodaddon:block/warped_feeding_trough_post",
+    "inner": "bodaddon:block/warped_feeding_trough_inner",
+    "corner": "bodaddon:block/warped_feeding_trough_corner",
+    "emblem": "bodaddon:block/warped_feeding_trough_emblem",
+    "particle": "bodaddon:block/warped_feeding_trough_post"
+  }
+}

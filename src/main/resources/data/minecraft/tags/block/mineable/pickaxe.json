@@ -1,6 +1,16 @@
 {
   "replace": false,
   "values": [
-    "bodaddon:stable_sign"
+    "bodaddon:oak_stable_sign",
+    "bodaddon:stable_sign",
+    "bodaddon:birch_stable_sign",
+    "bodaddon:jungle_stable_sign",
+    "bodaddon:acacia_stable_sign",
+    "bodaddon:dark_oak_stable_sign",
+    "bodaddon:mangrove_stable_sign",
+    "bodaddon:cherry_stable_sign",
+    "bodaddon:bamboo_stable_sign",
+    "bodaddon:crimson_stable_sign",
+    "bodaddon:warped_stable_sign"
   ]
 }

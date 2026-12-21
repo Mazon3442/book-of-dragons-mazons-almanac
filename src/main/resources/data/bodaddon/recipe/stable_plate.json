@@ -1,13 +1,52 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
+  "group": "bodaddon:stable_plate",
   "pattern": [
-    "III",
+    "IPI",
     "ILI"
   ],
   "key": {
     "I": {
       "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "type": "neoforge:difference",
+      "base": {
+        "tag": "minecraft:planks"
+      },
+      "subtracted": [
+        {
+          "item": "minecraft:oak_planks"
+        },
+        {
+          "item": "minecraft:birch_planks"
+        },
+        {
+          "item": "minecraft:jungle_planks"
+        },
+        {
+          "item": "minecraft:acacia_planks"
+        },
+        {
+          "item": "minecraft:dark_oak_planks"
+        },
+        {
+          "item": "minecraft:mangrove_planks"
+        },
+        {
+          "item": "minecraft:cherry_planks"
+        },
+        {
+          "item": "minecraft:bamboo_planks"
+        },
+        {
+          "item": "minecraft:crimson_planks"
+        },
+        {
+          "item": "minecraft:warped_planks"
+        }
+      ]
     },
     "L": {
       "item": "minecraft:leather"

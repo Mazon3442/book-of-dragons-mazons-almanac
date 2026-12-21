@@ -1,7 +1,9 @@
 package local.bodaddon.trough;
 
 import local.bodaddon.Safeguard;
+import local.bodaddon.Wood;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import local.bodaddon.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,17 +40,23 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * drops from the head half only (see the loot table), so it drops once however it is broken.
  */
 public class FeedingTroughBlock extends BaseEntityBlock {
-    public static final MapCodec<FeedingTroughBlock> CODEC = simpleCodec(FeedingTroughBlock::new);
+    public static final MapCodec<FeedingTroughBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+        Wood.CODEC.fieldOf("wood").forGetter(FeedingTroughBlock::wood), propertiesCodec()).apply(instance, FeedingTroughBlock::new));
     public static final EnumProperty<BedPart> PART = BlockStateProperties.BED_PART;
     private static final VoxelShape ALONG_X = Block.box(0, 0, 1, 16, 14, 15);
     private static final VoxelShape ALONG_Z = Block.box(1, 0, 0, 15, 14, 16);
 
-    public FeedingTroughBlock(Properties properties) {
+    private final Wood wood;
+
+    public FeedingTroughBlock(Wood wood, Properties properties) {
         super(properties);
+        this.wood = wood;
         registerDefaultState(stateDefinition.any().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH).setValue(PART, BedPart.FOOT));
     }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
+
+    public Wood wood() { return wood; }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {

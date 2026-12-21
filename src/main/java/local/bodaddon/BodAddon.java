@@ -39,7 +39,7 @@ public class BodAddon {
                 out.accept(ModItems.DRAGON_EDITOR.get());
                 out.accept(ModItems.SKETCHBOOK.get());
                 out.accept(ModItems.SKETCHBOOK_PAGE.get());
-                out.accept(ModBlocks.FEEDING_TROUGH_ITEM.get());
+                ModBlocks.FEEDING_TROUGH_ITEMS.values().forEach(item -> out.accept(item.get()));
                 out.accept(ModItems.DRAGON_TREAT.get());
                 out.accept(ModItems.DRAGON_NIP.get());
                 out.accept(ModBlocks.DRAGON_NIP_GRASS_ITEM.get());
@@ -55,7 +55,7 @@ public class BodAddon {
                 out.accept(ModBlocks.SAGE_SAPLING_ITEM.get());
                 out.accept(ModBlocks.SAGE_LEAVES_ITEM.get());
                 out.accept(ModItems.DRAGON_POULTICE.get());
-                out.accept(ModItems.STABLE_PLATE.get());
+                ModItems.STABLE_PLATES.values().forEach(item -> out.accept(item.get()));
             })
             .build());
     }

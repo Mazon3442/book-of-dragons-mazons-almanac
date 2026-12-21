@@ -1,9 +1,11 @@
 package local.bodaddon.stable;
 
 import local.bodaddon.Safeguard;
+import local.bodaddon.Wood;
 import javax.annotation.Nullable;
 
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -39,7 +41,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * for the others, the way the front of the board looks, toward the player who placed it.
  */
 public final class StableSignBlock extends BaseEntityBlock {
-    public static final MapCodec<StableSignBlock> CODEC = simpleCodec(StableSignBlock::new);
+    public static final MapCodec<StableSignBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+        Wood.CODEC.fieldOf("wood").forGetter(StableSignBlock::wood), propertiesCodec()).apply(instance, StableSignBlock::new));
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<Mount> MOUNT = EnumProperty.create("mount", Mount.class);
 
@@ -86,13 +89,18 @@ public final class StableSignBlock extends BaseEntityBlock {
         return net.minecraft.world.level.block.Block.box(x0, b[1], z0, x1, b[4], z1);
     }
 
-    public StableSignBlock(Properties properties) {
+    private final Wood wood;
+
+    public StableSignBlock(Wood wood, Properties properties) {
         super(properties);
+        this.wood = wood;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(MOUNT, Mount.WALL));
     }
 
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
+
+    public Wood wood() { return wood; }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {

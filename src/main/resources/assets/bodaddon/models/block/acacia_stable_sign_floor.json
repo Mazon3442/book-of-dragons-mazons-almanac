@@ -1,0 +1,7 @@
+{
+  "parent": "bodaddon:block/stable_sign_floor",
+  "textures": {
+    "0": "bodaddon:block/acacia_stable_sign_board",
+    "particle": "bodaddon:block/acacia_stable_sign_board"
+  }
+}

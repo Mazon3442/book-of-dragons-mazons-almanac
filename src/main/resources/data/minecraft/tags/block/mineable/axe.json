@@ -1,5 +1,16 @@
 {
   "values": [
-    "bodaddon:feeding_trough"
-  ]
+    "bodaddon:oak_feeding_trough",
+    "bodaddon:feeding_trough",
+    "bodaddon:birch_feeding_trough",
+    "bodaddon:jungle_feeding_trough",
+    "bodaddon:acacia_feeding_trough",
+    "bodaddon:dark_oak_feeding_trough",
+    "bodaddon:mangrove_feeding_trough",
+    "bodaddon:cherry_feeding_trough",
+    "bodaddon:bamboo_feeding_trough",
+    "bodaddon:crimson_feeding_trough",
+    "bodaddon:warped_feeding_trough"
+  ],
+  "replace": false
 }

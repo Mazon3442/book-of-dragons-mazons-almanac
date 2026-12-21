@@ -1,0 +1,11 @@
+{
+  "parent": "bodaddon:block/feeding_trough_foot",
+  "textures": {
+    "wood": "bodaddon:block/crimson_feeding_trough",
+    "post": "bodaddon:block/crimson_feeding_trough_post",
+    "inner": "bodaddon:block/crimson_feeding_trough_inner",
+    "corner": "bodaddon:block/crimson_feeding_trough_corner",
+    "emblem": "bodaddon:block/crimson_feeding_trough_emblem",
+    "particle": "bodaddon:block/crimson_feeding_trough_post"
+  }
+}

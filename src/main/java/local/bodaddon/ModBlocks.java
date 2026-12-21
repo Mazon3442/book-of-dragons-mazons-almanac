@@ -87,20 +87,30 @@ public final class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RepelBlockEntity>> REPEL_ENTITY = BLOCK_ENTITIES.register("repel",
         () -> BlockEntityType.Builder.of(RepelBlockEntity::new, DRAGON_ROOT.get(), DRAGON_REPELLENT_BLOCK.get()).build(null));
 
-    public static final DeferredHolder<Block, FeedingTroughBlock> FEEDING_TROUGH = BLOCKS.register("feeding_trough",
-        () -> new FeedingTroughBlock(BlockBehaviour.Properties.of().strength(2.0F).sound(SoundType.WOOD).noOcclusion()));
+    /** One of each per {@link Wood}. Spruce keeps the original ids; the plain constants below are the spruce ones. */
+    public static final Map<Wood, DeferredHolder<Block, FeedingTroughBlock>> FEEDING_TROUGHS = Wood.each(wood ->
+        BLOCKS.register(wood.id("feeding_trough"), () -> new FeedingTroughBlock(wood, BlockBehaviour.Properties.of()
+            .mapColor(wood.planks().defaultMapColor()).strength(2.0F).sound(wood.sound()).noOcclusion())));
+    public static final Map<Wood, DeferredHolder<Block, StableSignBlock>> STABLE_SIGNS = Wood.each(wood ->
+        BLOCKS.register(wood.id("stable_sign"), () -> new StableSignBlock(wood,
+            BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion().noCollission())));
+    public static final Map<Wood, DeferredHolder<Item, BlockItem>> FEEDING_TROUGH_ITEMS = Wood.each(wood ->
+        ModItems.ITEMS.register(wood.id("feeding_trough"), () -> new BlockItem(FEEDING_TROUGHS.get(wood).get(),
+            ModItems.hint(new Item.Properties(), "item.bodaddon.feeding_trough.hint"))));
 
-    public static final DeferredHolder<Block, StableSignBlock> STABLE_SIGN = BLOCKS.register("stable_sign",
-        () -> new StableSignBlock(BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion().noCollission()));
+    public static final DeferredHolder<Block, FeedingTroughBlock> FEEDING_TROUGH = FEEDING_TROUGHS.get(Wood.SPRUCE);
+    public static final DeferredHolder<Block, StableSignBlock> STABLE_SIGN = STABLE_SIGNS.get(Wood.SPRUCE);
+    public static final DeferredHolder<Item, BlockItem> FEEDING_TROUGH_ITEM = FEEDING_TROUGH_ITEMS.get(Wood.SPRUCE);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StableSignBlockEntity>> STABLE_SIGN_ENTITY = BLOCK_ENTITIES.register("stable_sign",
-        () -> BlockEntityType.Builder.of(StableSignBlockEntity::new, STABLE_SIGN.get()).build(null));
+        () -> BlockEntityType.Builder.of(StableSignBlockEntity::new, all(STABLE_SIGNS)).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FeedingTroughBlockEntity>> TROUGH_ENTITY = BLOCK_ENTITIES.register("feeding_trough",
-        () -> BlockEntityType.Builder.of(FeedingTroughBlockEntity::new, FEEDING_TROUGH.get()).build(null));
+        () -> BlockEntityType.Builder.of(FeedingTroughBlockEntity::new, all(FEEDING_TROUGHS)).build(null));
 
-    public static final DeferredHolder<Item, BlockItem> FEEDING_TROUGH_ITEM = ModItems.ITEMS.register("feeding_trough",
-        () -> new BlockItem(FEEDING_TROUGH.get(), ModItems.hint(new Item.Properties(), "item.bodaddon.feeding_trough.hint")));
+    private static Block[] all(Map<Wood, ? extends DeferredHolder<Block, ? extends Block>> blocks) {
+        return blocks.values().stream().map(DeferredHolder::get).toArray(Block[]::new);
+    }
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);

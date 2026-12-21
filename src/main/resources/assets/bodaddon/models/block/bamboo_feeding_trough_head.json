@@ -1,0 +1,11 @@
+{
+  "parent": "bodaddon:block/feeding_trough_head",
+  "textures": {
+    "wood": "bodaddon:block/bamboo_feeding_trough",
+    "post": "bodaddon:block/bamboo_feeding_trough_post",
+    "inner": "bodaddon:block/bamboo_feeding_trough_inner",
+    "corner": "bodaddon:block/bamboo_feeding_trough_corner",
+    "emblem": "bodaddon:block/bamboo_feeding_trough_emblem",
+    "particle": "bodaddon:block/bamboo_feeding_trough_post"
+  }
+}

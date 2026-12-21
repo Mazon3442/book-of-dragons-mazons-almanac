@@ -53,8 +53,8 @@ Dragon Root is a plant that grows in four stages. Once it is fully grown it driv
 |---|---|
 | Dragon Treat (makes 2) | Cooked cod or cooked salmon, wheat, honey bottle (shapeless) |
 | Dragon Poultice | Paper, moss block, honey bottle (shapeless) |
-| Feeding Trough | Wooden slabs across the top and middle, sticks for the legs (`S S` / `SSS` / `L L`) |
-| Stable Plate | Three iron ingots on top, then iron, leather, iron below |
+| Feeding Trough | Wooden slabs across the top and middle, sticks for the legs (`S S` / `SSS` / `L L`). The slabs' wood sets the trough's wood. |
+| Stable Plate | Iron, planks, iron on top, then iron, leather, iron below. The planks' wood sets the plate's wood. |
 | Dragon Root Seeds (makes 2) | One Dragon Root |
 | Dragon Repellent | Eel, Dragon Root, glass bottle (shapeless) |
 | Dragon Repellent Block | Two Dragon Repellent and two moss blocks (shapeless) |

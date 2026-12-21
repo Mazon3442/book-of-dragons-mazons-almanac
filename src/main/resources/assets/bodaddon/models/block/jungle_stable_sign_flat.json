@@ -1,0 +1,7 @@
+{
+  "parent": "bodaddon:block/stable_sign_flat",
+  "textures": {
+    "0": "bodaddon:block/jungle_stable_sign_board",
+    "particle": "bodaddon:block/jungle_stable_sign_board"
+  }
+}

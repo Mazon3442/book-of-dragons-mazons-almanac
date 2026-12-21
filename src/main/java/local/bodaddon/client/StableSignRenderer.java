@@ -21,7 +21,6 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
  * the blockstate turns them, and so does this renderer.
  */
 public final class StableSignRenderer implements BlockEntityRenderer<StableSignBlockEntity> {
-    private static final int COLOR = 0xE3BE86;       // pale carved wood, like the crest
     private static final float NAME_SCALE = 0.0125F;  // blocks per font pixel: an 8 px line is 1.6 sixteenths tall
     private static final float OWNER_SCALE = 0.009F;
     private static final float ROOM = 12.0F;          // sixteenths of width between the corner brackets
@@ -53,6 +52,8 @@ public final class StableSignRenderer implements BlockEntityRenderer<StableSignB
             case FLAT -> FLAT;
         };
 
+        int color = ((StableSignBlock) state.getBlock()).wood().textColor();
+
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-StableSignBlock.turns(state) * 90));
@@ -61,13 +62,13 @@ public final class StableSignRenderer implements BlockEntityRenderer<StableSignB
             float z = side == 0 ? spot.front() : spot.back();
             if (Float.isNaN(z)) continue;
             float zz = z / 16.0F + (side == 0 ? 0.002F : -0.002F);
-            line(name, spot.bottom() + 4.0F, zz, side, NAME_SCALE, pose, buffer, light);    // middle band, the board's centre
-            line(owner, spot.bottom() + 1.5F, zz, side, OWNER_SCALE, pose, buffer, light);  // bottom band
+            line(name, spot.bottom() + 4.0F, zz, side, NAME_SCALE, color, pose, buffer, light);    // middle band, the board's centre
+            line(owner, spot.bottom() + 1.5F, zz, side, OWNER_SCALE, color, pose, buffer, light);  // bottom band
         }
         pose.popPose();
     }
 
-    private void line(String text, float y, float z, int side, float baseScale, PoseStack pose, MultiBufferSource buffer, int light) {
+    private void line(String text, float y, float z, int side, float baseScale, int color, PoseStack pose, MultiBufferSource buffer, int light) {
         if (text.isEmpty()) return;
         float width = font.width(text);
         float scale = Math.min(baseScale, (ROOM / 16.0F) / width);
@@ -75,7 +76,7 @@ public final class StableSignRenderer implements BlockEntityRenderer<StableSignB
         pose.translate(0.5, y / 16.0, z);
         if (side == 1) pose.mulPose(Axis.YP.rotationDegrees(180));
         pose.scale(scale, -scale, scale);
-        font.drawInBatch(text, -width / 2.0F, -font.lineHeight / 2.0F, COLOR, false, pose.last().pose(), buffer,
+        font.drawInBatch(text, -width / 2.0F, -font.lineHeight / 2.0F, color, false, pose.last().pose(), buffer,
             Font.DisplayMode.NORMAL, 0, light);
         pose.popPose();
     }

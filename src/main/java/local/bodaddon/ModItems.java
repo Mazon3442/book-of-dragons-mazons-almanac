@@ -10,6 +10,7 @@ import local.bodaddon.item.SagefruitItem;
 import local.bodaddon.repel.DragonRepellentItem;
 import local.bodaddon.stable.StablePlateItem;
 import java.util.Arrays;
+import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -58,8 +59,11 @@ public final class ModItems {
     public static final DeferredHolder<Item, DragonPoulticeItem> DRAGON_POULTICE = ITEMS.register("dragon_poultice",
         () -> new DragonPoulticeItem(new Item.Properties()));
 
-    public static final DeferredHolder<Item, StablePlateItem> STABLE_PLATE = ITEMS.register("stable_plate",
-        () -> new StablePlateItem(ModBlocks.STABLE_SIGN.get(), new Item.Properties().stacksTo(16)));
+    /** One per {@link Wood}, each placing that wood's sign; {@link #STABLE_PLATE} is the spruce one, which keeps the original id. */
+    public static final Map<Wood, DeferredHolder<Item, StablePlateItem>> STABLE_PLATES = Wood.each(wood ->
+        ITEMS.register(wood.id("stable_plate"),
+            () -> new StablePlateItem(ModBlocks.STABLE_SIGNS.get(wood).get(), new Item.Properties().stacksTo(16))));
+    public static final DeferredHolder<Item, StablePlateItem> STABLE_PLATE = STABLE_PLATES.get(Wood.SPRUCE);
 
     public static final DeferredHolder<Item, Item> EEL = ITEMS.register("eel",
         () -> new Item(hint(new Item.Properties(), "item.bodaddon.eel.hint").food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.1F).build())));

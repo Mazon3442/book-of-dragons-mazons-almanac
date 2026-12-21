@@ -1,0 +1,7 @@
+{
+  "parent": "bodaddon:block/stable_sign_wall",
+  "textures": {
+    "0": "bodaddon:block/warped_stable_sign_board",
+    "particle": "bodaddon:block/warped_stable_sign_board"
+  }
+}
