@@ -207,6 +207,9 @@ public class DragonEditorScreen extends Screen {
                 Component.translatable("bodaddon.editor.befriend"), true, () -> send(EditAction.BEFRIEND_NEARBY, 0, 0)));
         }
 
+        if (!picking() && dragonEntity() instanceof net.magister.bookofdragons.entity.base.dragon.DragonBase dragon)
+            addRenderableWidget(new JournalButton(leftX(), top + FOOTER_Y, LEFT_W, 14,
+                Component.literal("Advanced Paint"), false, () -> PaintedSkins.open(this, dragon)));
         addRenderableWidget(new JournalButton(left + PANEL_W - 12 - 56, top + FOOTER_Y, 56, 14,
             Component.translatable(picking() ? "gui.back" : "gui.done"), false, picking() ? this::closePicker : this::onClose));
     }

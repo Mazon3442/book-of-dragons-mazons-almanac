@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public final class EditorPayloads {
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
 
     /** Server to client: open or refresh the editor menu. */
     public record Open(EditorState state) implements CustomPacketPayload {
@@ -111,6 +111,7 @@ public final class EditorPayloads {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar(VERSION);
+        DragonPaint.register(registrar);
         registrar.playToClient(Open.TYPE, Open.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> openOnClient(payload)));
         registrar.playToServer(Act.TYPE, Act.CODEC, EditorPayloads::onAct);
         registrar.playToClient(SketchbookPage.TYPE, SketchbookPage.CODEC,

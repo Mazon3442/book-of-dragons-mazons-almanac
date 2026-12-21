@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 public final class EditorClient {
     public static void show(EditorState state) {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof DragonStudio) return;
         if (mc.screen instanceof DragonEditorScreen open && open.entityId() == state.entityId()) {
             open.refresh(state);
         } else {

@@ -166,10 +166,76 @@ public final class ClientSmokeTest {
 
     /** One client tick in the world. Each stage waits for the last one's packets and screens to arrive. */
     private static void step(Minecraft mc, int tick) {
+        if (tick >= 150 && tick < 190) {
+            if (tick == 154 && expectScreen(mc, "DragonStudio", "studio", false)) {
+                mc.screen.mouseClicked(35,196,0);
+            }
+            if (tick == 158 && mc.screen != null) {
+                Screen studio = mc.screen;
+                screenshot(mc,"studio-color");
+                int left=(studio.width-268)/2, top=(studio.height-226)/2;
+                studio.mouseClicked(left+150,top+85,0);
+                studio.mouseReleased(left+150,top+85,0);
+                studio.mouseClicked(left+75,top+170,0); // orange
+                studio.mouseClicked(left+230,top+170,0);
+                studio.mouseClicked(studio.width - 68, studio.height - 34, 0); // white base
+                int x = studio.width / 2 + 1, y = studio.height / 2;
+                studio.mouseClicked(35,66,0); // bucket
+                studio.mouseClicked(x,y,0);
+                studio.mouseClicked(35,196,0);
+                studio.mouseClicked(left+15,top+170,0); // switch away before sampling
+                studio.mouseClicked(left+230,top+170,0);
+                studio.mouseClicked(35,96,0); // eyedropper
+                studio.mouseClicked(x,y,0);
+                studio.mouseClicked(110,12,0); // undo bucket
+                studio.mouseClicked(35,36,0);
+                studio.mouseClicked(x, y, 0);
+                studio.mouseDragged(x + 10, y, 0, 10, 0);
+                studio.mouseReleased(x + 10, y, 0);
+                studio.mouseClicked(110, 12, 0); // undo stroke
+                studio.mouseClicked(150, 12, 0); // redo
+                studio.mouseClicked(studio.width - 73, 12, 0);
+            }
+            if (tick == 170 && mc.screen != null) {
+                screenshot(mc, "studio-painted");
+                onServer(mc, (level, player) -> {
+                    byte[] data = level.getEntity(dragonId).getPersistentData().getByteArray("bodaddon_paint");
+                    try {
+                        int[] paint = local.bodaddon.editor.DragonPaint.decode(data);
+                        if (java.util.Arrays.stream(paint).noneMatch(p -> p == 0xff50acff)
+                                || java.util.Arrays.stream(paint).noneMatch(p -> p == 0xffffffff))
+                            fail("Missing brush stroke or white base on server");
+                        else pass("Paint saved on dragon");
+                    } catch (java.io.IOException ex) {
+                        fail("Unreadable paint layer " + ex);
+                    }
+                });
+                mc.screen.mouseClicked(mc.screen.width - 40, 86, 0); // isolate a single part
+                mc.screen.mouseClicked(mc.screen.width - 40, mc.screen.height - 56, 0); // revert all
+                mc.screen.mouseClicked(110, 12, 0); // undo revert
+                mc.screen.mouseClicked(150, 12, 0); // redo revert
+            }
+            if (tick == 174 && mc.screen != null) {
+                screenshot(mc, "studio-reverted");
+                mc.screen.mouseClicked(mc.screen.width - 73, 12, 0);
+            }
+            if (tick == 186) {
+                onServer(mc, (level, player) -> {
+                    if (level.getEntity(dragonId).getPersistentData().contains("bodaddon_paint"))
+                        fail("Revert all did not remove paint");
+                    else pass("Revert all removed custom skin with one part selected");
+                });
+                mc.setScreen(null);
+            }
+            return;
+        }
+        if (tick >= 190) tick -= 40;
         switch (tick) {
             case 40 -> onServer(mc, ClientSmokeTest::buildScene);
             case 100 -> {
                 checkScene(mc);
+                local.bodaddon.client.DragonCanvasCheck.check(mc.level);
+                pass("Studio model, part selection and UV map for every dragon");
                 screenshot(mc, "world");
             }
             case 110 -> onServer(mc, (level, player) -> {
@@ -187,7 +253,9 @@ public final class ClientSmokeTest {
                 screenshot(mc, "editor-social");
                 editorTab(mc, "BOND");
                 pass("every editor tab opens");
-                mc.setScreen(null);
+                mc.screen.children().stream().filter(w -> w instanceof net.minecraft.client.gui.components.AbstractButton b
+                    && b.getMessage().getString().equals("Advanced Paint"))
+                    .findFirst().ifPresent(w -> ((net.minecraft.client.gui.components.AbstractButton) w).onPress());
             }
             case 150 -> onServer(mc, (level, player) -> {
                 DragonBase dragon = (DragonBase) level.getEntity(dragonId);
