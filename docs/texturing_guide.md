@@ -66,6 +66,10 @@ transparent gaps between leaves, and warm straw tie read at inventory size.
 3. Review the sprite at 16×16 and in an enlarged nearest-neighbor preview. Check that the silhouette and key details still read.
    Export a 16×16 RGBA PNG with fully transparent backgrounds and opaque painted pixels.
 
+Keep outline thickness under control. On the Dragon Poultice, a thinner lower-right shadow made the paper fold read more
+clearly. On bottles, keep the neck, shoulders, and base centered, and use a visible fill line and glass highlights to show
+the liquid inside. When an item's shape needs symmetry, check the silhouette separately so the shading can still follow the light.
+
 The Dragon Nip palette uses two intermediate greens and a warm tie midtone. Reuse the shading approach with colors that suit each
 item. Render the editable grid from the repository root with the local Minecraft icon renderer.
 

@@ -33,7 +33,7 @@ final class SketchbookPageTurn implements AutoCloseable {
     }
 
     private static final int COLUMNS = 24;
-    private static final int ROWS = 4;
+    private static final int ROWS = 8;
     private static boolean meshUnavailable;
 
     private final int width;
@@ -73,13 +73,15 @@ final class SketchbookPageTurn implements AutoCloseable {
 
     void shadow(GuiGraphics graphics, int spine, int top, float progress) {
         float lift = Mth.sin(progress * Mth.PI);
-        int edge = Math.max(1, Math.round(width * (1 - lift * 0.52F)));
-        int direction = progress < 0.5F ? 1 : -1;
-        int alpha = (int) (56 * lift);
-        for (int i = 0; i < 6; i++) {
-            int x = spine + direction * (edge - i * 4);
-            graphics.fill(Math.min(x, x + direction * 4), top + 4, Math.max(x, x + direction * 4), top + height - 4,
-                (alpha * (6 - i) / 6 << 24) | 0x452913);
+        // Follow the free edge continuously across the binding. A lifted sheet casts a wider shadow.
+        float reach = Mth.cos(progress * Mth.PI);
+        int center = spine + Math.round((width - 10) * reach);
+        int radius = 5 + Math.round(15 * lift);
+        for (int i = -radius; i <= radius; i++) {
+            float weight = 1 - Math.abs(i) / (float) radius;
+            int alpha = Math.round(65 * lift * weight * weight);
+            if (alpha > 0) graphics.fill(center + i, top + 2, center + i + 1, top + height - 2,
+                (alpha << 24) | 0x452913);
         }
     }
 
@@ -137,7 +139,7 @@ final class SketchbookPageTurn implements AutoCloseable {
         for (int column = 0; column < COLUMNS; column++) {
             float u = (column + 0.5F) / COLUMNS;
             float curl = Mth.clamp((u - (1 - progress) * 0.78F) / 0.55F, 0, 1);
-            angles[column] = rotation + 0.8F * lift * curl * curl;
+            angles[column] = rotation + 0.65F * lift * curl * curl;
             xs[column + 1] = xs[column] + strip * Mth.cos(angles[column]);
             zs[column + 1] = zs[column] + strip * Mth.sin(angles[column]);
         }
@@ -167,9 +169,10 @@ final class SketchbookPageTurn implements AutoCloseable {
                         int column, int row, float lift, boolean rear, int brightness) {
         float u = column / (float) COLUMNS;
         float v = row / (float) ROWS;
-        float bow = lift * u * u * (9 * (1 - v) * (1 - v) + 5 * Mth.sin(v * Mth.PI));
-        float perspective = 420 / (420 - zs[column] - bow);
-        float x = spine + xs[column] * perspective;
+        // The lower corner leads the turn. Keep the spine fixed and the raised edge inside the enlarged GUI.
+        float bow = lift * u * u * (10 * v * v + 4 * Mth.sin(v * Mth.PI));
+        float perspective = 1100 / (1100 - zs[column] - bow);
+        float x = spine + (xs[column] - bow * 0.65F) * perspective;
         float y = top + height / 2.0F + ((v - 0.5F) * height - bow * 0.25F) * perspective;
         float inset = 0.5F / target.width;
         float textureU = rear ? 0.5F + inset + (1 - u) * (0.5F - 2 * inset) : inset + u * (0.5F - 2 * inset);

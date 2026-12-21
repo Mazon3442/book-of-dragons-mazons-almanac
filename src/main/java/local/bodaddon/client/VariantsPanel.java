@@ -20,9 +20,7 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
-import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -72,8 +70,28 @@ final class VariantsPanel {
             return this == PAPER ? label.copy().withStyle(style -> style.withFont(TITLE_LETTERING)) : label;
         }
 
-        FormattedCharSequence fit(Font font, Component label, int width) {
-            return Language.getInstance().getVisualOrder(font.substrByWidth(text(label), width));
+        /** Keep distinguishing suffixes such as the number in "Eye uncommon 3". */
+        void drawFitted(GuiGraphics g, Font font, Component label, int x, int y, int width, int color) {
+            Component styled = text(label);
+            int length = font.width(styled);
+            if (length <= width) {
+                g.drawString(font, styled, x, y, color, false);
+                return;
+            }
+            float scale = (float) width / length;
+            g.pose().pushPose();
+            try {
+                g.pose().translate(x, y + font.lineHeight * (1 - scale) / 2, 0);
+                g.pose().scale(scale, scale, 1);
+                g.drawString(font, styled, 0, 0, color, false);
+            } finally {
+                g.pose().popPose();
+            }
+        }
+
+        void drawCentered(GuiGraphics g, Font font, Component label, int center, int y, int width, int color) {
+            int used = Math.min(width, font.width(text(label)));
+            drawFitted(g, font, label, center - used / 2, y, width, color);
         }
     }
 
@@ -223,7 +241,11 @@ final class VariantsPanel {
         protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
             int n = row.options().length;
             if (skin == Skin.SLATE) g.blitSprite(READOUT, getX(), getY(), width, height);
-            g.enableScissor(getX() + 1, getY() + 1, getX() + width - 1, getY() + height - 1);
+            // GuiGraphics expects screen coordinates even when the book is scaled.
+            var pose = g.pose().last().pose();
+            Vector3f min = pose.transformPosition(getX() + 1, getY() + 1, 0, new Vector3f());
+            Vector3f max = pose.transformPosition(getX() + width - 1, getY() + height - 1, 0, new Vector3f());
+            g.enableScissor(Mth.floor(min.x), Mth.floor(min.y), Mth.ceil(max.x), Mth.ceil(max.y));
             for (int i = 0; i < visible && pickerScroll + i < n; i++) {
                 int index = pickerScroll + i;
                 int ry = getY() + i * ROW_H;
@@ -242,17 +264,15 @@ final class VariantsPanel {
                     textX += 22;
                 }
                 int need = row.bondNeeded()[index];
-                int tagWidth = 0;
                 if (need > 0) {
                     Component tag = skin.text(Component.translatable("bodaddon.sketchbook.locked", need));
-                    tagWidth = font.width(tag) + 4;
-                    g.drawString(font, tag, getX() + listWidth() - tagWidth + 2, ry + 3, skin.accent, false);
-                }
-                if (need > 0) {
                     drawLock(g, textX, ry + 2, skin.accent);
+                    int right = getX() + listWidth() - 2;
+                    int tagWidth = Math.min(font.width(tag), right - textX - 9);
+                    skin.drawFitted(g, font, tag, right - tagWidth, ry + 3, tagWidth, skin.accent);
                 } else {
-                    FormattedCharSequence name = skin.fit(font, Component.literal(row.options()[index]), getX() + listWidth() - textX - 2);
-                    g.drawString(font, name, textX, ry + 3, selected ? skin.ink : skin.secondary, false);
+                    skin.drawFitted(g, font, Component.literal(row.options()[index]), textX, ry + 3,
+                        getX() + listWidth() - textX - 2, selected ? skin.ink : skin.secondary);
                 }
             }
             g.disableScissor();

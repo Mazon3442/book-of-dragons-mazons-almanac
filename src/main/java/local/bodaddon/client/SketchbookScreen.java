@@ -16,6 +16,7 @@ import local.bodaddon.editor.EditorPayloads.SketchbookSaveLook;
 import local.bodaddon.editor.EditorPayloads.SketchbookPage;
 import local.bodaddon.editor.SketchbookPageItem;
 import local.bodaddon.editor.VariantRow;
+import net.magister.bookofdragons.client.gui.book.PageTurn;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -49,8 +50,8 @@ final class SketchbookScreen extends Screen {
     private static final ResourceLocation BOOK = art("book_open");
     private static final ResourceLocation SHEET = art("page_blank");
     private static final ResourceLocation BOOKMARK = art("bookmark");
+    private static final int SAVED_LOOKS = -1;
     private static final int MAX_TURNING_PAGES = 4;
-    private static final int SHEET_STAGGER_MS = 80;
 
     private final VariantsPanel variants = new VariantsPanel();
     private final List<FlyingPage> flying = new ArrayList<>(MAX_TURNING_PAGES);
@@ -59,7 +60,10 @@ final class SketchbookScreen extends Screen {
     private VariantsPanel.OptionList options;
     private List<SavedLook> saved = List.of();
     private boolean saves;
+    private float ribbonOffset;
+    private long ribbonFrame;
     private boolean draggingDragon;
+    private float bookScale = 1;
     private int left, top;
     private int page;
     private int returnFocus = -1;
@@ -80,8 +84,11 @@ final class SketchbookScreen extends Screen {
 
     @Override
     protected void init() {
-        left = (width - BOOK_W) / 2;
-        top = (height - BOOK_H) / 2;
+        // Reserve room on both sides for the extended ribbon while keeping the book centered.
+        float fit = Math.min(width / (BOOK_W + 32F), height * 0.86F / BOOK_H);
+        bookScale = Math.min(2F, fit);
+        left = Math.round((width / bookScale - BOOK_W) / 2);
+        top = Math.round((height / bookScale - BOOK_H) / 2);
         variants.rebuild(dragon(), state.rows());
         page = Math.min(page, variants.pages() - 1);
         options = null;
@@ -97,10 +104,12 @@ final class SketchbookScreen extends Screen {
                 SavedLook look = saved.get(i);
                 addWidget(new InkButton(x, y + i * ROW_STEP, ROW_W, ROW_STEP,
                     Component.translatable("bodaddon.sketchbook.saves.row", look.name()),
-                    () -> PacketDistributor.sendToServer(new SketchbookPaste(state.token(), look.slot()))));
+                    () -> {
+                        if (flying.isEmpty()) PacketDistributor.sendToServer(new SketchbookPaste(state.token(), look.slot()));
+                    }));
             }
             addLookButtons();
-            addRenderableWidget(new Bookmark(left + BOOK_W - 15, top + 22));
+            addRenderableWidget(new Bookmark(left + BOOK_W - 15, top + 20));
         } else {
             for (int i = 0; i < ROWS_PER_PAGE; i++) {
                 int index = page * ROWS_PER_PAGE + i;
@@ -116,7 +125,7 @@ final class SketchbookScreen extends Screen {
                 addPageCorner(left + 226, 1, "›", "bodaddon.sketchbook.next");
             }
             addLookButtons();
-            addRenderableWidget(new Bookmark(left + BOOK_W - 15, top + 22));
+            addRenderableWidget(new Bookmark(left + BOOK_W - 15, top + 20));
         }
     }
 
@@ -134,7 +143,12 @@ final class SketchbookScreen extends Screen {
     }
 
     private void toggleSaves() {
-        if (!flying.isEmpty()) return;
+        if (!flying.isEmpty() || !queuedTurns.isEmpty()) return;
+        // Keep the markings page so the bookmark can return to the same spread.
+        if (ConfigClient.pageFlip() != ConfigClient.PageFlip.OFF) {
+            flying.add(new FlyingPage(saves ? SAVED_LOOKS : page, saves ? page : SAVED_LOOKS,
+                saves ? -1 : 1, Util.getMillis(), PageTurn.SHEET_MS));
+        }
         saves = !saves;
         rebuildWidgets();
     }
@@ -166,6 +180,7 @@ final class SketchbookScreen extends Screen {
     private void addPageCorner(int x, int delta, String glyph, String narration) {
         InkButton button = addRenderableWidget(new InkButton(x, top + (delta < 0 ? 132 : 138), 18, 16,
             Component.translatable(narration), () -> requestTurn(delta)));
+        button.pageCorner = true;
         button.visibleText = Component.literal(glyph);
         button.active = Mth.clamp(page + delta, 0, variants.pages() - 1) != page;
     }
@@ -223,7 +238,7 @@ final class SketchbookScreen extends Screen {
         for (int pending : queuedTurns) destination += pending;
         if (destination + delta < 0 || destination + delta >= variants.pages()) return;
         if (flying.isEmpty() && queuedTurns.isEmpty()) {
-            startTurn(delta, Util.getMillis(), 450);
+            startTurn(delta, Util.getMillis(), PageTurn.SHEET_MS);
         } else if (flying.size() + queuedTurns.size() < MAX_TURNING_PAGES) {
             queuedTurns.addLast(delta);
             long now = Util.getMillis();
@@ -248,24 +263,35 @@ final class SketchbookScreen extends Screen {
         if (queuedTurns.isEmpty()) return;
         if (!flying.isEmpty()) {
             FlyingPage last = flying.getLast();
-            if (last.direction != queuedTurns.getFirst() || now - last.launched < SHEET_STAGGER_MS) return;
+            if (last.direction != queuedTurns.getFirst() || now - last.launched < PageTurn.MIN_GAP_MS) return;
         }
-        startTurn(queuedTurns.removeFirst(), now, 300);
+        long duration = flying.isEmpty() ? PageTurn.SHEET_MS : flying.getLast().duration;
+        startTurn(queuedTurns.removeFirst(), now, duration);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float partial) {
+        super.renderBackground(g, mx, my, partial);
+        g.pose().pushPose();
+        try {
+            g.pose().scale(bookScale, bookScale, 1);
+            super.render(g, Mth.floor(mx / bookScale), Mth.floor(my / bookScale), partial);
+        } finally {
+            g.pose().popPose();
+        }
     }
 
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float partial) {
-        super.renderBackground(g, mx, my, partial);
         long now = Util.getMillis();
         advanceTurns(now);
         blitBook(g, left, top, 0, 0, BOOK_W, BOOK_H);
         int x = left + SHEET_X;
         int y = top + SHEET_Y;
-        int restingPage = !flying.isEmpty() && flying.getFirst().direction < 0 ? flying.getFirst().from : page;
-        drawSheet(g, x, y, restingPage, mx, my, true);
-        if (flying.stream().noneMatch(leaf -> leaf.angle(now) >= 0.56F)) {
-            drawPortrait(g, left, top, 0, !flying.isEmpty() && flying.getFirst().direction > 0 ? flying.getFirst().from : page);
-        }
+        int restingPage = saves ? SAVED_LOOKS : page;
+        if (!flying.isEmpty() && flying.getFirst().direction < 0) restingPage = flying.getFirst().from;
+        drawSheet(g, x, y, restingPage, mx, my, flying.isEmpty());
+        drawPortrait(g, left, top, 0);
         for (FlyingPage leaf : flying) leaf.turn.shadow(g, x, y, leaf.angle(now));
         // Draw raised sheets over the sheets already close to the page stacks.
         var raised = flying.stream().sorted(Comparator.comparingDouble(leaf -> Mth.sin(leaf.angle(now) * Mth.PI))).toList();
@@ -273,7 +299,7 @@ final class SketchbookScreen extends Screen {
             int movingPage = leaf.direction > 0 ? leaf.from : leaf.to;
             leaf.turn.draw(g, x, y, leaf.angle(now),
                 (graphics, px, py, targetHeight) -> drawSheet(graphics, px, py, movingPage, -1, -1, false),
-                (graphics, px, py, targetHeight) -> drawFlyingPortrait(graphics, px, py, targetHeight, leaf.direction > 0 ? leaf.to : leaf.from));
+                this::drawFlyingPortrait);
         }
     }
 
@@ -287,23 +313,21 @@ final class SketchbookScreen extends Screen {
         }
     }
 
-    private void drawFlyingPortrait(GuiGraphics g, int x, int y, int targetHeight, int leftPage) {
+    private void drawFlyingPortrait(GuiGraphics g, int x, int y, int targetHeight) {
         int portraitX = SHEET_X - SHEET_W;
         blitBook(g, x, y, portraitX, SHEET_Y, SHEET_W, SHEET_H);
-        drawPortrait(g, x - portraitX, y - SHEET_Y, targetHeight, leftPage);
+        drawPortrait(g, x - portraitX, y - SHEET_Y, targetHeight);
     }
 
-    private void drawPortrait(GuiGraphics g, int bookX, int bookY, int targetHeight, int spread) {
+    private void drawPortrait(GuiGraphics g, int bookX, int bookY, int targetHeight) {
         Component title = PAPER.title(getTitle());
         g.drawString(font, title, bookX + 70 - font.width(title) / 2, bookY + 16, PAPER.ink, false);
-        var name = PAPER.fit(font, Component.literal(state.name()), 101);
-        g.drawString(font, name, bookX + 70 - font.width(name) / 2, bookY + 37, PAPER.secondary, false);
+        PAPER.drawCentered(g, font, Component.literal(state.name()), bookX + 70, bookY + 37, 101, PAPER.secondary);
         Component bond = state.nextNeed() > 0
             ? Component.translatable("bodaddon.sketchbook.bond_next", state.bond(), state.nextNeed(),
                 Component.translatable("bodaddon.sketchbook.tier." + state.nextTier()))
             : Component.translatable("bodaddon.sketchbook.bond", state.bond());
-        var bondLine = PAPER.fit(font, PAPER.text(bond), 101);
-        g.drawString(font, bondLine, bookX + 70 - font.width(bondLine) / 2, bookY + 26, PAPER.secondary, false);
+        PAPER.drawCentered(g, font, bond, bookX + 70, bookY + 26, 101, PAPER.secondary);
         DragonBase target = dragon();
         if (target != null) drawPortraitDragon(g, target, bookX, bookY, targetHeight);
     }
@@ -358,15 +382,18 @@ final class SketchbookScreen extends Screen {
         drawBlankSheet(g, x, y);
         boolean picking = live && options != null;
         Component heading = picking ? Component.literal(variants.shown[variants.pickerRow].label())
-            : Component.translatable(saves ? "bodaddon.sketchbook.saves" : "bodaddon.sketchbook.heading");
+            : Component.translatable(sheetPage == SAVED_LOOKS ? "bodaddon.sketchbook.saves" : "bodaddon.sketchbook.heading");
         if (picking) {
-            g.drawString(font, PAPER.fit(font, heading, 64), x + ROW_X, y + 11, PAPER.ink, false);
+            PAPER.drawFitted(g, font, heading, x + ROW_X, y + 11, 64, PAPER.ink);
         } else {
             Component title = PAPER.title(heading);
-            g.drawString(font, title, x + (SHEET_W - font.width(title)) / 2, y + 8, PAPER.ink, false);
+            int titleX = x + (SHEET_W - font.width(title)) / 2;
+            g.drawString(font, title, titleX, y + 8, PAPER.ink, false);
+            g.fill(titleX - 3, y + 20, titleX + font.width(title) + 3, y + 21, 0x8067351B);
+            g.fill(titleX + 2, y + 22, titleX + font.width(title) / 2, y + 23, 0x5067351B);
         }
         if (picking) return;
-        if (saves) {
+        if (sheetPage == SAVED_LOOKS) {
             drawSaves(g, x, y, mx, my, live);
             return;
         }
@@ -378,7 +405,7 @@ final class SketchbookScreen extends Screen {
             if (index >= variants.shown.length) break;
             int rx = x + ROW_X;
             int ry = y + ROW_Y + i * ROW_STEP;
-            boolean hot = live && flying.isEmpty() && ((mx >= rx && mx < rx + ROW_W && my >= ry && my < ry + ROW_STEP)
+            boolean hot = live && ((mx >= rx && mx < rx + ROW_W && my >= ry && my < ry + ROW_STEP)
                 || (i < children().size() && children().get(i).isFocused()));
             drawRow(g, variants.shown[index], rx, ry, hot);
         }
@@ -398,31 +425,38 @@ final class SketchbookScreen extends Screen {
             int ry = y + ROW_Y + i * ROW_STEP;
             boolean hot = live && ((mx >= rx && mx < rx + ROW_W && my >= ry && my < ry + ROW_STEP)
                 || (i < children().size() && children().get(i).isFocused()));
+            if (hot) highlightRow(g, rx, ry);
             int accent = hot ? PAPER.accent : PAPER.secondary;
             String name = saved.get(i).name().isEmpty() ? "?" : saved.get(i).name();
-            g.drawString(font, PAPER.fit(font, Component.literal(name), ROW_W), rx, ry, PAPER.ink, false);
-            g.drawString(font, PAPER.fit(font, PAPER.text(Component.translatable("bodaddon.sketchbook.paste")), ROW_W - 10), rx, ry + 9, accent, false);
+            PAPER.drawFitted(g, font, Component.literal(name), rx, ry, ROW_W, PAPER.ink);
+            PAPER.drawFitted(g, font, Component.translatable("bodaddon.sketchbook.paste"), rx, ry + 9, ROW_W - 10, accent);
             g.drawString(font, "›", rx + ROW_W - 5, ry + 9, accent, false);
-            if (hot) g.fill(rx, ry + 18, rx + ROW_W, ry + 19, PAPER.accent);
         }
     }
 
+    private static void highlightRow(GuiGraphics g, int x, int y) {
+        g.fill(x - 2, y - 1, x + ROW_W + 2, y + 18, 0x35A26426);
+        g.fill(x, y + 18, x + ROW_W, y + 19, 0x807A4320);
+    }
+
     private void drawRow(GuiGraphics g, VariantRow row, int x, int y, boolean hot) {
+        if (hot) highlightRow(g, x, y);
         int accent = hot ? PAPER.accent : PAPER.secondary;
-        g.drawString(font, PAPER.fit(font, Component.literal(row.label()), ROW_W), x, y, PAPER.ink, false);
+        PAPER.drawFitted(g, font, Component.literal(row.label()), x, y, ROW_W, PAPER.ink);
         int textX = x;
         if (row.color()) {
             SketchbookDecor.drawDab(g, swatch(row.ids()[row.current()]), x, y + 8, row.locus().hashCode() + row.slot());
             textX += SketchbookDecor.DAB_W + 3;
         }
-        var value = PAPER.fit(font, Component.literal(row.options()[row.current()]), x + ROW_W - textX - 10);
-        g.drawString(font, value, textX, y + 9, accent, false);
+        PAPER.drawFitted(g, font, Component.literal(row.options()[row.current()]), textX, y + 9,
+            x + ROW_W - textX - 10, accent);
         g.drawString(font, "›", x + ROW_W - 5, y + 9, accent, false);
-        if (hot) g.fill(x, y + 18, x + ROW_W, y + 19, PAPER.accent);
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        mx /= bookScale;
+        my /= bookScale;
         if (button == 0 && overDragon(mx, my)) {
             draggingDragon = true;
             return true;
@@ -436,16 +470,16 @@ final class SketchbookScreen extends Screen {
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
         if (draggingDragon && button == 0) {
-            variants.turn(dx);
+            variants.turn(dx / bookScale);
             return true;
         }
-        return super.mouseDragged(mx, my, button, dx, dy);
+        return super.mouseDragged(mx / bookScale, my / bookScale, button, dx / bookScale, dy / bookScale);
     }
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
         draggingDragon = false;
-        return super.mouseReleased(mx, my, button);
+        return super.mouseReleased(mx / bookScale, my / bookScale, button);
     }
 
     private boolean overDragon(double mx, double my) {
@@ -454,6 +488,8 @@ final class SketchbookScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        mx /= bookScale;
+        my /= bookScale;
         if (sy == 0) return super.mouseScrolled(mx, my, sx, sy);
         if (overDragon(mx, my)) {
             variants.zoom(sy);
@@ -527,7 +563,7 @@ final class SketchbookScreen extends Screen {
 
         void speedUp(long now) {
             float t = fraction(now);
-            duration = Math.max(220, duration - 65);
+            duration = Math.round(Math.max(PageTurn.SHEET_MS / PageTurn.MAX_SPEED, duration / PageTurn.SPEED_UP));
             start = now - Math.round(t * duration);
         }
     }
@@ -537,31 +573,40 @@ final class SketchbookScreen extends Screen {
     /** A ribbon marker on the book's right edge that turns to the saved looks and back. */
     private final class Bookmark extends AbstractButton {
         Bookmark(int x, int y) {
-            super(x, y, 24, 8, Component.translatable("bodaddon.sketchbook.bookmark"));
+            super(x, y, 26, 11, Component.translatable("bodaddon.sketchbook.bookmark"));
         }
 
         @Override public void onPress() { toggleSaves(); }
         @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
 
-        /** The 32x13 texture has clear margin around the 22x6 ribbon, so it draws offset from the hit box. */
+        /** Extend the cloth behind the fixed stud, keeping the forked tip intact. */
         @Override
         protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
-            int x = getX() - 4 + (saves ? 3 : 0);
-            int y = getY() - 3;
+            long now = Util.getMillis();
+            float target = saves ? 5 : isHoveredOrFocused() ? 3 : 0;
+            float step = ConfigClient.pageFlip() == ConfigClient.PageFlip.OFF ? 5 : Math.min(5, (now - ribbonFrame) / 32F);
+            ribbonFrame = now;
+            ribbonOffset += Mth.clamp(target - ribbonOffset, -step, step);
+            int extension = Math.round(ribbonOffset);
+            setWidth(26 + extension);
+            int x = getX() - 4;
+            int y = getY() - 1;
             boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
             RenderSystem.enableBlend();
             try {
-                g.blit(BOOKMARK, x, y, 0, 0, 32, 13, 32, 13);
+                g.blit(BOOKMARK, x, y, 0, 0, 14 + extension, 13, 32, 13);
+                g.blit(BOOKMARK, x + 14 + extension, y, 14, 0, 18, 13, 32, 13);
             } finally {
                 if (!blend) RenderSystem.disableBlend();
             }
-            if (isFocused()) g.fill(x + 5, y + 10, x + 27, y + 11, PAPER.accent);
+            if (isFocused()) g.fill(getX(), y + 12, getX() + width, y + 13, PAPER.accent);
         }
     }
 
     private final class InkButton extends AbstractButton {
         private final Runnable action;
         private Component visibleText;
+        private boolean pageCorner;
 
         InkButton(int x, int y, int w, int h, Component label, Runnable action) {
             super(x, y, w, h, label);
@@ -574,7 +619,7 @@ final class SketchbookScreen extends Screen {
 
         @Override
         protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
-            if (!active) return;
+            if (!active || (pageCorner && !flying.isEmpty())) return;
             int x = getX() + (width - font.width(visibleText)) / 2;
             int y = getY() + (height - 8) / 2;
             g.drawString(font, visibleText, x, y, isHoveredOrFocused() ? PAPER.accent : PAPER.ink, false);

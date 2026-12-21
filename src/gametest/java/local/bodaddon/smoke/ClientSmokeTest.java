@@ -182,10 +182,33 @@ public final class ClientSmokeTest {
                 player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(local.bodaddon.ModItems.SKETCHBOOK.get()));
                 player.interactOn(dragon, InteractionHand.OFF_HAND);
             });
-            case 180 -> expectScreen(mc, "SketchbookScreen", "sketchbook");
-            case 190 -> onServer(mc, (level, player) -> StablePayloads.sendOpen(player, signPos, "Smoke"));
-            case 220 -> expectScreen(mc, "StableNameScreen", "stable-sign");
-            case 230 -> mc.setScreen(new ItemGallery());
+            case 165 -> {
+                if (mc.screen != null) {
+                    screenshot(mc, "sketchbook");
+                    mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT, 0, 0);
+                }
+            }
+            case 169 -> screenshot(mc, "sketchbook-turn");
+            case 180 -> {
+                if (mc.screen != null && mc.screen.getClass().getSimpleName().equals("SketchbookScreen")) {
+                    screenshot(mc, "sketchbook-before-bookmark");
+                    mc.screen.children().stream()
+                        .filter(net.minecraft.client.gui.components.AbstractButton.class::isInstance)
+                        .map(net.minecraft.client.gui.components.AbstractButton.class::cast)
+                        .filter(button -> button.getMessage().equals(Component.translatable("bodaddon.sketchbook.bookmark")))
+                        .findFirst().ifPresentOrElse(button -> button.onPress(), () -> fail("Missing sketchbook bookmark"));
+                } else fail("Sketchbook did not open");
+            }
+            case 184 -> screenshot(mc, "sketchbook-bookmark");
+            case 194 -> {
+                screenshot(mc, "sketchbook-saves");
+                if (mc.screen != null) mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0);
+            }
+            case 199 -> screenshot(mc, "sketchbook-return");
+            case 208 -> expectScreen(mc, "SketchbookScreen", "sketchbook-restored");
+            case 209 -> onServer(mc, (level, player) -> StablePayloads.sendOpen(player, signPos, "Smoke"));
+            case 234 -> expectScreen(mc, "StableNameScreen", "stable-sign");
+            case 235 -> mc.setScreen(new ItemGallery());
             case 250 -> {
                 screenshot(mc, "items");
                 mc.setScreen(null);
