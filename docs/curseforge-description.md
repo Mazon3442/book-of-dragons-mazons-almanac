@@ -18,9 +18,11 @@
 
 ## What's in the Almanac
 
-<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/all-items-blockbench.png" alt="Every item in Mazon's Almanac as an inventory icon" width="100%">
+<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/3deec3e997473016b216222a7d45b6196cf94d4e/docs/images/all-items-blockbench.png" alt="Every item in Mazon's Almanac as an inventory icon" width="100%">
 
-<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/3d-models-blockbench.png" alt="The 3D models: held, placed and planted" width="100%">
+<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/3deec3e997473016b216222a7d45b6196cf94d4e/docs/images/3d-models-blockbench.png" alt="The 3D models: held, placed and planted" width="100%">
+
+<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/3deec3e997473016b216222a7d45b6196cf94d4e/docs/images/wood-types-blockbench.png" alt="The Feeding Trough and Stable Sign in all eleven woods" width="100%">
 
 <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/dragon-root-stages-blockbench.png" alt="The four growth stages of Dragon Root" width="100%">
 
@@ -30,8 +32,8 @@
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/sagefruit.png" width="48"> | **Sagefruit** | Makes a dragon befriend the dragons within 32 blocks that share its owner, or the other wild ones if it is wild. Grows on sage trees. |
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/dragon_treat.png" width="48"> | **Dragon Treat** | Builds loyalty with a dragon you've already tamed, and eases its anger and fear toward you. |
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/dragon_poultice.png" width="48"> | **Dragon Poultice** | Shortens an injured dragon's recovery time. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/feeding_trough.png" width="48"> | **Feeding Trough** | Hungry dragons nearby walk over and eat on their own. Link it to a stable to feed only that stable's dragons. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/stable_plate.png" width="48"> | **Stable Plate and Sign** | Link a plate to a Dragon Roost and name your stable. Dragons that live at the roost keep their stay order, and the sign shows how each one is doing. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/feeding_trough.png" width="48"> | **Feeding Trough** | Hungry dragons nearby walk over and eat on their own. Link it to a stable to feed only that stable's dragons. Comes in every wood. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/3deec3e997473016b216222a7d45b6196cf94d4e/docs/images/items/stable_plate.png" width="48"> | **Stable Plate and Sign** | Link a plate to a Dragon Roost and name your stable. Dragons that live at the roost keep their stay order, and the sign shows how each one is doing. Comes in every wood. |
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/dragon_repellent.png" width="48"> | **Dragon Repellent** | Drink it for 8 minutes of Dragon Scent and wild dragons keep their distance. Also a placeable block. |
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/eel.png" width="48"> | **Eel** | A new catch when you fish in rivers and swamps. Wild dragons are scared of eels. Tamed ones are only disgusted by the item. |
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/cooked_eel.png" width="48"> | **Cooked Eel** | Cook an Eel in a furnace, smoker, or campfire. Restores as much hunger as cooked cod. |
@@ -49,8 +51,8 @@ Dragon Root is a plant that grows in four stages. Once it is fully grown it driv
 |---|---|
 | Dragon Treat (makes 2) | Cooked cod or cooked salmon, wheat, honey bottle (shapeless) |
 | Dragon Poultice | Paper, moss block, honey bottle (shapeless) |
-| Feeding Trough | Wooden slabs across the top and middle, sticks for the legs (`S S` / `SSS` / `L L`) |
-| Stable Plate | Three iron ingots on top, then iron, leather, iron below |
+| Feeding Trough | Wooden slabs across the top and middle, sticks for the legs (`S S` / `SSS` / `L L`). The slabs' wood sets the trough's wood. |
+| Stable Plate | Iron, planks, iron on top, then iron, leather, iron below. The planks' wood sets the plate's wood. |
 | Dragon Root Seeds (makes 2) | One Dragon Root |
 | Dragon Repellent | Eel, Dragon Root, glass bottle (shapeless) |
 | Dragon Repellent Block | Two Dragon Repellent and two moss blocks (shapeless) |
@@ -74,6 +76,7 @@ Dragon Root is a plant that grows in four stages. Once it is fully grown it driv
 
 - **Feeding Trough:** place it and dragons within 16 blocks come to eat. You can change the range in the config.
 - **Stable Plate:** right-click a Dragon Roost with it to link them, then place it like a sign within 24 blocks of the roost. Dragons assigned to that roost keep their stay order when they are told to stay, and still rest and eat when they need to. You can change the range in the config.
+- **Wood types:** the Feeding Trough, Stable Plate and Stable Sign come in oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, bamboo, crimson and warped. The wood you craft them from sets their wood, and slabs or planks from other mods' woods make the spruce ones. They all work the same.
 - **Stable troughs:** right-click a Feeding Trough with a Stable Plate linked to a roost, and it feeds only that roost's dragons, anywhere in the stable's reach. Wild dragons and visitors no longer eat the stable's food. The plate isn't used up, so keep a spare as the stable's key. Use it on the trough again to undo.
 - **Grudge warnings:** dragons remember being hit, even by accident. When one of your tamed dragons grows angry with you or afraid of you, you get one warning in chat. Dragon Treats calm it down. You can turn the warnings off in the config.
 - **Status:** sneak and right-click a Feeding Trough or a Stable Sign with an empty hand to see who is in reach, who is hungry and how full the trough is. The Stable Sign lists each of the stable's dragons with its food, health, sleep and any grudge, and the stable's troughs. With Beyond the Bond it also says when a dragon dislikes the climate or weather where it stays, and what may help. A normal right-click still opens the chest or the name box.
@@ -97,8 +100,8 @@ Right-click any dragon with the Dragon Editor to open a work board with a live 3
 
 <table>
   <tr>
-    <td><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/editor-vitals.png" alt="Vitals tab: health, injury, and breeding timer"></td>
-    <td><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/editor-mind.png" alt="Mind tab: personality sliders and trait chart"></td>
+    <td><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a2e72e02aa5a7dcf71956fae77db92960e8c2e57/docs/images/editor-vitals.png" alt="Vitals tab: health, injury, and breeding timer"></td>
+    <td><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a2e72e02aa5a7dcf71956fae77db92960e8c2e57/docs/images/editor-mind.png" alt="Mind tab: personality sliders and trait chart"></td>
   </tr>
   <tr>
     <td style="text-align: center;">Health, injuries, and breeding timer</td>
@@ -106,7 +109,7 @@ Right-click any dragon with the Dragon Editor to open a work board with a live 3
   </tr>
 </table>
 
-<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/editor-variants.png" alt="Variants tab: colors and markings" width="60%">
+<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a2e72e02aa5a7dcf71956fae77db92960e8c2e57/docs/images/editor-variants.png" alt="Variants tab: colors and markings" width="60%">
 
 *Colors and markings*
 

@@ -6,8 +6,9 @@
 </p>
 <p style="text-align: center;">Mazon's Almanac is an addon for <a href="https://www.curseforge.com/minecraft/mc-mods/book-of-dragons">Book of Dragons</a>. It adds items for calming and taming wild dragons, healing injured ones, and running a stable, plus a Sketchbook for editing a dragon's colors and markings.</p>
 <h2>What's in the Almanac</h2>
-<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/all-items-blockbench.png" alt="Every item in Mazon's Almanac as an inventory icon" width="100%">
-<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/3d-models-blockbench.png" alt="The 3D models: held, placed and planted" width="100%">
+<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/3deec3e997473016b216222a7d45b6196cf94d4e/docs/images/all-items-blockbench.png" alt="Every item in Mazon's Almanac as an inventory icon" width="100%">
+<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/3deec3e997473016b216222a7d45b6196cf94d4e/docs/images/3d-models-blockbench.png" alt="The 3D models: held, placed and planted" width="100%">
+<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/3deec3e997473016b216222a7d45b6196cf94d4e/docs/images/wood-types-blockbench.png" alt="The Feeding Trough and Stable Sign in all eleven woods" width="100%">
 <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/dragon-root-stages-blockbench.png" alt="The four growth stages of Dragon Root" width="100%">
 <table border="1" cellpadding="6" cellspacing="0">
 <thead>
@@ -41,12 +42,12 @@
 <tr>
 <td><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/feeding_trough.png" width="48"></td>
 <td><strong>Feeding Trough</strong></td>
-<td>Hungry dragons nearby walk over and eat on their own. Link it to a stable to feed only that stable's dragons.</td>
+<td>Hungry dragons nearby walk over and eat on their own. Link it to a stable to feed only that stable's dragons. Comes in every wood.</td>
 </tr>
 <tr>
-<td><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/stable_plate.png" width="48"></td>
+<td><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/3deec3e997473016b216222a7d45b6196cf94d4e/docs/images/items/stable_plate.png" width="48"></td>
 <td><strong>Stable Plate and Sign</strong></td>
-<td>Link a plate to a Dragon Roost and name your stable. Dragons that live at the roost keep their stay order, and the sign shows how each one is doing.</td>
+<td>Link a plate to a Dragon Roost and name your stable. Dragons that live at the roost keep their stay order, and the sign shows how each one is doing. Comes in every wood.</td>
 </tr>
 <tr>
 <td><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/dragon_repellent.png" width="48"></td>
@@ -101,11 +102,11 @@
 </tr>
 <tr>
 <td>Feeding Trough</td>
-<td>Wooden slabs across the top and middle, sticks for the legs (<code>S S</code> / <code>SSS</code> / <code>L L</code>)</td>
+<td>Wooden slabs across the top and middle, sticks for the legs (<code>S S</code> / <code>SSS</code> / <code>L L</code>). The slabs' wood sets the trough's wood.</td>
 </tr>
 <tr>
 <td>Stable Plate</td>
-<td>Three iron ingots on top, then iron, leather, iron below</td>
+<td>Iron, planks, iron on top, then iron, leather, iron below. The planks' wood sets the plate's wood.</td>
 </tr>
 <tr>
 <td>Dragon Root Seeds (makes 2)</td>
@@ -185,6 +186,7 @@
 <li><strong>Feeding Trough:</strong> place it and dragons within 16 blocks come to eat. You can change the range in the config.</li>
 <li><strong>Status:</strong> sneak and right-click a Feeding Trough or a Stable Sign with an empty hand to see who is in reach, who is hungry and how full the trough is. The Stable Sign lists each of the stable's dragons with its food, health, sleep and any grudge, and the stable's troughs. With Beyond the Bond it also says when a dragon dislikes the climate or weather where it stays, and what may help. A normal right-click still opens the chest or the name box.</li>
 <li><strong>Stable Plate:</strong> right-click a Dragon Roost with it to link them, then place it like a sign within 24 blocks of the roost. Dragons assigned to that roost keep their stay order when they are told to stay, and still rest and eat when they need to. You can change the range in the config.</li>
+<li><strong>Wood types:</strong> the Feeding Trough, Stable Plate and Stable Sign come in oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, bamboo, crimson and warped. The wood you craft them from sets their wood, and slabs or planks from other mods' woods make the spruce ones. They all work the same.</li>
 <li><strong>Stable troughs:</strong> right-click a Feeding Trough with a Stable Plate linked to a roost, and it feeds only that roost's dragons, anywhere in the stable's reach. Wild dragons and visitors no longer eat the stable's food. The plate isn't used up, so keep a spare as the stable's key. Use it on the trough again to undo.</li>
 <li><strong>Grudge warnings:</strong> dragons remember being hit, even by accident. When one of your tamed dragons grows angry with you or afraid of you, you get one warning in chat. Dragon Treats calm it down. You can turn the warnings off in the config.</li>
 <li><strong>Dragon Treat and Dragon Poultice:</strong> use them on your own tamed dragon. The poultice takes 60 seconds to work and then cuts an hour off the injury.</li>
@@ -201,9 +203,9 @@
 <p>Right-click any dragon with the Dragon Editor to open a work board with a live 3D preview. It has five tabs: <strong>Bond</strong> (loyalty from Wild to Devoted, or instant taming), <strong>Vitals</strong>, <strong>Mind</strong>, <strong>Social</strong> (make every dragon within 32 blocks get along), and <strong>Variants</strong>.</p>
 <table border="1" cellpadding="6" cellspacing="0" width="100%">
   <tr>
-    <td width="33%"><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/editor-vitals.png" alt="Vitals tab: health, injury, and breeding timer" width="100%"></td>
-    <td width="33%"><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/editor-mind.png" alt="Mind tab: personality sliders and trait chart" width="100%"></td>
-    <td width="33%"><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/editor-variants.png" alt="Variants tab: colors and markings" width="100%"></td>
+    <td width="33%"><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a2e72e02aa5a7dcf71956fae77db92960e8c2e57/docs/images/editor-vitals.png" alt="Vitals tab: health, injury, and breeding timer" width="100%"></td>
+    <td width="33%"><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a2e72e02aa5a7dcf71956fae77db92960e8c2e57/docs/images/editor-mind.png" alt="Mind tab: personality sliders and trait chart" width="100%"></td>
+    <td width="33%"><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a2e72e02aa5a7dcf71956fae77db92960e8c2e57/docs/images/editor-variants.png" alt="Variants tab: colors and markings" width="100%"></td>
   </tr>
   <tr>
     <td>Health, injuries, and breeding timer</td>
