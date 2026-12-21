@@ -228,6 +228,12 @@ public final class ClientSmokeTest {
                 checkSpatialGui();
                 checkStillOn();
             }
+            case 251 -> onServer(mc, ClientSmokeTest::buildWoodRow);
+            case 258 -> {
+                screenshot(mc, "woods");
+                onServer(mc, (level, player) ->
+                    player.teleportTo(level, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 25.0F));
+            }
             case 260 -> onServer(mc, ClientSmokeTest::spawnGrudgeDragons);
             case 610 -> {
                 // Face both dragons and open the chat, which keeps the warnings on screen after they would have faded.
@@ -408,6 +414,34 @@ public final class ClientSmokeTest {
         dragon.adopt(player.getUUID());
         dragon.setBond(player.getUUID(), 1000);
         dragonId = dragon.getUUID();
+    }
+
+    /**
+     * Every wood's Feeding Trough, with that wood's Stable Sign in front of it carrying the wood's name, in a row north of the
+     * scene, and the player turned to face it for the "woods" screenshot: a look at every wood's textures and sign lettering.
+     */
+    private static void buildWoodRow(ServerLevel level, ServerPlayer player) {
+        int x = -11;
+        for (local.bodaddon.Wood wood : local.bodaddon.Wood.values()) {
+            BlockPos foot = origin.offset(x, 0, -16);
+            var trough = local.bodaddon.ModBlocks.FEEDING_TROUGHS.get(wood).get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.NORTH);
+            level.setBlock(foot, trough, 2);
+            level.setBlock(foot.east(), trough.setValue(local.bodaddon.trough.FeedingTroughBlock.PART,
+                net.minecraft.world.level.block.state.properties.BedPart.HEAD), 2);
+            BlockPos sign = origin.offset(x, 0, -14);
+            level.setBlock(sign, local.bodaddon.ModBlocks.STABLE_SIGNS.get(wood).get().defaultBlockState()
+                .setValue(StableSignBlock.MOUNT, StableSignBlock.Mount.FLOOR).setValue(StableSignBlock.FACING, Direction.SOUTH), 2);
+            if (level.getBlockEntity(sign) instanceof local.bodaddon.stable.StableSignBlockEntity entity) {
+                String name = wood.getSerializedName().replace('_', ' ');
+                entity.setName(Character.toUpperCase(name.charAt(0)) + name.substring(1));
+                entity.setOwner("Dev");
+            } else {
+                fail("The " + wood.getSerializedName() + " Stable Sign has no block entity");
+            }
+            x += 2;
+        }
+        player.teleportTo(level, origin.getX() - 0.5, origin.getY() + 1, origin.getZ() - 1.5, 180.0F, 16.0F);
     }
 
     private static void checkScene(Minecraft mc) {
