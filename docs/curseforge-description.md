@@ -18,9 +18,9 @@
 
 ## What's in the Almanac
 
-<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/3deec3e997473016b216222a7d45b6196cf94d4e/docs/images/all-items-blockbench.png" alt="Every item in Mazon's Almanac as an inventory icon" width="100%">
+<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a3c15fe77129ebd4e089f34d4376606bf057c004/docs/images/all-items-blockbench.png" alt="Every item in Mazon's Almanac as an inventory icon" width="100%">
 
-<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/3deec3e997473016b216222a7d45b6196cf94d4e/docs/images/3d-models-blockbench.png" alt="The 3D models: held, placed and planted" width="100%">
+<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a3c15fe77129ebd4e089f34d4376606bf057c004/docs/images/3d-models-blockbench.png" alt="The 3D models: held, placed and planted" width="100%">
 
 <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/3deec3e997473016b216222a7d45b6196cf94d4e/docs/images/wood-types-blockbench.png" alt="The Feeding Trough and Stable Sign in all eleven woods" width="100%">
 
@@ -38,8 +38,8 @@
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/eel.png" width="48"> | **Eel** | A new catch when you fish in rivers and swamps. Wild dragons are scared of eels. Tamed ones are only disgusted by the item. |
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/cooked_eel.png" width="48"> | **Cooked Eel** | Cook an Eel in a furnace, smoker, or campfire. Restores as much hunger as cooked cod. |
 | <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/dragon_root_seeds.png" width="48"> | **Dragon Root Seeds** | Plant them in dirt or farmland and grow your own Dragon Root. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/dragon_editor.png" width="48"> | **Dragon Editor** | Creative only. Opens the editor below. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/sketchbook.png" width="48"> | **Sketchbook** | Edit the colors and markings of a dragon you've tamed. The more it trusts you, the more looks it offers. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a3c15fe77129ebd4e089f34d4376606bf057c004/docs/images/items/dragon_editor.png" width="48"> | **Dragon Editor** | Creative only. Opens the editor below. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a3c15fe77129ebd4e089f34d4376606bf057c004/docs/images/items/sketchbook.png" width="48"> | **Sketchbook** | Edit the colors and markings of a dragon you've tamed. The more it trusts you, the more looks it offers. |
 
 Dragon Root is a plant that grows in four stages. Once it is fully grown it drives off wild dragons within 6 blocks.
 
