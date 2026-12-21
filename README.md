@@ -25,6 +25,8 @@ Mazon's Almanac is an addon for [Book of Dragons](https://www.curseforge.com/min
 
 <img src="docs/images/3d-models-blockbench.png" alt="The 3D models: held, placed and planted" width="100%">
 
+<img src="docs/images/wood-types-blockbench.png" alt="The Feeding Trough and Stable Sign in all eleven woods" width="100%">
+
 <img src="docs/images/dragon-root-stages-blockbench.png" alt="The four growth stages of Dragon Root" width="100%">
 
 | | Item | What it does |
@@ -33,8 +35,8 @@ Mazon's Almanac is an addon for [Book of Dragons](https://www.curseforge.com/min
 | <img src="docs/images/items/sagefruit.png" width="48"> | **Sagefruit** | Makes a dragon befriend the dragons within 32 blocks that share its owner, or the other wild ones if it is wild. Grows on sage trees. |
 | <img src="docs/images/items/dragon_treat.png" width="48"> | **Dragon Treat** | Builds loyalty with a dragon you've already tamed. |
 | <img src="docs/images/items/dragon_poultice.png" width="48"> | **Dragon Poultice** | Shortens an injured dragon's recovery time. |
-| <img src="docs/images/items/feeding_trough.png" width="48"> | **Feeding Trough** | Hungry dragons nearby walk over and eat on their own. |
-| <img src="docs/images/items/stable_plate.png" width="48"> | **Stable Plate and Sign** | Link a plate to a Dragon Roost and name your stable. Dragons that live at the roost keep their stay order. |
+| <img src="docs/images/items/feeding_trough.png" width="48"> | **Feeding Trough** | Hungry dragons nearby walk over and eat on their own. Comes in every wood. |
+| <img src="docs/images/items/stable_plate.png" width="48"> | **Stable Plate and Sign** | Link a plate to a Dragon Roost and name your stable. Dragons that live at the roost keep their stay order. Comes in every wood. |
 | <img src="docs/images/items/dragon_repellent.png" width="48"> | **Dragon Repellent** | Drink it for 8 minutes of Dragon Scent and wild dragons keep their distance. Also a placeable block. |
 | <img src="docs/images/items/eel.png" width="48"> | **Eel** | A new catch when you fish in rivers and swamps. Wild dragons are scared of eels. Tamed ones are only disgusted by the item. |
 | <img src="docs/images/items/cooked_eel.png" width="48"> | **Cooked Eel** | Cook an Eel in a furnace, smoker, or campfire. Restores as much hunger as cooked cod. |
@@ -79,6 +81,7 @@ Dragon Root is a plant that grows in four stages. Once it is fully grown it driv
 - **Feeding Trough:** place it and dragons within 16 blocks come to eat. You can change the range in the config.
 - **Stable Plate:** right-click a Dragon Roost with it to link them, then place it like a sign within 24 blocks of the roost. Dragons assigned to that roost keep their stay order when they are told to stay, and still rest and eat when they need to. You can change the range in the config.
 - **Status:** sneak and right-click a Feeding Trough or a Stable Sign with an empty hand to see who is in reach, who is hungry, how full the trough is, and how the stable is holding its dragons. The Stable Sign lists each of the stable's dragons with its food, health, sleep and any grudge, and the stable's troughs. With Beyond the Bond it also says when a dragon dislikes the climate or weather where it stays. A normal right-click still opens the chest or the name box.
+- **Wood types:** the Feeding Trough, Stable Plate and Stable Sign come in oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, bamboo, crimson and warped. The wood you craft them from sets their wood, and slabs or planks from other mods' woods make the spruce ones. They all work the same.
 - **Stable troughs:** right-click a Feeding Trough with a Stable Plate linked to a roost to make it that stable's trough: it then feeds only the dragons assigned to that roost, anywhere in the stable's reach. The plate isn't used up. Use it on the trough again to undo.
 - **Dragon Treat and Dragon Poultice:** use them on your own tamed dragon. The poultice takes 60 seconds to work and then cuts an hour off the injury.
 - **Grudge warnings:** dragons remember being hit, even by accident. When one of your tamed dragons grows angry with you or afraid of you, you get one warning in chat. Dragon Treats calm it, and the Book of Dragons shows its exact feelings on its Relations page. You can turn the warnings off in the config.
