@@ -1,11 +1,11 @@
 <p style="text-align: center;">
-  <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/banner.png" alt="Book of Dragons: Mazon's Almanac" width="100%">
+  <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/banner.png" alt="Book of Dragons: Mazon's Almanac" width="100%">
 </p>
 
 <p style="text-align: center;"><b>Raise your dragons like a real Viking: earn their trust, heal their wounds, and shape them your way.</b></p>
 
 <p style="text-align: center;">
-  <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/4c67d691372bee2479768024d7acee4e821a0cd5/docs/images/badges.png" alt="Minecraft 1.21.1, NeoForge 21.1, Java 21, MIT license" width="100%">
+  <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/badges.png" alt="Minecraft 1.21.1, NeoForge 21.1, Java 21, MIT license" width="100%">
 </p>
 
 <p style="text-align: center;">Mazon's Almanac is an addon for <a href="https://www.curseforge.com/minecraft/mc-mods/book-of-dragons">Book of Dragons</a>. It adds the gear a dragon rider would actually carry: ways to win over wild dragons, treat injured ones, run a stable, and tweak every dragon to your liking.</p>
@@ -18,28 +18,28 @@
 
 ## What's in the Almanac
 
-<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a3c15fe77129ebd4e089f34d4376606bf057c004/docs/images/all-items-blockbench.png" alt="Every item in Mazon's Almanac as an inventory icon" width="100%">
+<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/all-items-blockbench.png" alt="Every item in Mazon's Almanac as an inventory icon" width="100%">
 
-<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a3c15fe77129ebd4e089f34d4376606bf057c004/docs/images/3d-models-blockbench.png" alt="The 3D models: held, placed and planted" width="100%">
+<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/3d-models-blockbench.png" alt="The 3D models: held, placed and planted" width="100%">
 
-<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/3deec3e997473016b216222a7d45b6196cf94d4e/docs/images/wood-types-blockbench.png" alt="The Feeding Trough and Stable Sign in all eleven woods" width="100%">
+<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/wood-types-blockbench.png" alt="The Feeding Trough and Stable Sign in all eleven woods" width="100%">
 
-<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/dragon-root-stages-blockbench.png" alt="The four growth stages of Dragon Root" width="100%">
+<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/dragon-root-stages-blockbench.png" alt="The four growth stages of Dragon Root" width="100%">
 
 | | Item | What it does |
 |---|---|---|
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/dragon_nip.png" width="48"> | **Dragon Nip** | Calms a wild dragon for five minutes so it's easier to tame. Grow more with Dragon Nip Grass. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/sagefruit.png" width="48"> | **Sagefruit** | Makes a dragon befriend the dragons within 32 blocks that share its owner, or the other wild ones if it is wild. Grows on sage trees. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/dragon_treat.png" width="48"> | **Dragon Treat** | Builds loyalty with a dragon you've already tamed, and eases its anger and fear toward you. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/dragon_poultice.png" width="48"> | **Dragon Poultice** | Shortens an injured dragon's recovery time. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/feeding_trough.png" width="48"> | **Feeding Trough** | Hungry dragons nearby walk over and eat on their own. Link it to a stable to feed only that stable's dragons. Comes in every wood. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/3deec3e997473016b216222a7d45b6196cf94d4e/docs/images/items/stable_plate.png" width="48"> | **Stable Plate and Sign** | Link a plate to a Dragon Roost and name your stable. Dragons that live at the roost keep their stay order, and the sign shows how each one is doing. Comes in every wood. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/dragon_repellent.png" width="48"> | **Dragon Repellent** | Drink it for 8 minutes of Dragon Scent and wild dragons keep their distance. Also a placeable block. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/eel.png" width="48"> | **Eel** | A new catch when you fish in rivers and swamps. Wild dragons are scared of eels. Tamed ones are only disgusted by the item. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/cooked_eel.png" width="48"> | **Cooked Eel** | Cook an Eel in a furnace, smoker, or campfire. Restores as much hunger as cooked cod. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.2/docs/images/items/dragon_root_seeds.png" width="48"> | **Dragon Root Seeds** | Plant them in dirt or farmland and grow your own Dragon Root. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a3c15fe77129ebd4e089f34d4376606bf057c004/docs/images/items/dragon_editor.png" width="48"> | **Dragon Editor** | Creative only. Opens the editor below. |
-| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a3c15fe77129ebd4e089f34d4376606bf057c004/docs/images/items/sketchbook.png" width="48"> | **Sketchbook** | Edit the colors and markings of a dragon you've tamed. The more it trusts you, the more looks it offers. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/items/dragon_nip.png" width="48"> | **Dragon Nip** | Calms a wild dragon for five minutes so it's easier to tame. Grow more with Dragon Nip Grass. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/items/sagefruit.png" width="48"> | **Sagefruit** | Makes a dragon befriend the dragons within 32 blocks that share its owner, or the other wild ones if it is wild. Grows on sage trees. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/items/dragon_treat.png" width="48"> | **Dragon Treat** | Builds loyalty with a dragon you've already tamed, and eases its anger and fear toward you. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/items/dragon_poultice.png" width="48"> | **Dragon Poultice** | Shortens an injured dragon's recovery time. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/items/feeding_trough.png" width="48"> | **Feeding Trough** | Hungry dragons nearby walk over and eat on their own. Link it to a stable to feed only that stable's dragons. Comes in every wood. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/items/stable_plate.png" width="48"> | **Stable Plate and Sign** | Link a plate to a Dragon Roost and name your stable. Dragons that live at the roost keep their stay order, and the sign shows how each one is doing. Comes in every wood. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/items/dragon_repellent.png" width="48"> | **Dragon Repellent** | Drink it for 8 minutes of Dragon Scent and wild dragons keep their distance. Also a placeable block. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/items/eel.png" width="48"> | **Eel** | A new catch when you fish in rivers and swamps. Wild dragons are scared of eels. Tamed ones are only disgusted by the item. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/items/cooked_eel.png" width="48"> | **Cooked Eel** | Cook an Eel in a furnace, smoker, or campfire. Restores as much hunger as cooked cod. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/items/dragon_root_seeds.png" width="48"> | **Dragon Root Seeds** | Plant them in dirt or farmland and grow your own Dragon Root. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/items/dragon_editor.png" width="48"> | **Dragon Editor** | Creative only. Opens the editor below. |
+| <img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/items/sketchbook.png" width="48"> | **Sketchbook** | Edit the colors and markings of a dragon you've tamed. The more it trusts you, the more looks it offers. |
 
 Dragon Root is a plant that grows in four stages. Once it is fully grown it drives off wild dragons within 6 blocks.
 
@@ -100,8 +100,8 @@ Right-click any dragon with the Dragon Editor to open a work board with a live 3
 
 <table>
   <tr>
-    <td><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a2e72e02aa5a7dcf71956fae77db92960e8c2e57/docs/images/editor-vitals.png" alt="Vitals tab: health, injury, and breeding timer"></td>
-    <td><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a2e72e02aa5a7dcf71956fae77db92960e8c2e57/docs/images/editor-mind.png" alt="Mind tab: personality sliders and trait chart"></td>
+    <td><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/editor-vitals.png" alt="Vitals tab: health, injury, and breeding timer"></td>
+    <td><img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/editor-mind.png" alt="Mind tab: personality sliders and trait chart"></td>
   </tr>
   <tr>
     <td style="text-align: center;">Health, injuries, and breeding timer</td>
@@ -109,7 +109,7 @@ Right-click any dragon with the Dragon Editor to open a work board with a live 3
   </tr>
 </table>
 
-<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/a2e72e02aa5a7dcf71956fae77db92960e8c2e57/docs/images/editor-variants.png" alt="Variants tab: colors and markings" width="60%">
+<img src="https://raw.githubusercontent.com/Mazon3442/book-of-dragons-mazons-almanac/v0.6.4/docs/images/editor-variants.png" alt="Variants tab: colors and markings" width="60%">
 
 *Colors and markings*
 
