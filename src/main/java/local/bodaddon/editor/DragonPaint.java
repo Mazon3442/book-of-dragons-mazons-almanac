@@ -5,6 +5,7 @@ import java.util.*;
 import java.util.zip.*;
 
 import local.bodaddon.BodAddon;
+import local.bodaddon.Safeguard;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -18,7 +19,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
-/** One transparent paint layer per dragon. Zero restores the genetic skin. */
+/**
+ * One transparent paint layer per dragon. Zero restores the genetic skin. If painting is switched off, the layers stay saved on
+ * their dragons and show again once it works.
+ */
 @EventBusSubscriber(modid = BodAddon.MOD_ID)
 public final class DragonPaint {
     private static final String KEY = "bodaddon_paint";
@@ -43,7 +47,7 @@ public final class DragonPaint {
 
     static void register(PayloadRegistrar registrar) {
         registrar.playToServer(Chunk.TYPE, Chunk.CODEC, (c, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer p) receive(p, c);
+            if (ctx.player() instanceof ServerPlayer p) Safeguard.run(Safeguard.Feature.PAINTING, () -> receive(p, c));
         }));
         registrar.playToClient(Layer.TYPE, Layer.CODEC, (layer, ctx) -> ctx.enqueueWork(() ->
             local.bodaddon.client.PaintedSkins.receive(layer)));
@@ -111,10 +115,12 @@ public final class DragonPaint {
 
     @SubscribeEvent
     public static void onTrack(PlayerEvent.StartTracking event) {
-        if (event.getEntity() instanceof ServerPlayer player && event.getTarget() instanceof DragonBase dragon) {
-            byte[] data = dragon.getPersistentData().getByteArray(KEY);
-            if (data.length > 0 && data.length <= LIMIT)
-                PacketDistributor.sendToPlayer(player, new Layer(dragon.getUUID(), data));
-        }
+        Safeguard.run(Safeguard.Feature.PAINTING, () -> {
+            if (event.getEntity() instanceof ServerPlayer player && event.getTarget() instanceof DragonBase dragon) {
+                byte[] data = dragon.getPersistentData().getByteArray(KEY);
+                if (data.length > 0 && data.length <= LIMIT)
+                    PacketDistributor.sendToPlayer(player, new Layer(dragon.getUUID(), data));
+            }
+        });
     }
 }

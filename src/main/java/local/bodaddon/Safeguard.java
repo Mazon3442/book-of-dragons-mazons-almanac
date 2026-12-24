@@ -34,6 +34,7 @@ public final class Safeguard {
         REPELLENT("Dragon Repellent"),
         RATINGS("Stat ratings"),
         EDITOR("Dragon Editor and Sketchbook"),
+        PAINTING("Dragon painting"),
         MAKING_PEACE("Making peace"),
         GRUDGE_WARNINGS("Grudge warnings"),
         MIND_REPAIR("Mind repair"),

@@ -2,6 +2,7 @@ package local.bodaddon.client;
 
 import java.util.*;
 import com.mojang.blaze3d.platform.NativeImage;
+import local.bodaddon.Safeguard;
 import local.bodaddon.editor.DragonPaint;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.minecraft.client.gui.GuiGraphics;
@@ -23,7 +24,7 @@ final class DragonStudio extends Screen {
     private static final List<Integer> SWATCHES = List.of(
         0xff25201e, 0xff817572, 0xffded3bd, 0xffffffff, 0xff3947bb, 0xff50acff,
         0xff5cdaee, 0xff769447, 0xffaaad42, 0xffcc7e4f, 0xffc66f94, 0xff9671ef);
-    private final DragonEditorScreen parent;
+    private final Screen parent;   // not DragonEditorScreen, so the startup check does not tie painting to the whole editor
     private final DragonBase dragon;
     private final DragonCanvas canvas;
     private final Deque<int[]> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
@@ -40,7 +41,7 @@ final class DragonStudio extends Screen {
     private ResourceLocation image;
     private String message = "";
 
-    DragonStudio(DragonEditorScreen parent, DragonBase dragon, NativeImage image, int[] saved) {
+    DragonStudio(Screen parent, DragonBase dragon, NativeImage image, int[] saved) {
         super(Component.literal("Dragon Studio"));
         this.parent = parent;
         this.dragon = dragon;
@@ -86,6 +87,10 @@ final class DragonStudio extends Screen {
     }
 
     private void save() {
+        if (!Safeguard.isOn(Safeguard.Feature.PAINTING)) {
+            message = "Painting is turned off. Details are in the log.";
+            return;
+        }
         if (dragon.isRemoved() || dragon.distanceToSqr(minecraft.player) > 256 || !minecraft.player.isCreative()) {
             message = "Creative mode and a dragon within 16 blocks required.";
             return;

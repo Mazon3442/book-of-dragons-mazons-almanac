@@ -9,6 +9,7 @@ import static local.bodaddon.client.VariantsPanel.drawSwatch;
 import static local.bodaddon.client.VariantsPanel.swatch;
 
 import local.bodaddon.BodAddon;
+import local.bodaddon.Safeguard;
 import local.bodaddon.editor.EditAction;
 import local.bodaddon.editor.EditorPayloads;
 import local.bodaddon.editor.EditorState;
@@ -207,7 +208,8 @@ public class DragonEditorScreen extends Screen {
                 Component.translatable("bodaddon.editor.befriend"), true, () -> send(EditAction.BEFRIEND_NEARBY, 0, 0)));
         }
 
-        if (!picking() && dragonEntity() instanceof net.magister.bookofdragons.entity.base.dragon.DragonBase dragon)
+        if (!picking() && Safeguard.isOn(Safeguard.Feature.PAINTING)
+                && dragonEntity() instanceof net.magister.bookofdragons.entity.base.dragon.DragonBase dragon)
             addRenderableWidget(new JournalButton(leftX(), top + FOOTER_Y, LEFT_W, 14,
                 Component.literal("Advanced Paint"), false, () -> PaintedSkins.open(this, dragon)));
         addRenderableWidget(new JournalButton(left + PANEL_W - 12 - 56, top + FOOTER_Y, 56, 14,

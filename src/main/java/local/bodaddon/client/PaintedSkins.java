@@ -4,10 +4,12 @@ import java.io.IOException;
 import java.util.*;
 import com.mojang.blaze3d.platform.NativeImage;
 import local.bodaddon.BodAddon;
+import local.bodaddon.Safeguard;
 import local.bodaddon.editor.DragonPaint;
 import net.magister.liberanimalium.render.FaunaRenderer;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -20,12 +22,18 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 @EventBusSubscriber(modid = BodAddon.MOD_ID, value = Dist.CLIENT)
 public final class PaintedSkins {
     private static final Map<UUID, PaintedSkins> skins = new HashMap<>();
+    /** Set the first time FAUNA Engine calls our hook, {@link local.bodaddon.spatial.mixin.DragonPaintMixin}. */
+    private static boolean hooked;
     private final int[] paint;
     private ResourceLocation base, texture;
 
     private PaintedSkins(int[] paint) { this.paint = paint; }
 
     public static void receive(DragonPaint.Layer layer) {
+        Safeguard.run(Safeguard.Feature.PAINTING, () -> store(layer));
+    }
+
+    private static void store(DragonPaint.Layer layer) {
         try {
             int[] pixels = DragonPaint.decode(layer.data());
             release(layer.dragon());
@@ -43,12 +51,17 @@ public final class PaintedSkins {
 
     @SubscribeEvent
     public static void leave(EntityLeaveLevelEvent event) {
-        if (event.getLevel().isClientSide && event.getEntity() instanceof DragonBase d) release(d.getUUID());
+        if (!event.getLevel().isClientSide) return;
+        Runnable forget = () -> {
+            if (event.getEntity() instanceof DragonBase d) release(d.getUUID());
+        };
+        Safeguard.run(Safeguard.Feature.PAINTING, forget, forget);   // textures are freed even once painting is off
     }
 
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
-        List.copyOf(skins.keySet()).forEach(PaintedSkins::release);
+        Runnable forget = () -> List.copyOf(skins.keySet()).forEach(PaintedSkins::release);
+        Safeguard.run(Safeguard.Feature.PAINTING, forget, forget);
     }
 
     static NativeImage read(ResourceLocation id) throws IOException {
@@ -64,8 +77,22 @@ public final class PaintedSkins {
         }
     }
 
-    static void open(DragonEditorScreen parent, DragonBase dragon) {
+    static void open(Screen parent, DragonBase dragon) {
+        Safeguard.run(Safeguard.Feature.PAINTING, () -> openStudio(parent, dragon));
+        if (!Safeguard.isOn(Safeguard.Feature.PAINTING)) unavailable();
+    }
+
+    private static void unavailable() {
+        Minecraft.getInstance().player.displayClientMessage(net.minecraft.network.chat.Component.literal("Dragon skin unavailable"), true);
+    }
+
+    private static void openStudio(Screen parent, DragonBase dragon) {
         ResourceLocation id = FaunaRenderer.getTextureLocationCached(dragon);
+        if (!hooked) {
+            // The call above runs our hook if it attached. Without it, paint would save but never show.
+            Safeguard.disable(Safeguard.Feature.PAINTING, "its hook into FAUNA Engine's dragon renderer did not attach");
+            return;
+        }
         PaintedSkins skin = skins.get(dragon.getUUID());
         try (NativeImage image = read(skin == null || skin.base == null ? id : skin.base)) {
             if (image.getWidth() != image.getHeight() || image.getWidth() > 512 || image.getWidth() < 16)
@@ -73,12 +100,17 @@ public final class PaintedSkins {
             Minecraft.getInstance().setScreen(new DragonStudio(parent, dragon, image, skin == null ? null : skin.paint));
         } catch (IOException | RuntimeException ex) {
             BodAddon.LOGGER.warn("Cannot open skin", ex);
-            Minecraft.getInstance().player.displayClientMessage(net.minecraft.network.chat.Component.literal("Dragon skin unavailable"), true);
+            unavailable();
         }
     }
 
     public static ResourceLocation resolve(Entity animal, ResourceLocation original) {
+        hooked = true;
         if (original == null || skins.isEmpty()) return original;
+        return Safeguard.call(Safeguard.Feature.PAINTING, () -> painted(animal, original), original);
+    }
+
+    private static ResourceLocation painted(Entity animal, ResourceLocation original) {
         PaintedSkins skin = skins.get(animal.getUUID());
         if (skin == null) return original;
         var manager = Minecraft.getInstance().getTextureManager();
