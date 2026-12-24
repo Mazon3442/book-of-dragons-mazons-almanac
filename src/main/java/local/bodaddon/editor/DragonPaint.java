@@ -86,7 +86,7 @@ public final class DragonPaint {
         }
     }
 
-    private static void receive(ServerPlayer player, Chunk c) {
+    static void receive(ServerPlayer player, Chunk c) {
         if (!player.isCreative() || !(player.serverLevel().getEntity(c.dragon) instanceof DragonBase dragon)
                 || dragon.distanceToSqr(player) > DragonEdits.REACH_SQ) return;
         Upload upload = c.offset == 0 ? new Upload(c.dragon, new ByteArrayOutputStream()) : pending.remove(player);
