@@ -1,5 +1,6 @@
 package local.bodaddon.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import local.bodaddon.BodAddon;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -46,9 +47,11 @@ final class StudioArt {
     }
 
     static void icon(GuiGraphics g, String name, int x, int y, int w, int h, int color) {
+        RenderSystem.enableBlend();   // sprites are drawn without it, which would make the faint parts of an icon solid
         g.setColor((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, 1);
         g.blitSprite(ResourceLocation.fromNamespaceAndPath(BodAddon.MOD_ID, "studio/" + name), x, y, w, h);
         g.setColor(1, 1, 1, 1);
+        RenderSystem.disableBlend();
     }
 
     private StudioArt() {}
