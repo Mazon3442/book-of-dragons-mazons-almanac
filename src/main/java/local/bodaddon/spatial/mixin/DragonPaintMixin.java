@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = FaunaRenderer.class, remap = false)
 public abstract class DragonPaintMixin {
-    @Inject(method = "getTextureLocationCached", at = @At("RETURN"), cancellable = true, require = 1)
+    @Inject(method = "getTextureLocationCached", at = @At("RETURN"), cancellable = true)
     private static void bodaddon$skin(FaunaBase animal, CallbackInfoReturnable<ResourceLocation> result) {
         ResourceLocation original = result.getReturnValue();
         ResourceLocation painted = PaintedSkins.resolve(animal, original);

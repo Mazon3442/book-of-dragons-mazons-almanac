@@ -167,9 +167,15 @@ public final class ClientSmokeTest {
     /** One client tick in the world. Each stage waits for the last one's packets and screens to arrive. */
     private static void step(Minecraft mc, int tick) {
         if (tick >= 150 && tick < 190) {
+            // Positions follow the layout in DragonStudio: colors and parts are measured from the right edge.
             if (tick == 154 && expectScreen(mc, "DragonStudio", "studio", false)) {
-                mc.screen.mouseClicked(35,196,0);
+                screenshot(mc, "studio-open");
+                mc.screen.mouseClicked(mc.screen.width - 100, 191, 1); // menu of the whole dragon
             }
+            if (tick == 156 && mc.screen != null) {
+                mc.screen.mouseClicked(mc.screen.width - 85, 214, 0); // paint white
+            }
+            if (tick == 157 && mc.screen != null) mc.screen.mouseClicked(mc.screen.width - 100, 45, 0);
             if (tick == 158 && mc.screen != null) {
                 Screen studio = mc.screen;
                 screenshot(mc,"studio-color");
@@ -178,23 +184,22 @@ public final class ClientSmokeTest {
                 studio.mouseReleased(left+150,top+85,0);
                 studio.mouseClicked(left+75,top+170,0); // orange
                 studio.mouseClicked(left+230,top+170,0);
-                studio.mouseClicked(studio.width - 68, studio.height - 34, 0); // white base
-                int x = studio.width / 2 + 1, y = studio.height / 2;
-                studio.mouseClicked(35,66,0); // bucket
+                int x = (studio.width - 89) / 2 + 14, y = (studio.height + 30) / 2 - 5;
+                studio.mouseClicked(17,90,0); // fill
                 studio.mouseClicked(x,y,0);
-                studio.mouseClicked(35,196,0);
+                studio.mouseClicked(studio.width - 100,45,0);
                 studio.mouseClicked(left+15,top+170,0); // switch away before sampling
                 studio.mouseClicked(left+230,top+170,0);
-                studio.mouseClicked(35,96,0); // eyedropper
+                studio.mouseClicked(17,167,0); // pick
                 studio.mouseClicked(x,y,0);
-                studio.mouseClicked(110,12,0); // undo bucket
-                studio.mouseClicked(35,36,0);
+                studio.mouseClicked(studio.width - 156,12,0); // undo fill
+                studio.mouseClicked(17,42,0); // brush
                 studio.mouseClicked(x, y, 0);
                 studio.mouseDragged(x + 10, y, 0, 10, 0);
                 studio.mouseReleased(x + 10, y, 0);
-                studio.mouseClicked(110, 12, 0); // undo stroke
-                studio.mouseClicked(150, 12, 0); // redo
-                studio.mouseClicked(studio.width - 73, 12, 0);
+                studio.mouseClicked(studio.width - 156, 12, 0); // undo stroke
+                studio.mouseClicked(studio.width - 134, 12, 0); // redo
+                studio.mouseClicked(studio.width - 33, 12, 0); // save
             }
             if (tick == 170 && mc.screen != null) {
                 screenshot(mc, "studio-painted");
@@ -210,14 +215,31 @@ public final class ClientSmokeTest {
                         fail("Unreadable paint layer " + ex);
                     }
                 });
-                mc.screen.mouseClicked(mc.screen.width - 40, 86, 0); // isolate a single part
-                mc.screen.mouseClicked(mc.screen.width - 40, mc.screen.height - 56, 0); // revert all
-                mc.screen.mouseClicked(110, 12, 0); // undo revert
-                mc.screen.mouseClicked(150, 12, 0); // redo revert
+                mc.screen.mouseClicked(mc.screen.width - 80, 204, 0); // isolate a single part
+                mc.screen.mouseClicked(mc.screen.width - 100, 191, 1); // menu of the whole dragon
+            }
+            if (tick == 172 && mc.screen != null) mc.screen.mouseClicked(mc.screen.width - 85, 228, 0); // restore skin
+            if (tick == 173 && mc.screen != null) {
+                mc.screen.mouseClicked(mc.screen.width - 156, 12, 0); // undo restore
+                mc.screen.mouseClicked(mc.screen.width - 134, 12, 0); // redo restore
             }
             if (tick == 174 && mc.screen != null) {
                 screenshot(mc, "studio-reverted");
-                mc.screen.mouseClicked(mc.screen.width - 73, 12, 0);
+                mc.screen.mouseClicked(mc.screen.width - 33, 12, 0);
+            }
+            if (tick == 176 && mc.screen != null) mc.screen.mouseClicked(mc.screen.width - 25, 174, 0); // show all
+            if (tick == 178 && mc.screen != null) {   // once the whole dragon is drawn again
+                int x = (mc.screen.width - 89) / 2 - 96, y = (mc.screen.height + 30) / 2 + 6; // the near wing
+                mc.screen.mouseClicked(mc.screen.width - 62, 153, 0); // white, which shows on every skin
+                mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_M, 0, 0); // mirror
+                mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_BRACKET, 0, 0);
+                mc.screen.mouseClicked(x, y, 0);
+                mc.screen.mouseDragged(x + 14, y, 0, 14, 0);
+                mc.screen.mouseReleased(x + 14, y, 0);
+            }
+            if (tick >= 179 && tick <= 185 && mc.screen != null) {
+                screenshot(mc, "studio-pose-" + (tick - 179));
+                mc.screen.mouseClicked(50, mc.screen.height - 32, 0);
             }
             if (tick == 186) {
                 onServer(mc, (level, player) -> {

@@ -45,6 +45,7 @@ public final class SelfCheck {
         ROOTS.put(Feature.RATINGS, List.of("BodAddonConfig"));
         ROOTS.put(Feature.EDITOR, List.of("editor/DragonEdits", "editor/SketchbookSessions", "editor/DragonEditEvents",
             "editor/DragonEditorItem", "editor/SketchbookItem", "client/LiveSlots", "client/SketchbookScreen"));
+        ROOTS.put(Feature.PAINTING, List.of("editor/DragonPaint", "client/PaintedSkins", "client/DragonStudio"));
         ROOTS.put(Feature.MAKING_PEACE, List.of("dragon/MakingPeace"));
         ROOTS.put(Feature.GRUDGE_WARNINGS, List.of("dragon/GrudgeWarnings"));
         ROOTS.put(Feature.MIND_REPAIR, List.of("dragon/MindRepair"));
@@ -53,12 +54,14 @@ public final class SelfCheck {
 
     /**
      * Classes every feature touches only for registries, settings or logging, and feature classes another feature only reads
-     * from behind its own Safeguard (the Stable Sign lists troughs, grudges and Beyond the Bond comfort). Following them would
+     * from behind its own Safeguard (the Stable Sign lists troughs, grudges and Beyond the Bond comfort; the Dragon Editor
+     * has the button that opens painting). Following them would
      * tie features together, so one broken piece would switch off others that merely mention it. Each is still checked as the
      * root of its own feature.
      */
     static final Set<String> SHARED = Set.of("BodAddon", "BodAddonConfig", "ModItems", "ModBlocks", "ModEffects", "ModEntities",
-        "Safeguard", "SelfCheck", "trough/FeedingTroughBlockEntity", "dragon/GrudgeWarnings", "compat/BeyondTheBond");
+        "Safeguard", "SelfCheck", "trough/FeedingTroughBlockEntity", "dragon/GrudgeWarnings", "compat/BeyondTheBond",
+        "editor/DragonPaint", "client/PaintedSkins", "client/DragonStudio");
 
     /** Members our code reaches by name through reflection, which the class scan cannot see: {class of ours, their class, member}. */
     static final String[][] BY_NAME = {

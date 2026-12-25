@@ -28,6 +28,18 @@ public final class SelfCheckGameTests {
         helper.succeed();
     }
 
+    /** Painting hooks FAUNA's renderer and reads its models. Losing either switches off painting, and leaves the Dragon Editor on. */
+    @GameTest(template = "empty")
+    public static void aChangedRendererSwitchesOffOnlyPainting(GameTestHelper helper) throws IOException {
+        for (String gone : new String[] {"net/magister/liberanimalium/render/FaunaRenderer.getTextureLocationCached",
+                "net/magister/liberanimalium/render/CompiledBodies.of"}) {
+            SelfCheck.Report report = SelfCheck.check(false, BeyondTheBond.loaded(), Set.of(gone));
+            helper.assertTrue(report.broken().keySet().equals(Set.of(Safeguard.Feature.PAINTING)),
+                "Without " + gone + " only painting is affected: " + report.broken().keySet());
+        }
+        helper.succeed();
+    }
+
     /** One missing method switches off exactly the features that reach it, before they run, and nothing else. */
     @GameTest(template = "empty")
     public static void aMissingMethodSwitchesOffOnlyTheFeaturesThatUseIt(GameTestHelper helper) throws IOException {
