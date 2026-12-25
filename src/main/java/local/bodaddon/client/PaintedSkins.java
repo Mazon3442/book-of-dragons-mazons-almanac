@@ -83,7 +83,7 @@ public final class PaintedSkins {
     }
 
     private static void unavailable() {
-        Minecraft.getInstance().player.displayClientMessage(net.minecraft.network.chat.Component.literal("Dragon skin unavailable"), true);
+        Minecraft.getInstance().player.displayClientMessage(net.minecraft.network.chat.Component.translatable("bodaddon.studio.unavailable"), true);
     }
 
     private static void openStudio(Screen parent, DragonBase dragon) {

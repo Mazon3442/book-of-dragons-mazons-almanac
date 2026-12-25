@@ -1,8 +1,11 @@
 package local.bodaddon.client;
 
+import static local.bodaddon.client.StudioArt.*;
+
 import java.awt.Color;
 import java.util.List;
 import java.util.function.IntConsumer;
+import local.bodaddon.client.StudioArt.Plate;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -12,7 +15,6 @@ import org.lwjgl.glfw.GLFW;
 
 /** The picker works in display RGB. Convert to NativeImage's ABGR only at the boundary. */
 final class StudioColorPicker {
-    private static final int INK = 0xffeee4d1, GOLD = 0xffffb057;
     private final Font font;
     private final int left, top, before;
     private final EditBox hex;
@@ -31,13 +33,17 @@ final class StudioColorPicker {
         left = (width-268)/2;
         top = (height-226)/2;
         before = toRgb(color);
-        hex = new EditBox(font,left+186,top+52,72,16,Component.literal("Hex color"));
+        hex = new EditBox(font,left+186,top+52,72,16,Component.translatable("bodaddon.studio.picker.hex_color"));
         hex.setMaxLength(7);
         hex.setFilter(s -> s.matches("#?[0-9a-fA-F]{0,6}"));
         hex.setResponder(s -> {
             if (valid()) setRgb(Integer.parseInt(s.replace("#",""),16));
         });
         choose(before);
+    }
+
+    private void centered(GuiGraphics g, String s, int x, int y, int color) {
+        g.drawString(font,s,x-font.width(s)/2,y,color,false);
     }
 
     static int toRgb(int abgr) { return Integer.reverseBytes(abgr) >>> 8; }
@@ -61,11 +67,10 @@ final class StudioColorPicker {
     void render(GuiGraphics g, int width, int height, int mx, int my, float partial) {
         g.fill(0,0,width,height,0xb0101218);
         int x=left, y=top;
-        g.fill(x,y,x+268,y+226,0xff20232b);
-        g.renderOutline(x,y,268,226,0xff806044);
-        g.drawString(font,"COLOR PICKER",x+10,y+9,GOLD,false);
-        g.drawString(font,"Before",x+164,y+9,INK,false);
-        g.drawString(font,"After",x+216,y+9,INK,false);
+        panel(g,x,y,268,226);
+        g.drawString(font,text("picker.heading"),x+10,y+9,BONE,false);
+        g.drawString(font,text("picker.before"),x+164,y+9,BONE,false);
+        g.drawString(font,text("picker.after"),x+216,y+9,BONE,false);
         g.fill(x+164,y+23,x+210,y+45,0xff000000|before);
         g.fill(x+212,y+23,x+258,y+45,0xff000000|rgb);
         for (int i=0;i<128;i++) {
@@ -77,30 +82,30 @@ final class StudioColorPicker {
         g.renderOutline(cx-3,cy-3,7,7,0xff000000);
         g.renderOutline(cx-2,cy-2,5,5,0xffffffff);
         g.renderOutline(x+143,y+22+Math.round(111*hue),14,3,0xffffffff);
-        g.drawString(font,"Hex",x+164,y+56,GOLD,false);
-        hex.setTextColor(valid()?INK:0xffff8674);
+        g.drawString(font,text("picker.hex"),x+164,y+56,BONE,false);
+        hex.setTextColor(valid()?BONE:0xffff8674);
         hex.render(g,mx,my,partial);
         for (int c=0;c<3;c++) {
             int shift=(2-c)*8, sy=y+77+20*c, channel=rgb>>shift&255;
-            g.drawString(font,"RGB".substring(c,c+1),x+165,sy+1,INK,false);
+            g.drawString(font,"RGB".substring(c,c+1),x+165,sy+1,BONE,false);
             for (int i=0;i<58;i++)
                 g.fill(x+175+i,sy,x+176+i,sy+10,0xff000000 | (rgb & ~(255<<shift)) | (i*255/57)<<shift);
-            g.renderOutline(x+174+Math.round(channel*57f/255),sy-1,3,12,INK);
-            g.drawString(font,Integer.toString(channel),x+239,sy+1,INK,false);
+            g.renderOutline(x+174+Math.round(channel*57f/255),sy-1,3,12,BONE);
+            g.drawString(font,Integer.toString(channel),x+239,sy+1,BONE,false);
         }
-        g.drawString(font,"H "+Math.round(hue*360)+"   S "+Math.round(saturation*100)+"%   V "+Math.round(value*100)+"%",x+10,y+143,INK,false);
+        g.drawString(font,text("picker.hsv",Math.round(hue*360),Math.round(saturation*100),Math.round(value*100)),x+10,y+143,BONE,false);
         for (int i=0;i<12;i++) {
             int sx=x+10+i*12;
             g.fill(sx,y+162,sx+11,y+181,0xff000000|toRgb(palette.get(i)));
         }
-        g.fill(x+162,y+162,x+208,y+181,0xff393e49);
-        g.fill(x+211,y+162,x+258,y+181,valid()?0xff804b26:0xff393e49);
-        g.drawCenteredString(font,"Cancel",x+185,y+168,INK);
-        g.drawCenteredString(font,"Apply",x+234,y+168,valid()?GOLD:0xff969696);
+        plate(g,x+162,y+162,46,19,Plate.NORMAL);
+        plate(g,x+211,y+162,47,19,valid() ? Plate.CLOTH : Plate.NORMAL);
+        centered(g,text("picker.cancel"),x+185,y+168,BONE);
+        centered(g,text("picker.apply"),x+234,y+168,valid()?BONE:OFF);
         boolean hover = mx>=x+162 && mx<x+258 && my>=y+138 && my<y+157;
-        g.fill(x+162,y+138,x+258,y+157,hover ? 0xff505663 : 0xff393e49);
-        g.drawCenteredString(font,saved.contains(rgb) ? "Remove color" : "+ Save color",x+210,y+144,valid()?INK:0xff969696);
-        g.drawString(font,"SAVED  "+saved.size()+"/"+SavedColors.LIMIT,x+10,y+188,GOLD,false);
+        plate(g,x+162,y+138,96,19,hover ? Plate.HOVER : Plate.NORMAL);
+        centered(g,text(saved.contains(rgb) ? "picker.remove" : "picker.save"),x+210,y+144,valid()?BONE:OFF);
+        g.drawString(font,text("picker.saved",saved.size(),SavedColors.LIMIT),x+10,y+188,BONE,false);
         String info = status;
         for (int i=0;i<SavedColors.LIMIT;i++) {
             int sx=x+10+i*15;
@@ -109,10 +114,10 @@ final class StudioColorPicker {
             int swatch=saved.get(i);
             boolean over=mx>=sx && mx<sx+14 && my>=y+201 && my<y+216;
             g.fill(sx,y+201,sx+14,y+216,0xff000000|swatch);
-            if (over || swatch==rgb) g.renderOutline(sx,y+201,14,15,INK);
+            if (over || swatch==rgb) g.renderOutline(sx,y+201,14,15,BONE);
             if (over) info=String.format("#%06X",swatch);
         }
-        g.drawString(font,info,x+258-font.width(info),y+188,INK,false);
+        g.drawString(font,info,x+258-font.width(info),y+188,BONE,false);
     }
 
     void click(double mx,double my) {
