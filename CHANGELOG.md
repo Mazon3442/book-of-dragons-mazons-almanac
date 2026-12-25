@@ -2,6 +2,30 @@
 
 All notable changes to Book of Dragons: Mazon's Almanac. Newest first.
 
+## 0.7.0
+
+Paint your own dragon skins, and a round of fixes for stables, troughs and the Sketchbook. Tested against Book of Dragons 1.4.2, FAUNA Engine 1.3 and NeoForge 21.1.268, with and without Beyond the Bond 0.1.4, and in the full game client. Update the server and every player together: 0.7.0 can't connect to 0.6.4 or older.
+
+### New
+- **Advanced Paint:** a new button in the Dragon Editor opens the Dragon Studio, where you paint straight onto a dragon's skin. Like the rest of the editor, it needs creative mode. Save puts the paint on the dragon, where it stays after a restart and other players see it too.
+  - **Views:** paint on the 3D dragon, in any of several poses, or on its flat skin.
+  - **Tools:** Brush, Shade, Fill, Replace, Erase, Pick, Select, Smooth and Blend, with undo and redo. Shift-click draws a straight line.
+  - **Helpers:** Mirror paints both sides at once, Lock keeps a stroke off whatever is behind the surface, Grid outlines the pixels and Grain varies the color like scales.
+  - **Parts:** paint only the head, a wing, the legs and so on, or hide a part to reach what is behind it. Right-click a part to fill it, paint it white or restore its own skin.
+  - **Colors:** a color picker with hex codes, shades of your color, the dragon's own main colors, and up to 16 saved colors for every dragon and world.
+  - **Copy and paste:** put one dragon's paint on another of the same kind.
+
+### Improved
+- **Stable Signs:** held dragons are checked every tick and let go as soon as they need food or sleep, start eating, take damage or leave their stay order. A sign also leaves a different obedience override alone.
+- **Mind repair:** dragons are checked before their first AI update after loading. If the old stable bug left a broken obedience value, it is cleared before it can spread to the dragon's memories. Valid feelings, taming and bond are kept.
+- **Safety:** three more places where a future Book of Dragons or FAUNA Engine update could have crashed the game now switch off instead.
+
+### Fixed
+- **Sketchbook:** Undo now puts back the dragon's exact look, including the hidden colors it can pass on. A dragon wearing a look its species doesn't normally have, such as Beyond the Bond's albino and melanistic colors, is shown as it is, and Undo no longer turns it into a common color.
+- **Gronckles and gold ore:** gold ore in a chest no longer stops a Gronckle eating its other food, and the Feeding Trough no longer uses gold ore up for nothing.
+- **Feeding Trough:** it no longer walks a dragon that is asleep, incapacitated or fighting over to the food, and no longer loses the food it had set out when the area is reloaded or the trough is broken.
+- **Stat ratings:** changing one in the config can no longer revive a dragon that is dying.
+
 ## 0.6.4
 
 Wood types for the stable and trough, and refreshed art. Tested against Book of Dragons 1.4.2, FAUNA Engine 1.3 and NeoForge 21.1.268, with and without Beyond the Bond 0.1.4, and in the full game client.
