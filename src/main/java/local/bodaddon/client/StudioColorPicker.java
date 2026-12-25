@@ -42,6 +42,10 @@ final class StudioColorPicker {
         choose(before);
     }
 
+    private void centered(GuiGraphics g, String s, int x, int y, int color) {
+        g.drawString(font,s,x-font.width(s)/2,y,color,false);
+    }
+
     static int toRgb(int abgr) { return Integer.reverseBytes(abgr) >>> 8; }
     static int toPaint(int rgb) { return 0xff000000 | Integer.reverseBytes(rgb) >>> 8; }
     private boolean valid() { return hex.getValue().matches("#?[0-9a-fA-F]{6}"); }
@@ -96,11 +100,11 @@ final class StudioColorPicker {
         }
         plate(g,x+162,y+162,46,19,Plate.NORMAL);
         plate(g,x+211,y+162,47,19,valid() ? Plate.CLOTH : Plate.NORMAL);
-        g.drawCenteredString(font,text("picker.cancel"),x+185,y+168,BONE);
-        g.drawCenteredString(font,text("picker.apply"),x+234,y+168,valid()?BONE:OFF);
+        centered(g,text("picker.cancel"),x+185,y+168,BONE);
+        centered(g,text("picker.apply"),x+234,y+168,valid()?BONE:OFF);
         boolean hover = mx>=x+162 && mx<x+258 && my>=y+138 && my<y+157;
         plate(g,x+162,y+138,96,19,hover ? Plate.HOVER : Plate.NORMAL);
-        g.drawCenteredString(font,text(saved.contains(rgb) ? "picker.remove" : "picker.save"),x+210,y+144,valid()?BONE:OFF);
+        centered(g,text(saved.contains(rgb) ? "picker.remove" : "picker.save"),x+210,y+144,valid()?BONE:OFF);
         g.drawString(font,text("picker.saved",saved.size(),SavedColors.LIMIT),x+10,y+188,BONE,false);
         String info = status;
         for (int i=0;i<SavedColors.LIMIT;i++) {

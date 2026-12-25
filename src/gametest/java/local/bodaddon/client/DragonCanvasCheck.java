@@ -21,7 +21,7 @@ public final class DragonCanvasCheck {
             int[] base = new int[side*side];
             Arrays.fill(base, 0xffffffff);
             var canvas = new DragonCanvas(dragon,side,base,null);
-            int center=side+1;
+            int center=inside(canvas);
             base[center]=0xff000000;
             int[] snapshot=canvas.paint.clone();
             canvas.soften(center,snapshot,100,true);
@@ -51,12 +51,30 @@ public final class DragonCanvasCheck {
         }
     }
 
+    /** A pixel with paintable skin all around it, so the amounts below come out the same on every dragon. */
+    private static int inside(DragonCanvas canvas) {
+        int side = canvas.side;
+        next:
+        for (int i = side + 1; i < side * (side - 1) - 1; i++) {
+            if (i % side == 0 || i % side == side - 1) continue;
+            for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) if (!canvas.allowed(i + y * side + x)) continue next;
+            return i;
+        }
+        throw new IllegalStateException("No skin to test blending on");
+    }
+
     /** Mirror finds the other side, every part is listed, and the poses move the model without losing it. */
     private static void checkSidesAndPoses(DragonCanvas canvas, String type) {
         if (canvas.regions < 4) throw new IllegalStateException("Only " + canvas.regions + " parts for " + type);
         var painted = new java.util.BitSet();
         for (int i = 1; i < canvas.regions; i++) painted.or(canvas.masks.get(i));
         int skin = 0, mirrored = 0;
+        StringBuilder byPart = new StringBuilder();
+        for (int part = 1; part < canvas.regions; part++) {
+            int all = canvas.masks.get(part).cardinality();
+            long found = canvas.masks.get(part).stream().filter(i -> canvas.surface.mirror(i) >= 0).count();
+            byPart.append(' ').append(canvas.region(part)).append(' ').append(found * 100 / Math.max(1, all)).append('%');
+        }
         for (int i = canvas.masks.get(0).nextSetBit(0); i >= 0; i = canvas.masks.get(0).nextSetBit(i + 1)) {
             if (!painted.get(i)) continue;   // colored on the texture, but no face shows it
             skin++;
@@ -76,8 +94,8 @@ public final class DragonCanvasCheck {
             if (pose != DragonPose.REST && Arrays.equals(rest, canvas.texel))
                 throw new IllegalStateException("The " + pose.name() + " pose does not move " + type);
         }
-        local.bodaddon.BodAddon.LOGGER.info("Studio check: {} has {} parts, {}% mirrored, poses {}", type, canvas.regions - 1,
-            mirrored * 100 / Math.max(1, skin), poses.stream().map(DragonPose::name).toList());
+        local.bodaddon.BodAddon.LOGGER.info("Studio check: {} has {} parts, {}% mirrored ({} ), poses {}", type, canvas.regions - 1,
+            mirrored * 100 / Math.max(1, skin), byPart, poses.stream().map(DragonPose::name).toList());
     }
 
     private static void checkPalette() {

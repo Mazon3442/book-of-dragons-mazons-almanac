@@ -204,6 +204,7 @@ final class DragonStudio extends Screen {
         to.addLast(canvas.paint);
         canvas.paint = from.removeLast();
         changed();
+        findColors();
     }
 
     /** Sets a whole part to one color, or back to the dragon's own skin with 0. */
@@ -215,6 +216,7 @@ final class DragonStudio extends Screen {
         begin();
         canvas.masks.get(part).stream().forEach(i -> canvas.paint[i] = value);
         changed();
+        findColors();
         if (value == 0) say("message.restored");
     }
 
@@ -399,7 +401,7 @@ final class DragonStudio extends Screen {
             int uv = canvas.texel[i];
             float light = canvas.light[i];
             if (lines && uv >= 0 && ((i+1)%w != 0 && canvas.texel[i+1] != uv || i+w < canvas.texel.length && canvas.texel[i+w] != uv))
-                light *= .72f;
+                light *= .8f;
             pixels.setPixelRGBA(i%w,i/w,uv < 0 ? 0 : shadeOf(canvas.color(uv),light));
         }
         preview.upload();

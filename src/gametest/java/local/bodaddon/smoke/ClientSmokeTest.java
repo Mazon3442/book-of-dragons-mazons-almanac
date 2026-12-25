@@ -229,7 +229,13 @@ public final class ClientSmokeTest {
             }
             if (tick == 178 && mc.screen != null) {
                 mc.screen.mouseClicked(mc.screen.width - 25, 174, 0); // show all
-                mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_H, 0, 0); // grid
+                int x = (mc.screen.width - 89) / 2 - 96, y = (mc.screen.height + 30) / 2 + 6; // the near wing
+                mc.screen.mouseClicked(mc.screen.width - 47, 153, 0); // red
+                mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_M, 0, 0); // mirror
+                mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_BRACKET, 0, 0);
+                mc.screen.mouseClicked(x, y, 0);
+                mc.screen.mouseDragged(x + 14, y, 0, 14, 0);
+                mc.screen.mouseReleased(x + 14, y, 0);
             }
             if (tick >= 179 && tick <= 185 && mc.screen != null) {
                 screenshot(mc, "studio-pose-" + (tick - 179));

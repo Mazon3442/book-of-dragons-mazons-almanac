@@ -127,8 +127,8 @@ final class DragonSurface {
         int step = Math.max(1, count / 2000), zero = 0, center = 0;
         float[] distance = {0};
         for (int i = 0; i < count; i += step) {
-            if (opposite(i, 0, distance) >= 0) zero++;
-            if (opposite(i, middle, distance) >= 0) center++;
+            if (opposite(i, 0, 1.5f, distance) >= 0) zero++;
+            if (opposite(i, middle, 1.5f, distance) >= 0) center++;
         }
         float plane = center > zero * 1.1f ? middle : 0;
         int[] found = new int[side * side];
@@ -136,7 +136,9 @@ final class DragonSurface {
         Arrays.fill(found, -1);
         Arrays.fill(best, Float.MAX_VALUE);
         for (int i = 0; i < count; i++) {
-            int other = opposite(i, plane, distance);
+            int other = opposite(i, plane, 1.5f, distance);
+            // The two sides are not always built to the pixel, so look a little further before giving up.
+            if (other < 0) other = opposite(i, plane, 3, distance);
             if (other >= 0 && distance[0] < best[texel[i]]) {
                 best[texel[i]] = distance[0];
                 found[texel[i]] = texel[other];
@@ -145,15 +147,16 @@ final class DragonSurface {
         mirror = found;
     }
 
-    private int opposite(int i, float plane, float[] distance) {
-        float x = 2 * plane - at[i*3], y = at[i*3+1], z = at[i*3+2], reach = pixel() * 1.5f;
+    private int opposite(int i, float plane, float pixels, float[] distance) {
+        float x = 2 * plane - at[i*3], y = at[i*3+1], z = at[i*3+2], reach = pixel() * pixels;
         float nx = -facing[i*3], ny = facing[i*3+1], nz = facing[i*3+2];
         int[] found = {-1};
         distance[0] = reach;
         near(x, y, z, reach, j -> {
             float dx = at[j*3]-x, dy = at[j*3+1]-y, dz = at[j*3+2]-z;
             float turned = 1 - (facing[j*3]*nx + facing[j*3+1]*ny + facing[j*3+2]*nz);
-            float score = (float) Math.sqrt(dx*dx + dy*dy + dz*dz) + turned * reach * .5f;
+            // Prefer the surface that faces the same way, but accept its back: flat fins and wings can have only one side.
+            float score = (float) Math.sqrt(dx*dx + dy*dy + dz*dz) + turned * reach * .25f;
             if (score < distance[0] || score == distance[0] && found[0] >= 0 && texel[j] < texel[found[0]]) {
                 distance[0] = score;
                 found[0] = j;
