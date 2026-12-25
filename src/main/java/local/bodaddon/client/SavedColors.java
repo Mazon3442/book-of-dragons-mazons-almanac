@@ -37,11 +37,11 @@ final class SavedColors {
     boolean contains(int rgb) { return colors.contains(rgb); }
 
     String toggle(int rgb) {
-        if (unreadable) return "Cannot read palette";
+        if (unreadable) return StudioArt.text("palette.unreadable");
         List<Integer> next = new ArrayList<>(colors);
         boolean removed = next.remove(Integer.valueOf(rgb));
         if (!removed) {
-            if (size() >= LIMIT) return "Full. Select a color to remove.";
+            if (size() >= LIMIT) return StudioArt.text("palette.full");
             next.addFirst(rgb);
         }
         try {
@@ -55,10 +55,10 @@ final class SavedColors {
             }
             colors.clear();
             colors.addAll(next);
-            return removed ? "Color removed" : "Color saved";
+            return StudioArt.text(removed ? "palette.removed" : "palette.saved");
         } catch (IOException e) {
             BodAddon.LOGGER.warn("Could not save Dragon Studio colors to {}",file,e);
-            return "Cannot write palette";
+            return StudioArt.text("palette.unwritable");
         }
     }
 }

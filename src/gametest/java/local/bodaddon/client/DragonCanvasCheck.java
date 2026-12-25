@@ -47,7 +47,37 @@ public final class DragonCanvasCheck {
             canvas.project(320,240);
             if (Arrays.stream(canvas.texel).noneMatch(i -> i>=0))
                 throw new IllegalStateException("Empty UV mask for " + type);
+            checkSidesAndPoses(canvas, type.toString());
         }
+    }
+
+    /** Mirror finds the other side, every part is listed, and the poses move the model without losing it. */
+    private static void checkSidesAndPoses(DragonCanvas canvas, String type) {
+        if (canvas.regions < 4) throw new IllegalStateException("Only " + canvas.regions + " parts for " + type);
+        var painted = new java.util.BitSet();
+        for (int i = 1; i < canvas.regions; i++) painted.or(canvas.masks.get(i));
+        int skin = 0, mirrored = 0;
+        for (int i = canvas.masks.get(0).nextSetBit(0); i >= 0; i = canvas.masks.get(0).nextSetBit(i + 1)) {
+            if (!painted.get(i)) continue;   // colored on the texture, but no face shows it
+            skin++;
+            if (canvas.surface.mirror(i) >= 0) mirrored++;
+        }
+        if (mirrored * 2 < skin) throw new IllegalStateException("Mirror found only " + mirrored + " of " + skin + " pixels on " + type);
+        canvas.flat = false;
+        canvas.selected = 0;
+        canvas.resetView();
+        canvas.project(320, 240);
+        int[] rest = canvas.texel.clone();
+        var poses = DragonPose.of(canvas.body);
+        for (var pose : poses) {
+            canvas.pose(pose);
+            canvas.project(320, 240);
+            if (Arrays.stream(canvas.texel).noneMatch(i -> i >= 0)) throw new IllegalStateException("Empty " + pose.name() + " pose for " + type);
+            if (pose != DragonPose.REST && Arrays.equals(rest, canvas.texel))
+                throw new IllegalStateException("The " + pose.name() + " pose does not move " + type);
+        }
+        local.bodaddon.BodAddon.LOGGER.info("Studio check: {} has {} parts, {}% mirrored, poses {}", type, canvas.regions - 1,
+            mirrored * 100 / Math.max(1, skin), poses.stream().map(DragonPose::name).toList());
     }
 
     private static void checkPalette() {
