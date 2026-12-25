@@ -227,10 +227,10 @@ public final class ClientSmokeTest {
                 screenshot(mc, "studio-reverted");
                 mc.screen.mouseClicked(mc.screen.width - 33, 12, 0);
             }
-            if (tick == 178 && mc.screen != null) {
-                mc.screen.mouseClicked(mc.screen.width - 25, 174, 0); // show all
+            if (tick == 176 && mc.screen != null) mc.screen.mouseClicked(mc.screen.width - 25, 174, 0); // show all
+            if (tick == 178 && mc.screen != null) {   // once the whole dragon is drawn again
                 int x = (mc.screen.width - 89) / 2 - 96, y = (mc.screen.height + 30) / 2 + 6; // the near wing
-                mc.screen.mouseClicked(mc.screen.width - 47, 153, 0); // red
+                mc.screen.mouseClicked(mc.screen.width - 62, 153, 0); // white, which shows on every skin
                 mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_M, 0, 0); // mirror
                 mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_BRACKET, 0, 0);
                 mc.screen.mouseClicked(x, y, 0);

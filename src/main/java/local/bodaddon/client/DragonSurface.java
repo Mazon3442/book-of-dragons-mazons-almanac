@@ -20,24 +20,47 @@ final class DragonSurface {
 
     DragonSurface(int side) { this.side = side; }
 
+    /** Half of a face as the preview draws it: where a skin pixel of it sits on the model. */
+    private record Half(Vector3f origin, float u, float v, float du1, float dv1, float du2, float dv2, Vector3f right, Vector3f down, Vector3f normal) {
+        /** Null if these corners span no skin or no surface, as at the pointed end of a wing membrane. */
+        static Half of(Vector3f[] p, float[] u, float[] v, int j, int k, Vector3f outward) {
+            float du1 = u[j] - u[0], dv1 = v[j] - v[0], du2 = u[k] - u[0], dv2 = v[k] - v[0];
+            float det = du1 * dv2 - du2 * dv1;
+            if (Math.abs(det) < 1e-4f) return null;
+            Vector3f a = new Vector3f(p[j]).sub(p[0]), b = new Vector3f(p[k]).sub(p[0]);
+            Vector3f normal = new Vector3f(a).cross(b);
+            if (normal.lengthSquared() < 1e-12f) return null;
+            normal.normalize();
+            if (outward.dot(normal) < -1e-4f) normal.negate();
+            Vector3f right = new Vector3f(a).mul(dv2 / det).sub(new Vector3f(b).mul(dv1 / det));
+            Vector3f down = new Vector3f(b).mul(du1 / det).sub(new Vector3f(a).mul(du2 / det));
+            return new Half(p[0], u[0], v[0], du1, dv1, du2, dv2, right, down, normal);
+        }
+
+        /** How far a spot on the skin is outside this half, in pixels. */
+        float outside(float x, float y) {
+            x -= u;
+            y -= v;
+            float det = du1 * dv2 - du2 * dv1, s = (x * dv2 - y * du2) / det, t = (y * du1 - x * dv1) / det;
+            if (s >= 0 && t >= 0 && s + t <= 1) return 0;
+            return Math.min(edge(x, y, 0, 0, du1, dv1), Math.min(edge(x, y, 0, 0, du2, dv2), edge(x, y, du1, dv1, du2, dv2)));
+        }
+
+        private static float edge(float x, float y, float x0, float y0, float x1, float y1) {
+            float dx = x1 - x0, dy = y1 - y0, length = dx * dx + dy * dy;
+            float along = length == 0 ? 0 : Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / length));
+            return (float) Math.hypot(x - x0 - along * dx, y - y0 - along * dy);
+        }
+    }
+
     /**
-     * Adds one face of a cube, a parallelogram with its corners in order.
+     * Adds one face with its corners in order: a side of a cube, or a wing membrane, which can be slanted or end in a point.
      * @return the index of its first sample, or -1 if the face has no pixels. Samples run along rows of the pixel rectangle.
      */
     int add(Vector3f[] p, float[] u, float[] v, int u0, int v0, int u1, int v1, Vector3f outward) {
-        float du1 = u[1] - u[0], dv1 = v[1] - v[0], du2 = u[2] - u[0], dv2 = v[2] - v[0];
-        float det = du1 * dv2 - du2 * dv1;
-        if (Math.abs(det) < 1e-4f || u1 <= u0 || v1 <= v0) return -1;
-        Vector3f a = new Vector3f(p[1]).sub(p[0]), b = new Vector3f(p[2]).sub(p[0]);
-        Vector3f normal = new Vector3f(a).cross(b);
-        if (normal.lengthSquared() < 1e-12f) return -1;
-        normal.normalize();
-        if (outward.dot(normal) < -1e-4f) normal.negate();
-        Vector3f right = new Vector3f(a).mul(dv2 / det).sub(new Vector3f(b).mul(dv1 / det));
-        Vector3f down = new Vector3f(b).mul(du1 / det).sub(new Vector3f(a).mul(du2 / det));
+        Half one = Half.of(p, u, v, 1, 2, outward), two = Half.of(p, u, v, 2, 3, outward);
+        if (one == null && two == null || u1 <= u0 || v1 <= v0) return -1;
         int area = (u1 - u0) * (v1 - v0), start = count;
-        sizeSum += (right.length() + down.length()) * .5f * area;
-        areaSum += area;
         if (count + area > texel.length) {
             int size = Math.max(texel.length * 2, count + area);
             texel = Arrays.copyOf(texel, size);
@@ -45,18 +68,30 @@ final class DragonSurface {
             facing = Arrays.copyOf(facing, size * 3);
         }
         for (int y = v0; y < v1; y++) for (int x = u0; x < u1; x++) {
-            float s = x + .5f - u[0], t = y + .5f - v[0];
-            texel[count] = y * side + x;
-            at[count * 3] = p[0].x + right.x * s + down.x * t;
-            at[count * 3 + 1] = p[0].y + right.y * s + down.y * t;
-            at[count * 3 + 2] = p[0].z + right.z * s + down.z * t;
-            facing[count * 3] = normal.x;
-            facing[count * 3 + 1] = normal.y;
-            facing[count * 3 + 2] = normal.z;
+            float cx = x + .5f, cy = y + .5f;
+            float first = one == null ? Float.MAX_VALUE : one.outside(cx, cy), second = two == null ? Float.MAX_VALUE : two.outside(cx, cy);
+            Half half = first <= second ? one : two;
+            // A pixel that reaches into the face has its middle at most .71 away. The others belong to a neighbor on the skin.
+            boolean shown = Math.min(first, second) < .75f;
+            texel[count] = shown ? y * side + x : -1;
+            if (shown) {
+                sizeSum += (half.right.length() + half.down.length()) * .5f;
+                areaSum++;
+            }
+            float s = cx - half.u, t = cy - half.v;
+            at[count * 3] = half.origin.x + half.right.x * s + half.down.x * t;
+            at[count * 3 + 1] = half.origin.y + half.right.y * s + half.down.y * t;
+            at[count * 3 + 2] = half.origin.z + half.right.z * s + half.down.z * t;
+            facing[count * 3] = half.normal.x;
+            facing[count * 3 + 1] = half.normal.y;
+            facing[count * 3 + 2] = half.normal.z;
             count++;
         }
         return start;
     }
+
+    /** Whether the face really shows this sample's pixel, or it only lies in the rectangle around a slanted face. */
+    boolean shows(int sample) { return texel[sample] >= 0; }
 
     /** The usual width of a skin pixel on the model. */
     float pixel() { return areaSum == 0 ? 1 : sizeSum / areaSum; }
@@ -80,6 +115,7 @@ final class DragonSurface {
         Arrays.fill(first, -1);
         next = new int[count];
         for (int i = 0; i < count; i++) {
+            if (texel[i] < 0) continue;
             int slot = slot(cell(at[i*3]), cell(at[i*3+1]), cell(at[i*3+2]), first.length - 1);
             next[i] = first[slot];
             first[slot] = i;
@@ -98,6 +134,7 @@ final class DragonSurface {
 
     /** Every skin pixel under a round brush centered on a sample. The far side of a thin wing is left alone. */
     void around(int center, int radius, IntConsumer each) {
+        if (texel[center] < 0) return;
         each.accept(texel[center]);
         if (radius == 0) return;
         float size = pixel(), x = at[center*3], y = at[center*3+1], z = at[center*3+2];
@@ -120,6 +157,7 @@ final class DragonSurface {
         // Models are built around x = 0. If this one is not, fall back to the middle of the model.
         float min = Float.MAX_VALUE, max = -Float.MAX_VALUE;
         for (int i = 0; i < count; i++) {
+            if (texel[i] < 0) continue;
             min = Math.min(min, at[i*3]);
             max = Math.max(max, at[i*3]);
         }
@@ -127,6 +165,7 @@ final class DragonSurface {
         int step = Math.max(1, count / 2000), zero = 0, center = 0;
         float[] distance = {0};
         for (int i = 0; i < count; i += step) {
+            if (texel[i] < 0) continue;
             if (opposite(i, 0, 1.5f, distance) >= 0) zero++;
             if (opposite(i, middle, 1.5f, distance) >= 0) center++;
         }
@@ -136,6 +175,7 @@ final class DragonSurface {
         Arrays.fill(found, -1);
         Arrays.fill(best, Float.MAX_VALUE);
         for (int i = 0; i < count; i++) {
+            if (texel[i] < 0) continue;
             int other = opposite(i, plane, 1.5f, distance);
             // The two sides are not always built to the pixel, so look a little further before giving up.
             if (other < 0) other = opposite(i, plane, 3, distance);

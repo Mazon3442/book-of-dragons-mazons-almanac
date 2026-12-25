@@ -80,7 +80,7 @@ public final class DragonCanvasCheck {
             skin++;
             if (canvas.surface.mirror(i) >= 0) mirrored++;
         }
-        if (mirrored * 2 < skin) throw new IllegalStateException("Mirror found only " + mirrored + " of " + skin + " pixels on " + type);
+        if (mirrored * 10 < skin * 9) throw new IllegalStateException("Mirror found only " + mirrored + " of " + skin + " pixels on " + type);
         canvas.flat = false;
         canvas.selected = 0;
         canvas.resetView();

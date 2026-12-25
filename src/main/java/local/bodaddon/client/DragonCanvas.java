@@ -124,10 +124,12 @@ final class DragonCanvas {
         outward.mul(.25f).sub(middle);
         int left = Mth.clamp(Math.round(x0), 0, side), right = Mth.clamp(Math.round(x1), 0, side);
         int top = Mth.clamp(Math.round(y0), 0, side), bottom = Mth.clamp(Math.round(y1), 0, side);
-        faces.add(new Face(quad, region, bone, surface.add(points, u, v, left, top, right, bottom, outward), left, top, right, bottom));
-        for (int y = top; y < bottom; y++) {
-            masks.get(region).set(y * side + left, y * side + right);
-            masks.get(bone).set(y * side + left, y * side + right);
+        int sample = surface.add(points, u, v, left, top, right, bottom, outward);
+        faces.add(new Face(quad, region, bone, sample, left, top, right, bottom));
+        for (int y = top, i = sample; y < bottom; y++) for (int x = left; x < right; x++) {
+            if (sample >= 0 && !surface.shows(i++)) continue;
+            masks.get(region).set(y * side + x);
+            masks.get(bone).set(y * side + x);
         }
     }
 
