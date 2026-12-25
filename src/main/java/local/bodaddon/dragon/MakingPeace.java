@@ -62,8 +62,9 @@ public final class MakingPeace {
         if (!(event.getEntity() instanceof DragonBase dragon) || !(dragon.level() instanceof ServerLevel level)) return;
         if ((dragon.tickCount + dragon.getId()) % CHECK_PERIOD != 0) return;
         CompoundTag data = dragon.getPersistentData();
-        if (data.getBoolean(DONE_KEY) || !dragon.isTame() || dragon.ownerId() == null) return;
+        if (data.getBoolean(DONE_KEY)) return;
         Safeguard.run(Safeguard.Feature.MAKING_PEACE, () -> {
+            if (!dragon.isTame() || dragon.ownerId() == null) return;
             if (touchedByOldBugs(level, dragon)) soothe(dragon, dragon.ownerId(), 1.0F);
             data.putBoolean(DONE_KEY, true);
         });

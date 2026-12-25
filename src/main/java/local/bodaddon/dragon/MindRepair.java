@@ -10,6 +10,7 @@ import local.bodaddon.Safeguard;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.magister.liberanimalium.fauna.arbiter.Arbiter;
 import net.magister.liberanimalium.fauna.core.FaunaMind;
+import net.magister.liberanimalium.fauna.know.Obedience;
 import net.magister.liberanimalium.fauna.know.Representation;
 import net.magister.liberanimalium.fauna.know.SocialBook;
 import net.minecraft.nbt.CompoundTag;
@@ -38,16 +39,18 @@ public final class MindRepair {
      * The engine's smoothed score for each drive, which only lives while the game runs. Once one is NaN it can never recover (every
      * update mixes the old value in), and a dragon whose rest score is NaN never chooses to sleep.
      */
-    private static final Field SMOOTHED;
-    static {
-        Field field;
+    private static final Field SMOOTHED = field(Arbiter.class, "smoothed");
+    // FAUNA saves the post and last sighting, but not the live compliance read by its social AI.
+    private static final Field VALUE = field(Obedience.class, "value");
+
+    private static Field field(Class<?> type, String name) {
         try {
-            field = Arbiter.class.getDeclaredField("smoothed");
+            Field field = type.getDeclaredField(name);
             field.setAccessible(true);
+            return field;
         } catch (ReflectiveOperationException e) {
-            field = null;
+            return null;
         }
-        SMOOTHED = field;
     }
 
     private static float[] smoothed(FaunaMind mind) {
@@ -60,10 +63,13 @@ public final class MindRepair {
     }
 
     @SubscribeEvent
-    public static void onTick(EntityTickEvent.Post event) {
+    public static void onTick(EntityTickEvent.Pre event) {
         if (!(event.getEntity() instanceof DragonBase dragon) || !(dragon.level() instanceof ServerLevel)) return;
-        if ((dragon.tickCount + dragon.getId()) % CHECK_PERIOD != 0) return;
         Safeguard.run(Safeguard.Feature.MIND_REPAIR, () -> {
+            // Check loaded memories before the first AI update. Between full scans guard the live input every tick.
+            FaunaMind mind = dragon.faunaMind();
+            if (mind == null || (dragon.tickCount > 1 && (dragon.tickCount + dragon.getId()) % CHECK_PERIOD != 0
+                && Float.isFinite(mind.knowledge().obedience().compliance()))) return;
             int fixed = repair(dragon);
             if (fixed > 0) BodAddon.LOGGER.info("Mazon's Almanac mended {} broken values in the mind of {} ({})", fixed,
                 dragon.getName().getString(), dragon.getUUID());
@@ -74,7 +80,7 @@ public final class MindRepair {
     public static boolean broken(DragonBase dragon) {
         FaunaMind mind = dragon.faunaMind();
         if (mind == null) return false;
-        if (Float.isNaN(mind.knowledge().obedience().compliance())) return true;
+        if (!Float.isFinite(mind.knowledge().obedience().compliance())) return true;
         for (float score : smoothed(mind)) {
             if (!Float.isFinite(score)) return true;
         }
@@ -96,6 +102,17 @@ public final class MindRepair {
         mind.save(saved);
         int fixed = clean(saved);
         if (fixed > 0) mind.load(saved);
+        Obedience obedience = mind.knowledge().obedience();
+        if (!Float.isFinite(obedience.compliance())) {
+            // Restore the engine's initial value until its next integration. forceComply would also lock it there.
+            if (VALUE == null) throw new IllegalStateException("FAUNA Engine no longer has Obedience.value");
+            try {
+                VALUE.setFloat(obedience, 0.0F);
+                fixed++;
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+        }
         float[] scores = smoothed(mind);
         for (int i = 0; i < scores.length; i++) {
             if (!Float.isFinite(scores[i])) {

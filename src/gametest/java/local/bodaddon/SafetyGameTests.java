@@ -28,6 +28,16 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("bodaddon")
 @PrefixGameTestTemplate(false)
 public final class SafetyGameTests {
+    /** Recomputing stats after a rating change sets health, which must never bring back a dragon that is dying. */
+    @GameTest(template = "empty")
+    public static void changingRatingsDoesNotReviveADyingDragon(GameTestHelper helper) {
+        var dragon = helper.spawnWithNoFreeWill(net.magister.bookofdragons.entity.ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        dragon.setHealth(0.0F);
+        BodAddonConfig.refreshDragons(helper.getLevel().getServer());
+        helper.assertTrue(dragon.getHealth() == 0.0F, "A dying dragon must stay dying, not come back with " + dragon.getHealth() + " health");
+        helper.succeed();
+    }
+
     private static final Safeguard.Feature TEST_FEATURE = Safeguard.Feature.REPELLENT;
 
     /** A feature that throws, as one would after an engine update removed a method, is switched off instead of crashing. */

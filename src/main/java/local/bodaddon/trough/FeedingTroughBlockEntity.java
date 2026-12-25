@@ -29,6 +29,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
@@ -110,6 +111,10 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
      * more, the food goes back in the trough and any hungry dragon is fed directly.
      */
     private void tickLure(ServerLevel server, BlockState state) {
+        // Entities load after blocks: until they have, a missing lure is not an eaten one.
+        // The lure lies between the trough's halves, which can be in two chunks.
+        BlockPos head = worldPosition.relative(state.getValue(HorizontalDirectionalBlock.FACING).getClockWise());
+        if (!server.areEntitiesLoaded(ChunkPos.asLong(worldPosition)) || !server.areEntitiesLoaded(ChunkPos.asLong(head))) return;
         lureAge += LURE_STEP;
         if (!(server.getEntity(lure) instanceof ItemEntity item) || !item.isAlive()) {
             lure = null;
@@ -140,6 +145,12 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
         lure = null;
         feedDirect(server, state);
         setChanged();
+    }
+
+    /** The trough is being broken: the food it set out becomes an ordinary item again, so it can be picked up. */
+    void releaseLure(ServerLevel server) {
+        if (lure != null && server.getEntity(lure) instanceof ItemEntity item) item.setNoPickUpDelay();
+        lure = null;
     }
 
     /** Fallback for dragons that never came: apply a meal straight away, with a quiet eating sound. */
@@ -193,11 +204,12 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
 
     /**
      * Whether the trough may walk this dragon over to the lure: a wild one, or a tamed one left free to roam. Never one that is
-     * ridden, or told to stay or follow: the trough must not pull a dragon away from its rider, its post or its owner. Those
-     * are fed in place once the lure runs out (see feedDirect).
+     * ridden, or told to stay or follow: the trough must not pull a dragon away from its rider, its post or its owner. Nor one
+     * that is asleep, down or in a fight. Those are fed in place once the lure runs out (see feedDirect).
      */
     static boolean mayWalk(DragonBase dragon) {
-        return !dragon.isVehicle() && (!dragon.isTame() || dragon.order() == Order.FREE);
+        return !dragon.isVehicle() && !dragon.asleep() && !dragon.getSyncedIsIncapacitated() && dragon.getTarget() == null
+            && (!dragon.isTame() || dragon.order() == Order.FREE);
     }
 
     private static boolean hungry(DragonBase dragon) {

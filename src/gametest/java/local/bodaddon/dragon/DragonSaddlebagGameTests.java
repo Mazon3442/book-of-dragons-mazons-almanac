@@ -19,7 +19,7 @@ public final class DragonSaddlebagGameTests {
         dragon.adopt(UUID.randomUUID());
         dragon.setHasChest(true);
         ItemStack food = java.util.stream.Stream.of(Items.COD, Items.SALMON, Items.BEEF, Items.COOKED_BEEF, Items.COOKED_COD)
-            .map(item -> new ItemStack(item, 64)).filter(dragon::isFood).findFirst().orElseThrow();
+            .map(item -> new ItemStack(item, 64)).filter(stack -> DragonFood.appeal(dragon, stack) > 0).findFirst().orElseThrow();
         dragon.getInventory().setItem(0, food.copy());
         dragon.getInventory().setItem(1, new ItemStack(Items.STICK, 5));
         dragon.getNeedsSystem().setFoodLevel(5);
@@ -31,13 +31,31 @@ public final class DragonSaddlebagGameTests {
         });
     }
 
+    /** Gronckles count gold ore as a special food, but the engine gets no meal from it: it must not block or replace real food. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void gronckleEatsRealFoodInsteadOfGoldOre(GameTestHelper helper) {
+        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.GRONCKLE.get(), 2, 2, 2);
+        dragon.adopt(UUID.randomUUID());
+        dragon.setHasChest(true);
+        ItemStack food = java.util.stream.Stream.of(Items.COD, Items.SALMON, Items.BEEF, Items.COOKED_BEEF, Items.COOKED_COD)
+            .map(item -> new ItemStack(item, 64)).filter(stack -> DragonFood.appeal(dragon, stack) > 0).findFirst().orElseThrow();
+        helper.assertTrue(dragon.isFood(new ItemStack(Items.GOLD_ORE)), "The test needs an item in the diet that is not a meal");
+        dragon.getInventory().setItem(1, new ItemStack(Items.GOLD_ORE, 5));
+        dragon.getInventory().setItem(2, food.copy());
+        dragon.getNeedsSystem().setFoodLevel(5);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(dragon.getNeedsSystem().getFoodLevel() > 5, "Gold ore in the chest must not stop the dragon eating");
+            helper.assertTrue(dragon.getInventory().getItem(1).getCount() == 5, "Gold ore must be left alone");
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void dragonThatIsNotYetHungryEnoughLeavesTheChestAlone(GameTestHelper helper) {
         DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
         dragon.adopt(UUID.randomUUID());
         dragon.setHasChest(true);
         ItemStack food = java.util.stream.Stream.of(Items.COD, Items.SALMON, Items.BEEF, Items.COOKED_BEEF, Items.COOKED_COD)
-            .map(item -> new ItemStack(item, 3)).filter(dragon::isFood).findFirst().orElseThrow();
+            .map(item -> new ItemStack(item, 3)).filter(stack -> DragonFood.appeal(dragon, stack) > 0).findFirst().orElseThrow();
         dragon.getInventory().setItem(0, food.copy());
         dragon.getNeedsSystem().setFoodLevel(90);
         helper.runAfterDelay(80, () -> {

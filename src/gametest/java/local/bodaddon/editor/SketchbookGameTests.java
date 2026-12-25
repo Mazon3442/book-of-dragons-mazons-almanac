@@ -292,6 +292,38 @@ public final class SketchbookGameTests {
         helper.succeed();
     }
 
+    /**
+     * A dragon can wear a palette its species' pool does not list (Beyond the Bond's albino and melanistic essences do this) and
+     * can carry a hidden second palette it passes on. The book must show what it wears, and Undo must put back all of it.
+     */
+    @GameTest(template = "empty")
+    public static void undoKeepsLooksOutsideThePoolAndHiddenPalettes(GameTestHelper helper) {
+        DragonBase dragon = dragon(helper);
+        ServerPlayer owner = player(helper, dragon);
+        dragon.adopt(owner.getUUID());
+        dragon.setBond(owner.getUUID(), 1000);
+        VariantRow row = java.util.Arrays.stream(VariantEdits.rows(dragon)).filter(VariantRow::color).findFirst().orElseThrow();
+        var locus = net.magister.liberanimalium.genetics.Locus.valueOf(row.locus());
+        ResourceLocation essence = ResourceLocation.fromNamespaceAndPath("bodaddon", "textures/test/essence.png");
+        ResourceLocation hidden = ResourceLocation.parse(row.ids()[1]);
+        net.magister.liberanimalium.genetics.PalettePoolRegistry.registerHash(essence);
+        var draws = dragon.componentRegistry.get(net.magister.liberanimalium.chassis.component.GenotypeComponent.class).getPaletteDraws();
+        draws.setColorDraw(locus, row.slot(), essence, hidden, "c2");
+        dragon.setGenotypeAndDraws(dragon.getGenotype(), draws);
+        String before = draws.toCacheString();
+
+        holdBook(owner);
+        var open = SketchbookSessions.open(owner, dragon, InteractionHand.OFF_HAND);
+        VariantRow shown = java.util.Arrays.stream(open.rows()).filter(r -> r.locus().equals(row.locus()) && r.slot() == row.slot()).findFirst().orElseThrow();
+        helper.assertTrue(shown.ids()[shown.current()].equals(essence.toString()), "The book must show the look the dragon wears, not " + shown.ids()[shown.current()]);
+        helper.assertTrue(SketchbookSessions.change(owner, new EditorPayloads.SketchbookChoice(open.token(), row.locus(), row.slot(), hidden)) != null,
+            "The look can still be changed");
+        SketchbookSessions.revert(owner, open.token());
+        String after = dragon.componentRegistry.get(net.magister.liberanimalium.chassis.component.GenotypeComponent.class).getPaletteDraws().toCacheString();
+        helper.assertTrue(after.equals(before), "Undo must put back every palette: " + before + " -> " + after);
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void savedPageCanBePastedOntoAnotherDragonOfTheSameKind(GameTestHelper helper) {
         DragonBase source = dragon(helper);

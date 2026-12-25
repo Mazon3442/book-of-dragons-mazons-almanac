@@ -53,14 +53,17 @@ public final class DragonPoulticeItem extends DragonCareItem {
     public static void onTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof DragonBase dragon) || !(dragon.level() instanceof ServerLevel level)) return;
         int remaining = dragon.getPersistentData().getInt(TREATMENT_KEY);
-        if (remaining <= 0) return;
+        if (remaining > 0) Safeguard.run(Safeguard.Feature.DRAGON_CARE, () -> treat(level, dragon, remaining));
+    }
+
+    private static void treat(ServerLevel level, DragonBase dragon, int remaining) {
         if (!dragon.isAlive() || !DragonEdits.isInjured(dragon)) {
             dragon.getPersistentData().remove(TREATMENT_KEY);
         } else if (remaining > 1) {
             dragon.getPersistentData().putInt(TREATMENT_KEY, remaining - 1);
         } else {
             dragon.getPersistentData().remove(TREATMENT_KEY);
-            Safeguard.run(Safeguard.Feature.DRAGON_CARE, () -> DragonEdits.reduceInjuryTime(dragon, RECOVERY_REDUCTION_TICKS));
+            DragonEdits.reduceInjuryTime(dragon, RECOVERY_REDUCTION_TICKS);
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, dragon.getX(), dragon.getEyeY(), dragon.getZ(), 12, 0.6, 0.3, 0.6, 0.03);
             level.playSound(null, dragon.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.NEUTRAL, 0.4F, 1.4F);
         }

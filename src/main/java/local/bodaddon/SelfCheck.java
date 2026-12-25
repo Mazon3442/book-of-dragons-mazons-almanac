@@ -68,6 +68,7 @@ public final class SelfCheck {
         {"BodAddonConfig", "net/magister/liberanimalium/genetics/config/SpeciesGeneticsConfig", "attributeRanges"},
         {"stable/StableEvents", "net/magister/liberanimalium/fauna/know/Obedience", "forced"},
         {"dragon/MindRepair", "net/magister/liberanimalium/fauna/arbiter/Arbiter", "smoothed"},
+        {"dragon/MindRepair", "net/magister/liberanimalium/fauna/know/Obedience", "value"},
         {"editor/DragonEdits", "net/magister/liberanimalium/fauna/know/SocialBook", "put"},
         {"editor/DragonEdits", "net/magister/liberanimalium/fauna/identity/Temper", "values"},
         {"editor/DragonEdits", "net/magister/liberanimalium/chassis/component/IncapacitationComponent", "stageTimerTicks"},

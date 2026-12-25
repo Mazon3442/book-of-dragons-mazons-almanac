@@ -56,12 +56,13 @@ public final class StableEvents {
     @SubscribeEvent
     public static void onTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof DragonBase dragon) || !(dragon.level() instanceof ServerLevel level)) return;
-        if ((dragon.tickCount + dragon.getId()) % CHECK_PERIOD != 0) return;
+        boolean checkRoost = (dragon.tickCount + dragon.getId()) % CHECK_PERIOD == 0;
+        if (!checkRoost && !dragon.getPersistentData().getBoolean(HELD_KEY)) return;
         // If the plate ever has to switch off, each dragon it was holding is handed back to the engine on its next check.
-        Safeguard.run(Safeguard.Feature.STABLE_PLATE, () -> tick(level, dragon), () -> release(dragon));
+        Safeguard.run(Safeguard.Feature.STABLE_PLATE, () -> tick(level, dragon, checkRoost), () -> release(dragon));
     }
 
-    private static void tick(ServerLevel level, DragonBase dragon) {
+    private static void tick(ServerLevel level, DragonBase dragon, boolean checkRoost) {
         FaunaMind mind = dragon.faunaMind();
         if (mind == null) return;
         CompoundTag data = dragon.getPersistentData();
@@ -69,13 +70,15 @@ public final class StableEvents {
         // Only a tamed dragon that lives at the roost and is under a stay order is held: one that has been called or told to
         // follow or roam is the owner's to command, whatever is nearby.
         boolean hold = dragon.isTame() && !recentlyHurt && dragon.order() == Order.STAY
-            && PlateData.get(level).holds(level, dragon, BodAddonConfig.STABLE_RADIUS.get());
+            && (!checkRoost || PlateData.get(level).holds(level, dragon, BodAddonConfig.STABLE_RADIUS.get()));
         if (hold) {
             float hunger = dragon.hungerLevel();
             float sleep = mind.reservoirs().fatigue();
-            boolean resting = data.getBoolean(RESTING_KEY)
-                ? hunger > SETTLED || sleep > SETTLED || dragon.asleep() || dragon.isEating()
-                : hunger >= HUNGER_LET_GO || sleep >= SLEEP_LET_GO || dragon.asleep();
+            boolean resting = !Float.isFinite(hunger) || !Float.isFinite(sleep) || dragon.asleep() || dragon.isEating()
+                || (data.getBoolean(RESTING_KEY) ? hunger > SETTLED || sleep > SETTLED
+                    : hunger >= HUNGER_LET_GO || sleep >= SLEEP_LET_GO);
+            // Between roost scans only release an existing hold. Never acquire one without checking the link.
+            if (!checkRoost && !resting) return;
             if (resting) data.putBoolean(RESTING_KEY, true);
             else data.remove(RESTING_KEY);
             pin(mind, data, !resting);
@@ -93,49 +96,45 @@ public final class StableEvents {
     private static void release(DragonBase dragon) {
         CompoundTag data = dragon.getPersistentData();
         if (!wasHeld(data)) return;
-        data.remove(HELD_KEY);
+        if (dragon.faunaMind() == null) return;
+        pin(dragon.faunaMind(), data, false);
         data.remove(RESTING_KEY);
-        if (dragon.faunaMind() != null) unpin(dragon.faunaMind());
     }
 
     /** Pins compliance at 1, or hands it back to the engine if this class pinned it. */
     private static void pin(FaunaMind mind, CompoundTag data, boolean on) {
-        if (on) {
-            mind.forceComply(1.0F);
-            data.putBoolean(HELD_KEY, true);
-        } else if (data.getBoolean(HELD_KEY)) {
-            unpin(mind);
+        boolean held = data.getBoolean(HELD_KEY);
+        if (!on && !held) return;
+        Obedience obedience = mind.knowledge().obedience();
+        if (FORCED == null) throw new IllegalStateException("FAUNA Engine no longer has Obedience.forced");
+        try {
+            float forced = FORCED.getFloat(obedience);
+            // A different override belongs to someone else. A resting dragon owns no override at all.
+            if (held && forced == 1.0F) {
+                if (on) return;
+                FORCED.setFloat(obedience, Float.NaN);
+            } else if (on && Float.isNaN(forced) && Float.isFinite(obedience.compliance())) {
+                mind.forceComply(1.0F);
+                data.putBoolean(HELD_KEY, true);
+                return;
+            }
             data.remove(HELD_KEY);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
         }
     }
 
-    /** The engine's override for compliance: NaN when there is none. */
+    /** The engine's override for compliance. Clear only this field: forceComply(NaN) also poisons live owner opinions. */
     private static final Field FORCED;
     static {
         Field field;
         try {
             field = Obedience.class.getDeclaredField("forced");
-            field.setAccessible(true);
+            if (field.getType() != float.class || !field.trySetAccessible()) field = null;
         } catch (ReflectiveOperationException e) {
             field = null;
         }
         FORCED = field;
-    }
-
-    /**
-     * Hands compliance back to the engine. {@code forceComply(NaN)} would do it, but it also sets the live compliance to NaN until
-     * the engine next works it out, and with the owner nearby the engine reads it first. The NaN then spreads into how the dragon
-     * sees its owner, and from there into the opinions it saves: it can no longer settle down to sleep near its owner, and its
-     * fear and anger toward them become NaN (fixed in 0.6.3; {@link local.bodaddon.dragon.MindRepair} mends dragons it reached).
-     * Clearing only the override leaves the last real value in place until the engine replaces it.
-     */
-    static void unpin(FaunaMind mind) {
-        if (FORCED == null) throw new IllegalStateException("FAUNA Engine no longer has Obedience.forced");
-        try {
-            FORCED.setFloat(mind.knowledge().obedience(), Float.NaN);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     /** What sneak-right-click on a Stable Sign shows: the link, and how the tamed dragons around the roost are being held. */

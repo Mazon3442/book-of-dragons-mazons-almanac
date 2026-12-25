@@ -16,6 +16,7 @@ import net.magister.liberanimalium.chassis.component.GenotypeComponent;
 import net.magister.liberanimalium.genetics.Locus;
 import net.magister.liberanimalium.genetics.PaletteDraws;
 import net.magister.liberanimalium.genetics.PalettePoolRegistry;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -34,7 +35,7 @@ public final class VariantEdits {
 
     private record Row(Locus locus, int slot, int slots, List<ResourceLocation> options, int current) {}
 
-    /** The palette showing on one row: what a Sketchbook Page stores and what Revert puts back. */
+    /** The palette showing on one row: what a Sketchbook Page stores. */
     public record Look(String locus, int slot, ResourceLocation palette) {}
 
     private VariantEdits() {}
@@ -108,13 +109,14 @@ public final class VariantEdits {
         return looks;
     }
 
-    /** Puts earlier looks back whatever the bond is: the dragon was already wearing them. */
-    static void restore(DragonBase d, List<Look> looks) {
-        for (Look look : looks) {
-            for (Row row : rowsOf(d)) {
-                if (matches(row, look) && !row.options().get(row.current()).equals(look.palette())) apply(d, row, look.palette());
-            }
-        }
+    /** Everything the dragon's look is made of, hidden palettes included: what Revert puts back. */
+    static CompoundTag saveDraws(DragonBase d) {
+        return d.componentRegistry.get(GenotypeComponent.class).getPaletteDraws().toNBT();
+    }
+
+    /** Puts an earlier look back whatever the bond is: the dragon was already wearing it. */
+    static void restoreDraws(DragonBase d, CompoundTag draws) {
+        d.setGenotypeAndDraws(d.getGenotype(), PaletteDraws.fromNBT(draws));
     }
 
     /** Applies a saved look. Parts the bond has not unlocked are counted instead of applied. Returns {applied, locked}. */
@@ -201,7 +203,14 @@ public final class VariantEdits {
                     if (draws.getC1(locus, slot) != null || draws.getC2(locus, slot) != null) slots.add(slot);
                 }
                 for (int slot : slots) {
-                    rows.add(new Row(locus, slot, slots.size(), options, current(draws, locus, slot, options)));
+                    ResourceLocation shown = shown(draws, locus, slot);
+                    List<ResourceLocation> offered = options;
+                    if (!options.contains(shown)) {
+                        // Worn but not in the species' pool, such as Beyond the Bond's albino palettes: offered to this dragon only.
+                        offered = new ArrayList<>(options);
+                        offered.add(shown);
+                    }
+                    rows.add(new Row(locus, slot, slots.size(), offered, offered.indexOf(shown)));
                 }
             }
         } catch (RuntimeException ex) {
@@ -223,17 +232,12 @@ public final class VariantEdits {
     }
 
     /** The draw that is actually showing: the first parent that is not dormant, else whatever is there. */
-    private static int current(PaletteDraws draws, Locus locus, int slot, List<ResourceLocation> options) {
-        ResourceLocation shown = null;
+    private static ResourceLocation shown(PaletteDraws draws, Locus locus, int slot) {
         for (String parent : PARENTS) {
             ResourceLocation rl = draws.getColorDraw(locus, slot, parent);
-            if (rl != null && !draws.isDormant(locus, slot, parent)) {
-                shown = rl;
-                break;
-            }
+            if (rl != null && !draws.isDormant(locus, slot, parent)) return rl;
         }
-        if (shown == null) shown = draws.getC1(locus, slot) != null ? draws.getC1(locus, slot) : draws.getC2(locus, slot);
-        return Math.max(0, options.indexOf(shown));
+        return draws.getC1(locus, slot) != null ? draws.getC1(locus, slot) : draws.getC2(locus, slot);
     }
 
     /** Last path segment without a ".png" extension; the pools hold full texture paths. */

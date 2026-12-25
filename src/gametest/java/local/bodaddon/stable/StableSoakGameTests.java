@@ -128,6 +128,12 @@ public final class StableSoakGameTests {
     }
 
     private static void soak(GameTestHelper helper, Scenario scenario) {
+        String part = System.getProperty("bodaddon.soak");
+        if (part != null && !List.of(part.split(",")).contains(scenario.label())) {
+            helper.succeed();   // another part of the split soak runs this one
+            return;
+        }
+        System.out.println("Soak scenario started: " + scenario.label());
         var level = helper.getLevel();
         int ticks = scenario.days() * DAY;
         List<Subject> subjects = new ArrayList<>();
@@ -145,12 +151,48 @@ public final class StableSoakGameTests {
         rows.add("tick,dragon,stable,fatigue,asleep,held,resting,compliance,food,distance,fear_owner,anger_owner,like_owner,familiarity_owner,bond_owner,target_owner");
         // The repair would mend NaN as it appears; switched off, any NaN the stable makes shows up here.
         Safeguard.resetForTests();
-        if (!scenario.oldBug()) Safeguard.disable(Safeguard.Feature.MIND_REPAIR, "the stable soak test checks that no NaN appears in the first place");
+        Safeguard.disable(Safeguard.Feature.MIND_REPAIR, "the stable soak test observes dragons before repair");
         level.getServer().tickRateManager().requestGameToSprint(ticks + 2000);
         long morning = 1000;
         helper.onEachTick(() -> {
             long t = helper.getTick();
             level.setDayTime(morning + t);
+            if (scenario.oldBug() && t == OLD_BUG_TICKS) {
+                // Whether the old release also reached long-term memory depends on the timing of social updates.
+                // Reproduce the damaged save explicitly so every species has to recover its owner opinion too.
+                for (Subject s : subjects) if (s.stable) {
+                    var mind = s.dragon.faunaMind();
+                    var saved = new net.minecraft.nbt.CompoundTag();
+                    mind.save(saved);
+                    // The engine may have put the owner's row away in long-term memory, or not have opened one yet.
+                    var recent = saved.getList("Social", 10);
+                    var rowsOfMemory = new ArrayList<net.minecraft.nbt.Tag>(recent);
+                    rowsOfMemory.addAll(saved.getList("SocialKept", 10));
+                    rowsOfMemory.removeIf(row -> !((net.minecraft.nbt.CompoundTag) row).getUUID("Id").equals(s.owner.getUUID()));
+                    if (rowsOfMemory.isEmpty()) {
+                        var row = new net.minecraft.nbt.CompoundTag();
+                        row.putUUID("Id", s.owner.getUUID());
+                        recent.add(row);
+                        saved.put("Social", recent);
+                        rowsOfMemory.add(row);
+                    }
+                    for (var tag : rowsOfMemory) {
+                        var row = (net.minecraft.nbt.CompoundTag) tag;
+                        row.putFloat("L", Float.NaN);
+                        row.putFloat("F", Float.NaN);
+                        row.putFloat("A", Float.NaN);
+                    }
+                    mind.load(saved);
+                }
+                Safeguard.resetForTests();
+            }
+            for (Subject s : subjects) {
+                if (s.dragon.getTarget() == s.owner) s.targetedOwner++;
+                if (s.owner.getHealth() < s.owner.getMaxHealth()) {
+                    s.hurtOwner++;
+                    s.owner.setHealth(s.owner.getMaxHealth());
+                }
+            }
             if (scenario.oldBug() && t < OLD_BUG_TICKS && t % 20 == 0) {
                 for (Subject s : subjects) if (s.stable) s.dragon.faunaMind().forceComply(Float.NaN);
             }
@@ -163,12 +205,7 @@ public final class StableSoakGameTests {
                 }
                 if (!scenario.realHunger()) d.getNeedsSystem().setFoodLevel(100);
                 if (scenario.ownerGap() > 0) s.owner.teleportTo(s.post.x + scenario.ownerGap(), s.post.y, s.post.z);
-                if (s.owner.getHealth() < s.owner.getMaxHealth()) {
-                    s.hurtOwner++;
-                    s.owner.setHealth(s.owner.getMaxHealth());
-                }
                 boolean targeting = d.getTarget() == s.owner;
-                if (targeting) s.targetedOwner++;
                 float fatigue = d.faunaMind().reservoirs().fatigue();
                 int food = d.getNeedsSystem().getFoodLevel();
                 var data = d.getPersistentData();
@@ -178,7 +215,8 @@ public final class StableSoakGameTests {
                 s.samples++;
                 if (broken) {
                     s.nans++;
-                    s.sawBroken = true;
+                    if (!Float.isFinite(opinion.fear()) || !Float.isFinite(opinion.anger()) || !Float.isFinite(opinion.like()))
+                        s.sawBroken = true;
                 }
                 if (t >= ticks / 2) {
                     s.lateSamples++;
@@ -210,7 +248,6 @@ public final class StableSoakGameTests {
             } catch (IOException ex) {
                 BodAddon.LOGGER.warn("Could not write the soak samples", ex);
             }
-            StringBuilder report = new StringBuilder();
             for (Subject s : subjects) {
                 String line = String.format("%s, %s: max sleep debt %.2f, asleep %d%%, exhausted %d%%, held %d%%, let go %d%%, lowest food %.0f, "
                         + "past own prey line (%.2f) %d%%, past 0.3 %d%%, max fear of owner %.2f, max anger %.2f, targeted owner %d, hurt owner %d, NaN samples %d, farthest %.1f",
@@ -220,7 +257,6 @@ public final class StableSoakGameTests {
                 if (scenario.oldBug()) line += String.format(", second half: exhausted %d%%, asleep %d%%, broken samples %d",
                     pct(s.lateExhausted, s.lateSamples), pct(s.lateAsleep, s.lateSamples), s.lateNans);
                 BodAddon.LOGGER.info("[stable soak] {}", line);
-                report.append(line).append("; ");
             }
             String failure = verdict(scenario, subjects);
             for (Subject s : subjects) {
@@ -228,7 +264,7 @@ public final class StableSoakGameTests {
                 s.owner.discard();
             }
             chunks.forEach(c -> level.setChunkForced(c.x, c.z, false));
-            if (failure != null) helper.fail(failure + ": " + report);
+            if (failure != null) helper.fail(scenario.label() + ": " + failure);
             else helper.succeed();
         });
     }
@@ -249,9 +285,11 @@ public final class StableSoakGameTests {
                 continue;
             }
             if (stable.nans > 0 || control.nans > 0) return "A dragon's mind held NaN";
+            if (stable.held == 0 || stable.resting == 0) return "The sign never completed a hold and release";
             if (stable.exhausted > 0) return "A stable dragon became exhausted";
             if (stable.asleep == 0) return "A stable dragon never slept";
             if (stable.maxFear > control.maxFear + 0.1F) return "A stable dragon grew more afraid of its owner than one that only stays";
+            if (stable.maxAnger > control.maxAnger + 0.1F) return "A stable dragon grew angrier at its owner than one that only stays";
             if (stable.hurtOwner > control.hurtOwner || stable.targetedOwner > control.targetedOwner) return "A stable dragon went for its owner more than one that only stays";
             if (scenario.trough() && stable.pastPreyLine > 0) return "A stable dragon with a stocked trough grew hungry enough to hunt";
             // Each dragon's own prey line depends on its random temper, so the pair is compared against the same line.

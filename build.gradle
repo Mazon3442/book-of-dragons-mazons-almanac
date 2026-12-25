@@ -86,6 +86,18 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', 'bodaddonsoak'
             loadedMods = [mods.bodaddon]
         }
+        // The same soak in four parts, each in its own folder, so they can run at the same time from separate gradlew calls:
+        // `runStableSoakSleep`, `runStableSoakMended`, `runStableSoakTrough` and `runStableSoakUnfed`. Together they cover every scenario.
+        [Sleep: 'away,near', Mended: 'mended', Trough: 'hunger-trough', Unfed: 'hunger-none'].each { part, scenarios ->
+            create('stableSoak' + part) {
+                type = 'gameTestServer'
+                sourceSet = sourceSets.gametest
+                gameDirectory = file('run/soak-' + part.toLowerCase())
+                systemProperty 'neoforge.enabledGameTestNamespaces', 'bodaddonsoak'
+                systemProperty 'bodaddon.soak', scenarios
+                loadedMods = [mods.bodaddon]
+            }
+        }
         gameTestServer {
             type = 'gameTestServer'
             sourceSet = sourceSets.gametest
