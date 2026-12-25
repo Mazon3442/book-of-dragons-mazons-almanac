@@ -41,7 +41,7 @@ Mazon's Almanac is an addon for [Book of Dragons](https://www.curseforge.com/min
 | <img src="docs/images/items/eel.png" width="48"> | **Eel** | A new catch when you fish in rivers and swamps. Wild dragons are scared of eels. Tamed ones are only disgusted by the item. |
 | <img src="docs/images/items/cooked_eel.png" width="48"> | **Cooked Eel** | Cook an Eel in a furnace, smoker, or campfire. Restores as much hunger as cooked cod. |
 | <img src="docs/images/items/dragon_root_seeds.png" width="48"> | **Dragon Root Seeds** | Plant them in dirt or farmland and grow your own Dragon Root. |
-| <img src="docs/images/items/dragon_editor.png" width="48"> | **Dragon Editor** | Creative only. Opens the editor below. |
+| <img src="docs/images/items/dragon_editor.png" width="48"> | **Dragon Editor** | Creative only. Opens the editor below, where you can also paint a dragon's skin. |
 | <img src="docs/images/items/sketchbook.png" width="48"> | **Sketchbook** | Edit the colors and markings of a dragon you've tamed. The more it trusts you, the more looks it offers. |
 
 Dragon Root is a plant that grows in four stages. Once it is fully grown it drives off wild dragons within 6 blocks.
@@ -119,6 +119,18 @@ Right-click any dragon with the Dragon Editor to open a work board with a live 3
   <img src="docs/images/editor-variants.png" alt="Variants tab: colors and markings" width="60%"><br>
   <sub>Colors and markings</sub>
 </p>
+
+### Advanced Paint
+
+The **Advanced Paint** button opens the Dragon Studio, where you paint straight onto the dragon's skin, on the 3D dragon or on its flat skin. **Save** puts the paint on the dragon for everyone to see. You need creative mode, and the dragon within 16 blocks.
+
+- **Tools:** Brush, Shade, Fill, Replace, Erase, Pick, Select, Smooth and Blend, with undo and redo. Hover over a tool to see what it does and its key.
+- **Mirror** paints both sides at once. **Lock** keeps a stroke off whatever is behind the surface you started on. **Grid** outlines the pixels.
+- **Parts:** click one, such as the head or a wing, to paint only that part, or hide it to reach what is behind. Right-click it to fill it, paint it white or restore its own skin.
+- **Colors:** pick any color, a shade of it, or one of the dragon's own, and save up to 16 for all your dragons and worlds.
+- **Copy and paste** paint between dragons of the same kind, and check it in different **poses**.
+
+To bring back the dragon's own skin, right-click **Whole dragon**, choose **Restore skin**, and then **Save**.
 
 ## Spatial GUI support
 
