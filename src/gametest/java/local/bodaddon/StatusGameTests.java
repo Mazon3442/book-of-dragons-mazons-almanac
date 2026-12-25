@@ -144,7 +144,8 @@ public final class StatusGameTests {
             // Regression: the pin blocks eating and halves sleep under a stay order, and a hungry dragon sees people as prey from
             // 0.3 hunger. The hold must let go completely, back to the engine, before that.
             needs.setFoodLevel((int) (100 * (1 - StableEvents.HUNGER_LET_GO)) - 2);
-            holdCheck(dragon);
+            dragon.tickCount++;
+            StableEvents.onTick(new EntityTickEvent.Post(dragon));
             helper.assertTrue(released(obedience) && dragon.getPersistentData().getBoolean("bodaddon_stable_resting"),
                 "A dragon getting hungry is let go completely, so it can eat");
             // Regression (0.6.3): letting go used to set the live compliance to NaN until the engine next worked it out, and the NaN
@@ -159,16 +160,46 @@ public final class StatusGameTests {
             helper.assertTrue(obedience.compliance() == 1.0F && !dragon.getPersistentData().contains("bodaddon_stable_resting"),
                 "A fed, rested dragon is held again");
 
+            helper.assertTrue(!released(obedience), "The dragon is held again before changing orders");
+            command.setCommandForced(Stance.FOLLOW, Stance.FOLLOW.defaultModifier());
+            dragon.tickCount++;
+            StableEvents.onTick(new EntityTickEvent.Post(dragon));
+            helper.assertTrue(!dragon.getPersistentData().contains("bodaddon_stable_held") && released(obedience),
+                "A dragon told to follow is let go at once");
+
+            command.setCommandForced(Stance.STAY, Stance.STAY.defaultModifier());
+            holdCheck(dragon);
             dragon.faunaMind().reservoirs().fatigueTo(StableEvents.SLEEP_LET_GO);
             holdCheck(dragon);
             helper.assertTrue(released(obedience), "A tired dragon is let go completely, so it can sleep");
             helper.assertTrue(Float.isFinite(obedience.compliance()), "Letting a tired dragon go leaves a real compliance: " + obedience.compliance());
             helper.assertTrue(StableEvents.SLEEP_LET_GO < 0.75F, "It is let go long before the Book would call it exhausted");
 
-            command.setCommandForced(Stance.FOLLOW, Stance.FOLLOW.defaultModifier());
+            // Finish the rest cycle with zero saved sleep debt.
+            dragon.faunaMind().reservoirs().load(new net.minecraft.nbt.CompoundTag());
             holdCheck(dragon);
-            helper.assertTrue(!dragon.getPersistentData().contains("bodaddon_stable_held") && released(obedience),
-                "A dragon told to follow is let go at once");
+            helper.assertTrue(!released(obedience), "The rested dragon is held again");
+            var social = dragon.faunaMind().knowledge().social();
+            social.angerTo(owner, 0, true);
+            social.rite(owner, 0.3F);
+            social.seedBond(owner, 400);
+            var before = social.remembered(owner);
+            for (int i = 0; i < 50; i++) {
+                plates.removeSign(sign);
+                holdCheck(dragon);
+                helper.assertTrue(released(obedience) && Float.isFinite(obedience.compliance()),
+                    "Removing the sign releases the dragon safely on cycle " + i);
+                plates.put(sign, roost);
+                holdCheck(dragon);
+                helper.assertTrue(!released(obedience), "Relinking holds the dragon on cycle " + i);
+            }
+            helper.assertTrue(before.equals(social.remembered(owner)), "Relinking preserves the owner's entire opinion and bond");
+            dragon.faunaMind().forceComply(0.4F);
+            holdCheck(dragon);
+            plates.removeSign(sign);
+            holdCheck(dragon);
+            helper.assertTrue(!StableEvents.wasHeld(dragon.getPersistentData()) && !released(obedience)
+                && obedience.compliance() == 0.4F, "The plate neither replaces nor clears another override");
         } finally {
             plates.removeSign(sign);
         }

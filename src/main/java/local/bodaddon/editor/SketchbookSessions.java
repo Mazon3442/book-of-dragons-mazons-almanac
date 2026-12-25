@@ -1,6 +1,5 @@
 package local.bodaddon.editor;
 
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -8,6 +7,7 @@ import java.lang.ref.WeakReference;
 
 import local.bodaddon.ModItems;
 import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 /** A consumed book authorizes one open session with one specific dragon. */
 final class SketchbookSessions {
     /** {@code original} is the look the dragon had when the book opened, for Revert. */
-    private record Session(UUID token, WeakReference<DragonBase> target, List<VariantEdits.Look> original) {
+    private record Session(UUID token, WeakReference<DragonBase> target, CompoundTag original) {
         DragonBase dragon() { return target.get(); }
     }
     private static final Map<ServerPlayer, Session> OPEN = new WeakHashMap<>();
@@ -28,7 +28,7 @@ final class SketchbookSessions {
         if (!book.is(ModItems.SKETCHBOOK.get()) || !canEdit(player, dragon)) return null;
         VariantRow[] rows = VariantEdits.rows(dragon, dragon.getBond(player.getUUID()));
         if (rows.length == 0) return null;
-        Session session = new Session(UUID.randomUUID(), new WeakReference<>(dragon), VariantEdits.snapshot(dragon));
+        Session session = new Session(UUID.randomUUID(), new WeakReference<>(dragon), VariantEdits.saveDraws(dragon));
         if (!player.isCreative()) book.shrink(1);
         OPEN.put(player, session);
         return page(session, dragon, rows, true, dragon.getBond(player.getUUID()));
@@ -52,7 +52,7 @@ final class SketchbookSessions {
         Session session = live(player, token);
         if (session == null) return null;
         DragonBase dragon = session.dragon();
-        VariantEdits.restore(dragon, session.original());
+        VariantEdits.restoreDraws(dragon, session.original());
         int bond = dragon.getBond(player.getUUID());
         return page(session, dragon, VariantEdits.rows(dragon, bond), false, bond);
     }

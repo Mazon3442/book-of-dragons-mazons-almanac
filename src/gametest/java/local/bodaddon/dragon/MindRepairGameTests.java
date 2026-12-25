@@ -10,6 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
  * Dragons the Stable Plate broke before 0.6.3 carry NaN in what their minds save. The repair must mend them without untaming
@@ -18,6 +19,29 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("bodaddon")
 @PrefixGameTestTemplate(false)
 public final class MindRepairGameTests {
+
+    @GameTest(template = "empty")
+    public static void liveComplianceIsRepairedBeforeAiEvenBetweenScans(GameTestHelper helper) {
+        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        UUID owner = UUID.randomUUID();
+        dragon.adopt(owner);
+        var mind = dragon.faunaMind();
+        var social = mind.knowledge().social();
+        social.angerTo(owner, 0.0F, true);
+        social.rite(owner, 0.3F);
+        social.seedBond(owner, 400.0F);
+        var before = social.remembered(owner);
+        dragon.tickCount = 100 + Math.floorMod(1 - dragon.getId() - 100, 600);
+        mind.forceComply(Float.NaN);
+        helper.assertTrue(MindRepair.broken(dragon), "Live compliance alone triggers repair");
+        MindRepair.onTick(new EntityTickEvent.Pre(dragon));
+        var obedience = mind.knowledge().obedience();
+        helper.assertTrue(!MindRepair.broken(dragon), "No NaN reaches the next AI update");
+        helper.assertTrue(before.equals(social.remembered(owner)), "The valid owner opinion is unchanged");
+        obedience.integrate(100, 400, 1, 1, 0, 1, 0, 0, 1, false, 0);
+        helper.assertTrue(obedience.compliance() > 0, "The engine can still compute compliance after repair");
+        helper.succeed();
+    }
 
     @GameTest(template = "empty")
     public static void savedNanIsMendedAndTamingAndBondAreKept(GameTestHelper helper) {
@@ -61,6 +85,11 @@ public final class MindRepairGameTests {
         helper.assertTrue(after.bond() == before.bond() && after.familiarity() == before.familiarity(),
             "Bond and familiarity, which were not broken, are kept: " + before + " -> " + after);
         helper.assertTrue(MindRepair.repair(dragon) == 0, "A mended dragon is not mended again");
+        mind.load(saved);
+        dragon.tickCount = 0;
+        MindRepair.onTick(new EntityTickEvent.Pre(dragon));
+        helper.assertTrue(!MindRepair.broken(dragon) && after.equals(social.remembered(owner)),
+            "The first tick repairs loaded memories before the AI runs");
         helper.succeed();
     }
 

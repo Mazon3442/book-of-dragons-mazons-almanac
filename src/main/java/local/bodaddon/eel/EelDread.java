@@ -50,11 +50,12 @@ public final class EelDread {
     @SubscribeEvent
     public static void onTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof DragonBase dragon) || !(dragon.level() instanceof ServerLevel level)) return;
-        if (!BodAddonConfig.EEL_FEAR.get() || !dragon.isAlive() || (dragon.tickCount + dragon.getId()) % PERIOD != 0 || dragon.faunaMind() == null) return;
+        if (!BodAddonConfig.EEL_FEAR.get() || !dragon.isAlive() || (dragon.tickCount + dragon.getId()) % PERIOD != 0) return;
         Safeguard.run(Safeguard.Feature.EELS, () -> react(level, dragon));
     }
 
     private static void react(ServerLevel level, DragonBase dragon) {
+        if (dragon.faunaMind() == null) return;
         List<Entity> threats = level.getEntities(dragon, AABB.ofSize(dragon.position(), SIGHT * 2, SIGHT * 2, SIGHT * 2),
             e -> frightens(dragon, e) && e.distanceToSqr(dragon) <= SIGHT * SIGHT);
         if (threats.isEmpty()) return;

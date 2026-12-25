@@ -145,6 +145,7 @@ public class FeedingTroughBlock extends BaseEntityBlock {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof FeedingTroughBlockEntity trough) {
             Containers.dropContents(level, pos, trough);
+            if (level instanceof net.minecraft.server.level.ServerLevel server) trough.releaseLure(server);
         }
         super.onRemove(state, level, pos, newState, moved);
     }

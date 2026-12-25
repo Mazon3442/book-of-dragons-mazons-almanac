@@ -165,10 +165,10 @@ public final class BodAddonConfig {
     }
 
     /** Recomputes the stats of every loaded dragon after a rating changed, keeping its health fraction. */
-    private static void refreshDragons(MinecraftServer server) {
+    static void refreshDragons(MinecraftServer server) {
         for (ServerLevel level : server.getAllLevels()) {
             for (Entity e : level.getAllEntities()) {
-                if (!(e instanceof DragonBase d)) continue;
+                if (!(e instanceof DragonBase d) || !d.isAlive()) continue;   // setting health would revive a dying one
                 float fraction = d.getMaxHealth() > 0 ? d.getHealth() / d.getMaxHealth() : 1.0F;
                 d.recalculateStats();
                 d.applyStats();
@@ -201,9 +201,12 @@ public final class BodAddonConfig {
     /** The file was edited while the game runs (or the in-game screen saved it). */
     public static void onConfigReloaded(ModConfigEvent.Reloading event) {
         if (event.getConfig().getSpec() != SPEC) return;
-        Safeguard.run(Safeguard.Feature.RATINGS, BodAddonConfig::apply);
+        // This event comes from a file-watching thread; the genetics belong to the server's. With no server running, the next one applies them.
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server != null) server.execute(() -> Safeguard.run(Safeguard.Feature.RATINGS, () -> refreshDragons(server)));
+        if (server != null) server.execute(() -> Safeguard.run(Safeguard.Feature.RATINGS, () -> {
+            apply();
+            refreshDragons(server);
+        }));
     }
 
     private BodAddonConfig() {}
