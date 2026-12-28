@@ -68,6 +68,52 @@ public final class RatingsGameTests {
         helper.succeed();
     }
 
+    /** A dragon saved in the middle of dying must stay dead when its area loads, whatever the ratings. */
+    @GameTest(template = "empty")
+    public static void aRatingNeverRevivesADyingDragonAsItLoads(GameTestHelper helper) {
+        ModConfigSpec.EnumValue<BodAddonConfig.Rating> con = BodAddonConfig.SPEC.getValues().get("ratings.terrible_terror.CON");
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        dragon.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(dragon.blockPosition()), MobSpawnType.NATURAL, null);
+        dragon.setHealth(0);
+        CompoundTag saved = dragon.saveWithoutId(new CompoundTag());
+        dragon.discard();
+        for (BodAddonConfig.Rating rating : new BodAddonConfig.Rating[] {BodAddonConfig.Rating.DEFAULT, BodAddonConfig.Rating.S, BodAddonConfig.Rating.D}) {
+            con.set(rating);
+            try {
+                FaunaCreature loaded = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
+                loaded.load(saved);
+                loaded.setUUID(java.util.UUID.randomUUID());
+                helper.assertTrue(helper.getLevel().addFreshEntity(loaded), "The dying dragon must load");
+                float health = loaded.getHealth();
+                loaded.discard();
+                helper.assertTrue(health <= 0, rating + " brought a dying dragon back with " + health + " health");
+            } finally {
+                con.set(BodAddonConfig.Rating.DEFAULT);
+            }
+        }
+        helper.succeed();
+    }
+
+    /** Riders fly dragons with the ratings the server sends, so every one that is set must arrive, and nothing else. */
+    @GameTest(template = "empty")
+    public static void theServerTellsPlayersItsRatings(GameTestHelper helper) {
+        ModConfigSpec.EnumValue<BodAddonConfig.Rating> agi = BodAddonConfig.SPEC.getValues().get("ratings.nightfury.AGI");
+        ModConfigSpec.EnumValue<BodAddonConfig.Rating> con = BodAddonConfig.SPEC.getValues().get("ratings.skrill.CON");
+        helper.assertTrue(BodAddonConfig.ratings().shifts().isEmpty(), "Nothing to tell while every rating is on DEFAULT");
+        try {
+            agi.set(BodAddonConfig.Rating.S);
+            con.set(BodAddonConfig.Rating.D);
+            var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+            BodAddonConfig.Ratings.CODEC.encode(buffer, BodAddonConfig.ratings());
+            var got = BodAddonConfig.Ratings.CODEC.decode(buffer).shifts();
+            helper.assertTrue(got.equals(java.util.Map.of("nightfury.AGI", 37, "skrill.CON", -35)), "The ratings must arrive unchanged: " + got);
+        } finally {
+            agi.set(BodAddonConfig.Rating.DEFAULT);
+            con.set(BodAddonConfig.Rating.DEFAULT);
+        }
+        helper.succeed();
+    }
+
     private static String genes(FaunaCreature dragon) {
         return java.util.Arrays.stream(PrimaryAttribute.values()).map(a -> a + "=" + Stats.of(dragon).attribute(a)).toList().toString();
     }

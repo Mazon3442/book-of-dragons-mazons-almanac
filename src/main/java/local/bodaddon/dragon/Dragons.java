@@ -37,9 +37,16 @@ import net.minecraft.world.phys.AABB;
  * its body. Yaks and Book of Dragons' own eels are the same kind of creature, so always recognise a dragon with {@link #of}.
  */
 public final class Dragons {
-    /** This entity as a dragon, or null if it is not one. */
+    /**
+     * This entity as a dragon, or null if it is not one. Also null if an update took away what tells a dragon apart: this is asked
+     * for every entity before any {@link local.bodaddon.Safeguard} is entered, so it must never throw.
+     */
     public static FaunaCreature of(Entity entity) {
-        return entity instanceof FaunaCreature creature && DragonModule.is(creature) ? creature : null;
+        try {
+            return entity instanceof FaunaCreature creature && DragonModule.is(creature) ? creature : null;
+        } catch (LinkageError e) {
+            return null;
+        }
     }
 
     public static List<FaunaCreature> in(Level level, AABB box) {

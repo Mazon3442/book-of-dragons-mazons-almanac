@@ -15,14 +15,17 @@ An update for the new Book of Dragons, and a round of fixes for stables, troughs
 
 ### Improved
 - **Stable Signs:** held dragons are checked every tick and let go as soon as they need food or sleep, start eating, take damage or leave their stay order. A sign also leaves a different obedience override alone.
-- **Mind repair:** dragons are checked before their first AI update after loading. If the old stable bug left a broken obedience value, it is cleared before it can spread to the dragon's memories. Valid feelings, taming and bond are kept.
+- **Mind repair:** dragons are checked before their first AI update after loading. If the old stable bug left a broken value anywhere in its mind, it is cleared before it can spread. Valid feelings, taming and bond are kept.
 - **Safety:** three more places where a future Book of Dragons or FAUNA Engine update could have crashed the game now switch off instead.
+- **Versions:** the Almanac now only starts with the Book of Dragons and FAUNA Engine versions it was made for (1.4.3 and 1.4). With a newer one the game tells you to update the Almanac, instead of risking your world.
 
 ### Fixed
 - **Sketchbook:** Undo now puts back the dragon's exact look, including the hidden colors it can pass on. A dragon wearing a look its species doesn't normally have, such as Beyond the Bond's albino and melanistic colors, is shown as it is, and Undo no longer turns it into a common color.
 - **Gronckles and gold ore:** gold ore in a chest no longer stops a Gronckle eating its other food, and the Feeding Trough no longer uses gold ore up for nothing.
 - **Feeding Trough:** it no longer walks a dragon that is asleep, incapacitated or fighting over to the food, and no longer loses the food it had set out when the area is reloaded or the trough is broken.
-- **Stat ratings:** changing one in the config can no longer revive a dragon that is dying.
+- **Slow trough feeding:** a hungry dragon that didn't walk to the food got only one meal about every 20 seconds. It is now fed until it is full. A dragon told to stay or follow is also fed when another dragon eats the food that was set out; before, it could be passed over.
+- **Stat ratings:** changing one in the config, or loading the area, can no longer revive a dragon that is dying.
+- **Stat ratings on servers:** a dragon you ride now uses the server's ratings instead of the ones in your own config.
 
 ## 0.6.4
 

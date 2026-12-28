@@ -1,8 +1,11 @@
 package local.bodaddon;
 
 import com.google.common.collect.MapMaker;
+import io.netty.buffer.ByteBuf;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -11,13 +14,21 @@ import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.bookofdragons.entity.data.DragonType;
 import net.magister.liberanimalium.body.stats.PrimaryAttribute;
 import net.magister.liberanimalium.body.stats.Stats;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
@@ -120,8 +131,48 @@ public final class BodAddonConfig {
         SPEC = b.build();
     }
 
-    /** How far a rating moves a dragon's gene score for this stat; 0 on DEFAULT. Read whenever the engine works out its stats. */
-    private static double shift(DragonType type, PrimaryAttribute attribute) {
+    /**
+     * The server's ratings, as this client was told on joining: how far each stat that is not on DEFAULT is moved, by "species.STAT".
+     * A rider's own game flies the dragon, so it must use the server's ratings and not those in the player's own file.
+     */
+    private static volatile Map<String, Integer> fromServer = Map.of();
+
+    /** Server to client: the ratings in use. */
+    public record Ratings(Map<String, Integer> shifts) implements CustomPacketPayload {
+        public static final Type<Ratings> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodAddon.MOD_ID, "ratings"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Ratings> CODEC = ByteBufCodecs.<ByteBuf, String, Integer, Map<String, Integer>>map(
+            HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT).map(Ratings::new, Ratings::shifts).cast();
+        @Override public Type<Ratings> type() { return TYPE; }
+    }
+
+    static Ratings ratings() {
+        Map<String, Integer> shifts = new HashMap<>();
+        RATINGS.forEach((type, row) -> row.keySet().forEach(attribute -> {
+            int shift = shift(type, attribute);
+            if (shift != 0) shifts.put(key(type, attribute), shift);
+        }));
+        return new Ratings(shifts);
+    }
+
+    public static void useServerRatings(Ratings ratings) {
+        fromServer = Map.copyOf(ratings.shifts());
+    }
+
+    private static String key(DragonType type, PrimaryAttribute attribute) {
+        return type.getSerializedName() + "." + attribute.name();
+    }
+
+    private static void send(ServerPlayer player) {
+        if (player.connection != null && player.connection.hasChannel(Ratings.TYPE)) PacketDistributor.sendToPlayer(player, ratings());
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) Safeguard.run(Safeguard.Feature.RATINGS, () -> send(player));
+    }
+
+    /** How far a rating moves a dragon's gene score for this stat; 0 on DEFAULT. */
+    private static int shift(DragonType type, PrimaryAttribute attribute) {
         if (!SPEC.isLoaded()) return 0;
         Rating rating = RATINGS.get(type).get(attribute).get();
         return rating == Rating.DEFAULT ? 0 : rating.middle - AVERAGE;
@@ -129,7 +180,12 @@ public final class BodAddonConfig {
 
     public static double shift(FaunaCreature dragon, PrimaryAttribute attribute) {
         DragonType type = ratedType(dragon);
-        return type == null ? 0 : shift(type, attribute);
+        return type == null ? 0 : shift(dragon, type, attribute);
+    }
+
+    /** Read whenever the engine works out a dragon's stats. */
+    private static double shift(FaunaCreature dragon, DragonType type, PrimaryAttribute attribute) {
+        return dragon.level().isClientSide ? fromServer.getOrDefault(key(type, attribute), 0) : shift(type, attribute);
     }
 
     /** Null for a species without ratings, such as another add-on's: Book of Dragons calls any species it does not know a Night Fury. */
@@ -142,12 +198,14 @@ public final class BodAddonConfig {
     static void rate(FaunaCreature dragon) {
         DragonType type = ratedType(dragon);
         if (type == null || !RATED.add(dragon)) return;
-        for (PrimaryAttribute attribute : PrimaryAttribute.values()) Stats.of(dragon).add(attribute, () -> shift(type, attribute));
-        if (RATINGS.get(type).values().stream().anyMatch(value -> value.get() != Rating.DEFAULT)) Dragons.refreshStats(dragon);
+        for (PrimaryAttribute attribute : PrimaryAttribute.values()) Stats.of(dragon).add(attribute, () -> shift(dragon, type, attribute));
+        // The engine sets health when it works out stats, which would revive a dragon that was saved while dying.
+        if (dragon.isAlive() && Arrays.stream(PrimaryAttribute.values()).anyMatch(attribute -> shift(dragon, type, attribute) != 0)) Dragons.refreshStats(dragon);
     }
 
     /** Recomputes the stats of every loaded dragon after a rating changed. The engine keeps each one's health fraction. */
     static void refreshDragons(MinecraftServer server) {
+        server.getPlayerList().getPlayers().forEach(BodAddonConfig::send);
         for (ServerLevel level : server.getAllLevels()) {
             for (Entity e : level.getAllEntities()) {
                 if (!(Dragons.of(e) instanceof FaunaCreature d) || !d.isAlive()) continue;   // the engine sets health, which would revive a dying one

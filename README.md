@@ -135,7 +135,7 @@ The Almanac works alongside [Beyond the Bond](https://www.curseforge.com/minecra
 | Minecraft | 1.21.1 |
 | Loader | NeoForge 21.1 or newer |
 | Java | 21 |
-| Book of Dragons | 1.4.3 or newer |
+| Book of Dragons | 1.4.3 |
 | Fauna Engine | 1.4 or newer (below 2.0) |
 | Spatial GUI (optional) | 1.x |
 | Beyond the Bond (optional) | a version made for Book of Dragons 1.4.3 |

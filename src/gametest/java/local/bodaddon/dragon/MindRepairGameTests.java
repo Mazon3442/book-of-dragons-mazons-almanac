@@ -93,6 +93,56 @@ public final class MindRepairGameTests {
         helper.succeed();
     }
 
+    /** NaN can also sit only where a dragon keeps those it has not seen for long, or what it learned about a whole kind. */
+    @GameTest(template = "empty")
+    public static void nanInLongTermMemoryAloneIsMended(GameTestHelper helper) {
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        UUID owner = UUID.randomUUID();
+        Dragons.adopt(dragon, owner);
+        var mind = Dragons.mind(dragon);
+        var social = mind.knowledge().social();
+
+        CompoundTag kept = new CompoundTag();
+        kept.putUUID("Id", owner);
+        kept.putFloat("L", 0.5F);
+        kept.putFloat("F", Float.NaN);
+        kept.putFloat("A", Float.NaN);
+        kept.putFloat("K", 1.0F);
+        kept.putFloat("B", 300.0F);
+        kept.putBoolean("R", true);
+        CompoundTag saved = new CompoundTag();
+        mind.save(saved);
+        saved.put("Social", new ListTag());
+        ListTag rows = new ListTag();
+        rows.add(kept);
+        saved.put("SocialKept", rows);
+        mind.load(saved);
+        helper.assertTrue(social.stored(owner) && !social.knows(owner), "The owner is only in long-term memory");
+        helper.assertTrue(MindRepair.broken(dragon), "The NaN there is noticed");
+        helper.assertTrue(MindRepair.repair(dragon) >= 2 && !MindRepair.broken(dragon), "And mended");
+        var after = social.remembered(owner);
+        helper.assertTrue(after.fear() == 0 && after.anger() == 0 && after.bond() == 300 && after.like() == 0.5F, "The rest is kept: " + after);
+
+        CompoundTag lesson = new CompoundTag();
+        lesson.putString("Kd", "minecraft:player");
+        lesson.putFloat("W", 0.2F);
+        lesson.putFloat("F", Float.NaN);
+        lesson.putFloat("A", Float.NaN);
+        ListTag lessons = new ListTag();
+        lessons.add(lesson);
+        saved = new CompoundTag();
+        mind.save(saved);
+        saved.put("SocialTaught", lessons);
+        mind.load(saved);
+        helper.assertTrue(Float.isNaN(social.lean("minecraft:player", null).fear()), "The test needs a broken lesson");
+        dragon.tickCount = 1;
+        MindRepair.onTick(new EntityTickEvent.Pre(dragon));
+        var lean = social.lean("minecraft:player", null);
+        helper.assertTrue(Float.isFinite(lean.fear()) && Float.isFinite(lean.anger()) && lean.warmth() > 0, "Mended as the dragon loads: " + lean);
+        helper.assertTrue(social.remembered(owner).bond() == 300, "The bond is still kept");
+        helper.succeed();
+    }
+
     /**
      * The repair must never touch a healthy dragon. Every species lives a while with its mind running, tamed and untamed; none
      * may be seen as broken, and none may save a single NaN, since the repair zeroes every NaN in a broken dragon's save and must

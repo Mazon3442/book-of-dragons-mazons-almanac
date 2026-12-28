@@ -119,6 +119,7 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
         lureAge += LURE_STEP;
         if (!(server.getEntity(lure) instanceof ItemEntity item) || !item.isAlive()) {
             lure = null;
+            feedDirect(server, state, true);
             setChanged();
             return;
         }
@@ -131,11 +132,12 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
         if (eater != null) {
             double dx = eater.getX() - item.getX(), dz = eater.getZ() - item.getZ();
             double reach = eater.getBbWidth() * 0.5 + 2.0;
-            if (dx * dx + dz * dz <= reach * reach) {
-                Dragons.startEating(eater, item);
-                return;
-            }
+            // Past the time limit even a dragon in reach is fed directly: it has had its chances to start eating.
             if (lureAge < LURE_TICKS) {
+                if (dx * dx + dz * dz <= reach * reach) {
+                    Dragons.startEating(eater, item);
+                    return;
+                }
                 eater.getNavigation().moveTo(item.getX(), item.getY(), item.getZ(), 1.0);
                 return;
             }
@@ -144,7 +146,7 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
         if (!rest.isEmpty()) Containers.dropItemStack(server, item.getX(), item.getY(), item.getZ(), rest);
         item.discard();
         lure = null;
-        feedDirect(server, state);
+        feedDirect(server, state, false);
         setChanged();
     }
 
@@ -154,15 +156,28 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
         lure = null;
     }
 
-    /** Fallback for dragons that never came: apply a meal straight away, with a quiet eating sound. */
-    private void feedDirect(ServerLevel server, BlockState state) {
+    /**
+     * Feeds dragons where they are, with a quiet eating sound: each gets meals until it is full, because the next chance is a whole
+     * lure away and one meal at a time leaves a hungry dragon hungry for minutes. With {@code postedOnly}, for when another dragon ate the
+     * lure, it feeds only those the trough may not walk over; the rest can come for the next one.
+     */
+    private void feedDirect(ServerLevel server, BlockState state, boolean postedOnly) {
         for (FaunaCreature dragon : served(server, state)) {
-            if (!hungry(dragon)) continue;
-            ItemStack food = bestFoodFor(dragon);
-            if (food.isEmpty() || !Dragons.needs(dragon).eat(food)) continue;
-            server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, food), dragon.getX(), dragon.getEyeY(), dragon.getZ(), 8, 0.3, 0.2, 0.3, 0.05);
+            if (postedOnly && mayWalk(dragon)) continue;
+            FaunaNeedsSystem needs = Dragons.needs(dragon);
+            ItemStack shown = ItemStack.EMPTY;
+            while (hungry(dragon)) {
+                ItemStack food = bestFoodFor(dragon);
+                if (food.isEmpty()) break;
+                float before = needs.getFoodLevel();
+                if (!needs.eat(food)) break;
+                shown = food.copyWithCount(1);
+                food.shrink(1);   // eat() applies the meal but leaves the stack to the caller, as the dragon's own feeding does
+                if (needs.getFoodLevel() <= before) break;   // no gain: do not empty the trough for nothing
+            }
+            if (shown.isEmpty()) continue;
+            server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, shown), dragon.getX(), dragon.getEyeY(), dragon.getZ(), 8, 0.3, 0.2, 0.3, 0.05);
             server.playSound(null, dragon.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.35F, 1.0F);
-            food.shrink(1);   // eat() applies the meal but leaves the stack to the caller, as the dragon's own feeding does
         }
     }
 

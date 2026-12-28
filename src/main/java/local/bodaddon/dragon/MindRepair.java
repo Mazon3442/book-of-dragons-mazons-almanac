@@ -70,13 +70,16 @@ public final class MindRepair {
             FaunaMind mind = Dragons.mind(dragon);
             if (mind == null || (dragon.tickCount > 1 && (dragon.tickCount + dragon.getId()) % CHECK_PERIOD != 0
                 && Float.isFinite(mind.knowledge().obedience().compliance()))) return;
-            int fixed = repair(dragon);
+            int fixed = repair(dragon, dragon.tickCount <= 1);
             if (fixed > 0) BodAddon.LOGGER.info("Mazon's Almanac mended {} broken values in the mind of {} ({})", fixed,
                 dragon.getName().getString(), dragon.getUUID());
         });
     }
 
-    /** Whether the dragon's mind holds a NaN anywhere this class knows to look. Cheap: no saving. */
+    /**
+     * Whether the dragon's mind holds a NaN anywhere the engine lets this class look. Cheap: no saving. What a dragon learned about a
+     * whole kind of creature, and the bands it holds, can only be read from its save, which a freshly loaded dragon is checked by.
+     */
     public static boolean broken(FaunaCreature dragon) {
         FaunaMind mind = Dragons.mind(dragon);
         if (mind == null) return false;
@@ -96,8 +99,13 @@ public final class MindRepair {
 
     /** Mends the dragon if it is broken. Returns how many values were mended (live impressions count one each). */
     public static int repair(FaunaCreature dragon) {
-        if (!broken(dragon)) return 0;
+        return repair(dragon, false);
+    }
+
+    /** With {@code readSave}, looks through everything the mind saves even if nothing seems broken. */
+    static int repair(FaunaCreature dragon, boolean readSave) {
         FaunaMind mind = Dragons.mind(dragon);
+        if (mind == null || !readSave && !broken(dragon)) return 0;
         CompoundTag saved = new CompoundTag();
         mind.save(saved);
         int fixed = clean(saved);
