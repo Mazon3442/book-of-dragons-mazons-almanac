@@ -8,7 +8,7 @@ An update for the new Book of Dragons, and a round of fixes for stables, troughs
 
 ### Changed for Book of Dragons 1.4.3
 - **Everything the Almanac does with a dragon** now goes through Book of Dragons' new dragon parts. Its new yaks and its own eels are left alone.
-- **Chest feeding:** a chest now hangs from the saddle, so a dragon needs a saddle and a chest to eat from it.
+- **Chest feeding:** a chest now hangs from the saddle, so a dragon needs a saddle and a chest to eat from it. **Before updating, put a saddle on every dragon that wears only a chest:** Book of Dragons 1.4.3 drops that chest's contents on the ground when the dragon loads. A dragon with both keeps everything.
 - **Stat ratings:** a rating still makes a species stronger or weaker, and Light Furies have them too. It no longer changes the letters in the Book, which now compare the species with each other.
 - **Dragon Editor:** the health choices follow each species' own stats.
 - **Beyond the Bond:** 0.1.4 was made for Book of Dragons 1.4.2 and doesn't run on 1.4.3. The Almanac's support for it is kept for when it updates.
