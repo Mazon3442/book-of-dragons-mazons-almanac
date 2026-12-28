@@ -4,7 +4,7 @@ import java.util.UUID;
 
 import local.bodaddon.BodAddonConfig;
 import local.bodaddon.Safeguard;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -36,19 +36,19 @@ public final class GrudgeWarnings {
 
     @SubscribeEvent
     public static void onTick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof DragonBase dragon) || !(dragon.level() instanceof ServerLevel level)) return;
+        if (!(Dragons.of(event.getEntity()) instanceof FaunaCreature dragon) || !(dragon.level() instanceof ServerLevel level)) return;
         if ((dragon.tickCount + dragon.getId()) % CHECK_PERIOD != 0 || !dragon.isTame()) return;
         if (!BodAddonConfig.GRUDGE_WARNINGS.get()) return;
         Safeguard.run(Safeguard.Feature.GRUDGE_WARNINGS, () -> {
-            UUID owner = dragon.ownerId();
+            UUID owner = Dragons.ownerId(dragon);
             if (owner != null) check(level, dragon, owner, level.getServer().getPlayerList().getPlayer(owner));
         });
     }
 
     /** "angry" or "afraid" when this tamed dragon's grudge toward its owner is at the warning level, else null. */
-    public static String feeling(DragonBase dragon) {
-        UUID owner = dragon.ownerId();
-        var mind = dragon.faunaMind();
+    public static String feeling(FaunaCreature dragon) {
+        UUID owner = Dragons.ownerId(dragon);
+        var mind = Dragons.mind(dragon);
         if (owner == null || mind == null) return null;
         var opinion = mind.knowledge().social().remembered(owner);
         if (Math.max(opinion.anger(), opinion.fear()) < WARN_AT) return null;
@@ -56,8 +56,8 @@ public final class GrudgeWarnings {
     }
 
     /** {@code player} is the owner if they are online, else null: the warning then waits until they are. */
-    static void check(ServerLevel level, DragonBase dragon, UUID owner, ServerPlayer player) {
-        var mind = dragon.faunaMind();
+    static void check(ServerLevel level, FaunaCreature dragon, UUID owner, ServerPlayer player) {
+        var mind = Dragons.mind(dragon);
         if (mind == null) return;
         var opinion = mind.knowledge().social().remembered(owner);
         float grudge = Math.max(opinion.anger(), opinion.fear());

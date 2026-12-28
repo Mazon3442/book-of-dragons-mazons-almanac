@@ -4,16 +4,14 @@ All notable changes to Book of Dragons: Mazon's Almanac. Newest first.
 
 ## 0.7.0
 
-Paint your own dragon skins, and a round of fixes for stables, troughs and the Sketchbook. Tested against Book of Dragons 1.4.2, FAUNA Engine 1.3 and NeoForge 21.1.268, with and without Beyond the Bond 0.1.4, and in the full game client. Update the server and every player together: 0.7.0 can't connect to 0.6.4 or older.
+An update for the new Book of Dragons, and a round of fixes for stables, troughs and the Sketchbook. **Needs Book of Dragons 1.4.3 and FAUNA Engine 1.4**, which were rebuilt so deeply that older Almanac versions can't run with them. Tested against both with NeoForge 21.1.268, and in the full game client with Spatial GUI 1.13.2. Update the server and every player together: 0.7.0 can't connect to 0.6.4 or older.
 
-### New
-- **Advanced Paint:** a new button in the Dragon Editor opens the Dragon Studio, where you paint straight onto a dragon's skin. Like the rest of the editor, it needs creative mode. Save puts the paint on the dragon, where it stays after a restart and other players see it too.
-  - **Views:** paint on the 3D dragon, in any of several poses, or on its flat skin.
-  - **Tools:** Brush, Shade, Fill, Replace, Erase, Pick, Select, Smooth and Blend, with undo and redo. Shift-click draws a straight line.
-  - **Helpers:** Mirror paints both sides at once, Lock keeps a stroke off whatever is behind the surface, Grid outlines the pixels and Grain varies the color like scales.
-  - **Parts:** paint only the head, a wing, the legs and so on, or hide a part to reach what is behind it. Right-click a part to fill it, paint it white or restore its own skin.
-  - **Colors:** a color picker with hex codes, shades of your color, the dragon's own main colors, and up to 16 saved colors for every dragon and world.
-  - **Copy and paste:** put one dragon's paint on another of the same kind.
+### Changed for Book of Dragons 1.4.3
+- **Everything the Almanac does with a dragon** now goes through Book of Dragons' new dragon parts. Its new yaks and its own eels are left alone.
+- **Chest feeding:** a chest now hangs from the saddle, so a dragon needs a saddle and a chest to eat from it.
+- **Stat ratings:** a rating still makes a species stronger or weaker, and Light Furies have them too. It no longer changes the letters in the Book, which now compare the species with each other.
+- **Dragon Editor:** the health choices follow each species' own stats.
+- **Beyond the Bond:** 0.1.4 was made for Book of Dragons 1.4.2 and doesn't run on 1.4.3. The Almanac's support for it is kept for when it updates.
 
 ### Improved
 - **Stable Signs:** held dragons are checked every tick and let go as soon as they need food or sleep, start eating, take damage or leave their stay order. A sign also leaves a different obedience override alone.

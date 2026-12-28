@@ -1,36 +1,31 @@
 package local.bodaddon;
 
-import java.lang.reflect.Field;
+import com.google.common.collect.MapMaker;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.Set;
 
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.bookofdragons.entity.data.DragonType;
 import net.magister.liberanimalium.body.stats.PrimaryAttribute;
-import net.magister.liberanimalium.genetics.Locus;
-import net.magister.liberanimalium.genetics.config.SpeciesGeneticsConfig;
-import net.magister.liberanimalium.genetics.config.SpeciesGeneticsConfig.AttributeRange;
-import net.magister.liberanimalium.genetics.config.SpeciesGeneticsConfigRegistry;
+import net.magister.liberanimalium.body.stats.Stats;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * Common config (config/bodaddon-common.toml, also editable from the mod list in game).
  *
- * <p>Trough reach, and the stat letter (S to D) of every dragon species. The Book of Dragons grades each stat from the
- * middle of the species' floor..ceiling range (75+ is S, 60+ A, 45+ B, 30+ C, else D), and the same range sets the real stat
- * (the engine maps each dragon's 0-100 gene score onto it), so moving the range changes the letter and the stat together.
- * A chosen letter keeps the species' original spread and moves the whole range to the middle of that letter's band.
+ * <p>Trough reach, and the stat letter (S to D) of every dragon species. Every dragon has a 0-100 gene score per stat,
+ * graded 75+ S, 60+ A, 45+ B, 30+ C, else D, and its species turns that score into the real stat. A chosen letter moves the
+ * scores of the whole species so that its average dragon sits in the middle of that letter's band, keeping dragons different.
  */
 public final class BodAddonConfig {
     public enum Rating {
@@ -40,6 +35,14 @@ public final class BodAddonConfig {
 
         Rating(int middle) { this.middle = middle; }
     }
+
+    /** The gene score of an average dragon. */
+    private static final int AVERAGE = 50;
+    /** Dragons whose body already has the ratings, forgotten with the dragon. Told apart as objects: in singleplayer the client's copy equals the server's. */
+    private static final Set<Entity> RATED = Collections.newSetFromMap(new MapMaker().weakKeys().makeMap());
+
+    /** Species Book of Dragons lists but has not added yet. */
+    private static final Set<String> NOT_YET_IN_GAME = Set.of("deathgripper", "stormcutter");
 
     private static final String KEY = "bodaddon.configuration.";
 
@@ -97,11 +100,13 @@ public final class BodAddonConfig {
                 "for example after being hit by accident. Only the owner sees it, once until the dragon calms down. Turn off to stop it.")
             .translation(KEY + "grudges.warn").define("warn_owner", true);
         b.pop();
-        b.comment("Stat letter per dragon species. DEFAULT keeps Book of Dragons' own rating. S, A, B, C or D moves that stat's",
-                "range to that letter, so the Book shows the new letter and the dragon's real stat changes with it.")
+        b.comment("Stat rating per dragon species. DEFAULT keeps Book of Dragons' own stats. S, A, B, C or D makes that stat stronger or",
+                "weaker for every dragon of the species, from S (best) to D (worst). The letters printed in the Book do not change:",
+                "since Book of Dragons 1.4.3 they compare the species with each other.")
             .translation(KEY + "ratings").push("ratings");
         for (DragonType type : DragonType.values()) {
             String species = type.getSerializedName();
+            if (NOT_YET_IN_GAME.contains(species)) continue;
             b.translation(KEY + "ratings." + species).push(species);
             Map<PrimaryAttribute, ModConfigSpec.EnumValue<Rating>> row = new EnumMap<>(PrimaryAttribute.class);
             for (PrimaryAttribute attribute : PrimaryAttribute.values()) {
@@ -115,98 +120,53 @@ public final class BodAddonConfig {
         SPEC = b.build();
     }
 
-    /** The species' own ranges, kept the first time we see each config object so edits always start from the original. */
-    private static final Map<SpeciesGeneticsConfig, Map<Locus, AttributeRange>> ORIGINALS = new WeakHashMap<>();
-    private static Field rangesField;
-
-    private static AttributeRange target(Rating rating, AttributeRange original) {
-        int width = original.ceiling() - original.floor();
-        int floor = Math.max(0, Math.min(100 - width, rating.middle - width / 2));
-        return new AttributeRange(floor, floor + width);
+    /** How far a rating moves a dragon's gene score for this stat; 0 on DEFAULT. Read whenever the engine works out its stats. */
+    private static double shift(DragonType type, PrimaryAttribute attribute) {
+        if (!SPEC.isLoaded()) return 0;
+        Rating rating = RATINGS.get(type).get(attribute).get();
+        return rating == Rating.DEFAULT ? 0 : rating.middle - AVERAGE;
     }
 
-    private static boolean anyRatingSet() {
-        return RATINGS.values().stream().flatMap(row -> row.values().stream()).anyMatch(value -> value.get() != Rating.DEFAULT);
+    public static double shift(FaunaCreature dragon, PrimaryAttribute attribute) {
+        DragonType type = ratedType(dragon);
+        return type == null ? 0 : shift(type, attribute);
     }
 
-    /**
-     * Writes the configured ranges into the engine's per-species genetics configs. Safe to call repeatedly. With every rating
-     * on DEFAULT (and none set earlier this session that must be put back) it leaves the engine's genetics untouched.
-     */
-    @SuppressWarnings("unchecked")
-    static boolean apply() {
-        boolean fresh = false;
-        if (!SPEC.isLoaded() || (ORIGINALS.isEmpty() && !anyRatingSet())) return false;
-        for (DragonType type : DragonType.values()) {
-            String id = type.getSerializedName();
-            if (!SpeciesGeneticsConfigRegistry.has(id)) continue;
-            SpeciesGeneticsConfig cfg = SpeciesGeneticsConfigRegistry.getConfig(id);
-            try {
-                if (rangesField == null) {
-                    rangesField = SpeciesGeneticsConfig.class.getDeclaredField("attributeRanges");
-                    rangesField.setAccessible(true);
-                }
-                Map<Locus, AttributeRange> live = (Map<Locus, AttributeRange>) rangesField.get(cfg);
-                if (!ORIGINALS.containsKey(cfg)) fresh = true;
-                Map<Locus, AttributeRange> original = ORIGINALS.computeIfAbsent(cfg, c -> new EnumMap<>(live));
-                Map<Locus, AttributeRange> next = new EnumMap<>(Locus.class);
-                next.putAll(original);
-                RATINGS.get(type).forEach((attribute, value) -> {
-                    Locus locus = Locus.valueOf(attribute.name());
-                    AttributeRange base = original.get(locus);
-                    if (base != null && value.get() != Rating.DEFAULT) next.put(locus, target(value.get(), base));
-                });
-                rangesField.set(cfg, next);
-            } catch (ReflectiveOperationException | RuntimeException ex) {
-                BodAddon.LOGGER.warn("Could not apply ratings to {}: {}", id, ex.toString());
-            }
-        }
-        return fresh;
+    /** Null for a species without ratings, such as another add-on's: Book of Dragons calls any species it does not know a Night Fury. */
+    private static DragonType ratedType(FaunaCreature dragon) {
+        DragonType type = DragonType.of(dragon);
+        return RATINGS.containsKey(type) && type.key().equals(Dragons.species(dragon)) ? type : null;
     }
 
-    /** Recomputes the stats of every loaded dragon after a rating changed, keeping its health fraction. */
+    /** Hands the ratings to a dragon's body, which adds them each time it computes its stats. Once per body. */
+    static void rate(FaunaCreature dragon) {
+        DragonType type = ratedType(dragon);
+        if (type == null || !RATED.add(dragon)) return;
+        for (PrimaryAttribute attribute : PrimaryAttribute.values()) Stats.of(dragon).add(attribute, () -> shift(type, attribute));
+        if (RATINGS.get(type).values().stream().anyMatch(value -> value.get() != Rating.DEFAULT)) Dragons.refreshStats(dragon);
+    }
+
+    /** Recomputes the stats of every loaded dragon after a rating changed. The engine keeps each one's health fraction. */
     static void refreshDragons(MinecraftServer server) {
         for (ServerLevel level : server.getAllLevels()) {
             for (Entity e : level.getAllEntities()) {
-                if (!(e instanceof DragonBase d) || !d.isAlive()) continue;   // setting health would revive a dying one
-                float fraction = d.getMaxHealth() > 0 ? d.getHealth() / d.getMaxHealth() : 1.0F;
-                d.recalculateStats();
-                d.applyStats();
-                d.setHealth(Math.max(1.0F, fraction * d.getMaxHealth()));
+                if (!(Dragons.of(e) instanceof FaunaCreature d) || !d.isAlive()) continue;   // the engine sets health, which would revive a dying one
+                Dragons.refreshStats(d);
             }
         }
     }
 
     @SubscribeEvent
-    public static void onServerAboutToStart(ServerAboutToStartEvent event) { Safeguard.run(Safeguard.Feature.RATINGS, BodAddonConfig::apply); }
-
-    @SubscribeEvent
-    public static void onServerStarted(ServerStartedEvent event) { Safeguard.run(Safeguard.Feature.RATINGS, BodAddonConfig::apply); }
-
-    @SubscribeEvent
-    public static void onTagsUpdated(TagsUpdatedEvent event) { Safeguard.run(Safeguard.Feature.RATINGS, BodAddonConfig::apply); }
-
-    /**
-     * The engine rebuilds every species config from its raw JSON when a player joins (data sync), which throws our ranges away.
-     * A rebuilt config is a new object, so checking once a second and re-applying (then recomputing dragons) puts them back.
-     */
-    @SubscribeEvent
-    public static void onServerTick(ServerTickEvent.Post event) {
-        if (event.getServer().getTickCount() % 20 != 0) return;
-        Safeguard.run(Safeguard.Feature.RATINGS, () -> {
-            if (apply()) refreshDragons(event.getServer());
-        });
+    public static void onJoin(EntityJoinLevelEvent event) {
+        if (Dragons.of(event.getEntity()) instanceof FaunaCreature dragon) Safeguard.run(Safeguard.Feature.RATINGS, () -> rate(dragon));
     }
 
     /** The file was edited while the game runs (or the in-game screen saved it). */
     public static void onConfigReloaded(ModConfigEvent.Reloading event) {
         if (event.getConfig().getSpec() != SPEC) return;
-        // This event comes from a file-watching thread; the genetics belong to the server's. With no server running, the next one applies them.
+        // This event comes from a file-watching thread; dragons belong to the server's.
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server != null) server.execute(() -> Safeguard.run(Safeguard.Feature.RATINGS, () -> {
-            apply();
-            refreshDragons(server);
-        }));
+        if (server != null) server.execute(() -> Safeguard.run(Safeguard.Feature.RATINGS, () -> refreshDragons(server)));
     }
 
     private BodAddonConfig() {}

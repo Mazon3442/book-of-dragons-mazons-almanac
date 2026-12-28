@@ -7,7 +7,7 @@ import java.util.UUID;
 
 import local.bodaddon.BodAddon;
 import local.bodaddon.Safeguard;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.liberanimalium.fauna.arbiter.Arbiter;
 import net.magister.liberanimalium.fauna.core.FaunaMind;
 import net.magister.liberanimalium.fauna.know.Obedience;
@@ -64,10 +64,10 @@ public final class MindRepair {
 
     @SubscribeEvent
     public static void onTick(EntityTickEvent.Pre event) {
-        if (!(event.getEntity() instanceof DragonBase dragon) || !(dragon.level() instanceof ServerLevel)) return;
+        if (!(Dragons.of(event.getEntity()) instanceof FaunaCreature dragon) || !(dragon.level() instanceof ServerLevel)) return;
         Safeguard.run(Safeguard.Feature.MIND_REPAIR, () -> {
             // Check loaded memories before the first AI update. Between full scans guard the live input every tick.
-            FaunaMind mind = dragon.faunaMind();
+            FaunaMind mind = Dragons.mind(dragon);
             if (mind == null || (dragon.tickCount > 1 && (dragon.tickCount + dragon.getId()) % CHECK_PERIOD != 0
                 && Float.isFinite(mind.knowledge().obedience().compliance()))) return;
             int fixed = repair(dragon);
@@ -77,8 +77,8 @@ public final class MindRepair {
     }
 
     /** Whether the dragon's mind holds a NaN anywhere this class knows to look. Cheap: no saving. */
-    public static boolean broken(DragonBase dragon) {
-        FaunaMind mind = dragon.faunaMind();
+    public static boolean broken(FaunaCreature dragon) {
+        FaunaMind mind = Dragons.mind(dragon);
         if (mind == null) return false;
         if (!Float.isFinite(mind.knowledge().obedience().compliance())) return true;
         for (float score : smoothed(mind)) {
@@ -95,9 +95,9 @@ public final class MindRepair {
     }
 
     /** Mends the dragon if it is broken. Returns how many values were mended (live impressions count one each). */
-    public static int repair(DragonBase dragon) {
+    public static int repair(FaunaCreature dragon) {
         if (!broken(dragon)) return 0;
-        FaunaMind mind = dragon.faunaMind();
+        FaunaMind mind = Dragons.mind(dragon);
         CompoundTag saved = new CompoundTag();
         mind.save(saved);
         int fixed = clean(saved);

@@ -6,7 +6,8 @@ import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
 import local.bodaddon.Safeguard;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ClientInformation;
@@ -28,7 +29,7 @@ public final class ForgedMessageGameTests {
 
     @GameTest(template = "empty")
     public static void editorIgnoresBrokenNumbersAndBadTargets(GameTestHelper helper) {
-        DragonBase dragon = SketchbookGameTests.dragon(helper);
+        FaunaCreature dragon = SketchbookGameTests.dragon(helper);
         ServerPlayer creative = creative(helper, dragon);
         SketchbookGameTests.capturePackets(creative, new ArrayList<>());
         dragon.setHealth(dragon.getMaxHealth() / 2);
@@ -67,10 +68,10 @@ public final class ForgedMessageGameTests {
 
     @GameTest(template = "empty")
     public static void sketchbookIgnoresForgedSlotsAndTokens(GameTestHelper helper) {
-        DragonBase dragon = SketchbookGameTests.dragon(helper);
+        FaunaCreature dragon = SketchbookGameTests.dragon(helper);
         ServerPlayer owner = SketchbookGameTests.player(helper, dragon);
-        dragon.adopt(owner.getUUID());
-        dragon.setBond(owner.getUUID(), 1000);
+        Dragons.adopt(dragon, owner.getUUID());
+        Dragons.setBond(dragon, owner.getUUID(), 1000);
         SketchbookGameTests.holdBook(owner);
         SketchbookGameTests.capturePackets(owner, new ArrayList<>());
         var open = SketchbookSessions.open(owner, dragon, InteractionHand.OFF_HAND);
@@ -102,7 +103,7 @@ public final class ForgedMessageGameTests {
         helper.succeed();
     }
 
-    private static ServerPlayer creative(GameTestHelper helper, DragonBase dragon) {
+    private static ServerPlayer creative(GameTestHelper helper, FaunaCreature dragon) {
         var level = helper.getLevel();
         ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "ForgedEditor"),
             ClientInformation.createDefault()) {
@@ -112,7 +113,7 @@ public final class ForgedMessageGameTests {
         return player;
     }
 
-    private static String describe(ServerPlayer player, DragonBase dragon) {
+    private static String describe(ServerPlayer player, FaunaCreature dragon) {
         EditorState state = DragonEdits.snapshot(player, dragon);
         int[] looks = Arrays.stream(state.variants()).mapToInt(VariantRow::current).toArray();
         return "health=" + state.health() + "/" + state.maxHealth() + " bond=" + state.bond() + " step=" + state.healthStep()

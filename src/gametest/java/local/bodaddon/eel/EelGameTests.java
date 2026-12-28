@@ -10,6 +10,8 @@ import local.bodaddon.ModItems;
 import local.bodaddon.repel.DragonRepel;
 import local.bodaddon.repel.DragonRepellentBlock;
 import local.bodaddon.repel.DragonScentEffect;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -106,7 +108,7 @@ public final class EelGameTests {
         var tame = helper.spawn(net.magister.bookofdragons.entity.ModEntities.TERRIBLE_TERROR.get(), 40, 2, 40);
         var wild = helper.spawn(net.magister.bookofdragons.entity.ModEntities.TERRIBLE_TERROR.get(), 50, 2, 40);
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
-        tame.adopt(player.getUUID());
+        Dragons.adopt(tame, player.getUUID());
         helper.assertTrue(!EelDread.drivenOff(tame) && EelDread.drivenOff(wild), "Only a wild dragon may be driven off by eels");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.COOKED_EEL.get()));
         for (var dragon : java.util.List.of(tame, wild)) {
@@ -120,11 +122,11 @@ public final class EelGameTests {
         helper.succeed();
     }
 
-    private static Object forcedDestination(net.magister.bookofdragons.entity.base.dragon.DragonBase dragon) {
+    private static Object forcedDestination(FaunaCreature dragon) {
         try {
             var field = net.magister.liberanimalium.fauna.core.FaunaMind.class.getDeclaredField("forcedDestination");
             field.setAccessible(true);
-            return field.get(dragon.faunaMind());
+            return field.get(Dragons.mind(dragon));
         } catch (ReflectiveOperationException ex) {
             throw new IllegalStateException(ex);
         }
@@ -138,7 +140,7 @@ public final class EelGameTests {
         var wildMid = helper.spawn(net.magister.bookofdragons.entity.ModEntities.TERRIBLE_TERROR.get(), 40 + 27, 2, 40);
         var wildFar = helper.spawn(net.magister.bookofdragons.entity.ModEntities.TERRIBLE_TERROR.get(), 40, 2, 40 + 35);
         var tame = helper.spawn(net.magister.bookofdragons.entity.ModEntities.TERRIBLE_TERROR.get(), 40, 2, 45);
-        tame.adopt(UUID.randomUUID());
+        Dragons.adopt(tame, UUID.randomUUID());
         var scent = DragonRepel.wildDragonsNear(level, centre, DragonScentEffect.RADIUS);
         helper.assertTrue(scent.contains(wildNear) && !scent.contains(wildMid) && !scent.contains(tame),
             "Scent must reach wild dragons within " + DragonScentEffect.RADIUS + " blocks only");

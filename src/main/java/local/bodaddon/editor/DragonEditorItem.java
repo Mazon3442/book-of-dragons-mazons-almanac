@@ -1,7 +1,8 @@
 package local.bodaddon.editor;
 
 import local.bodaddon.Safeguard;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -19,7 +20,7 @@ public class DragonEditorItem extends Item {
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
-        if (!(target instanceof DragonBase dragon)) return InteractionResult.PASS;
+        if (!(Dragons.of(target) instanceof FaunaCreature dragon)) return InteractionResult.PASS;
         if (player.level().isClientSide) return InteractionResult.SUCCESS;
         if (!player.isCreative()) {
             player.displayClientMessage(Component.translatable("bodaddon.editor.creative_only"), true);

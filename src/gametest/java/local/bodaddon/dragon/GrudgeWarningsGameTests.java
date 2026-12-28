@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -32,7 +32,7 @@ public final class GrudgeWarningsGameTests {
     public static void warnsOnceAndAgainOnlyAfterCalmingDown(GameTestHelper helper) {
         List<String> said = new ArrayList<>();
         ServerPlayer owner = owner(helper, said);
-        DragonBase dragon = tamed(helper, owner.getUUID());
+        FaunaCreature dragon = tamed(helper, owner.getUUID());
 
         feel(dragon, owner.getUUID(), 0.3F, 0.0F);
         check(helper, dragon, owner);
@@ -61,7 +61,7 @@ public final class GrudgeWarningsGameTests {
     public static void fearIsNamedAndOfflineOwnersAreToldLater(GameTestHelper helper) {
         List<String> said = new ArrayList<>();
         ServerPlayer owner = owner(helper, said);
-        DragonBase dragon = tamed(helper, owner.getUUID());
+        FaunaCreature dragon = tamed(helper, owner.getUUID());
         feel(dragon, owner.getUUID(), 0.1F, 0.7F);
 
         GrudgeWarnings.check(helper.getLevel(), dragon, owner.getUUID(), null);
@@ -76,37 +76,37 @@ public final class GrudgeWarningsGameTests {
     public static void warningChangesNothingAboutTheDragon(GameTestHelper helper) {
         List<String> said = new ArrayList<>();
         ServerPlayer owner = owner(helper, said);
-        DragonBase dragon = tamed(helper, owner.getUUID());
+        FaunaCreature dragon = tamed(helper, owner.getUUID());
         feel(dragon, owner.getUUID(), 0.8F, 0.5F);
-        var before = dragon.faunaMind().knowledge().social().remembered(owner.getUUID());
+        var before = Dragons.mind(dragon).knowledge().social().remembered(owner.getUUID());
 
         check(helper, dragon, owner);
-        var after = dragon.faunaMind().knowledge().social().remembered(owner.getUUID());
+        var after = Dragons.mind(dragon).knowledge().social().remembered(owner.getUUID());
         helper.assertTrue(said.size() == 1, "The owner was warned: " + said + " " + feelings(dragon, owner));
         helper.assertTrue(before.anger() == after.anger() && before.fear() == after.fear() && before.like() == after.like(),
             "Feelings are untouched: " + before + " -> " + after);
-        helper.assertTrue(dragon.isTame() && owner.getUUID().equals(dragon.ownerId()), "Still tamed by its owner");
+        helper.assertTrue(dragon.isTame() && owner.getUUID().equals(Dragons.ownerId(dragon)), "Still tamed by its owner");
         helper.succeed();
     }
 
-    private static DragonBase tamed(GameTestHelper helper, UUID owner) {
-        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
-        dragon.adopt(owner);
+    private static FaunaCreature tamed(GameTestHelper helper, UUID owner) {
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        Dragons.adopt(dragon, owner);
         return dragon;
     }
 
     /** Sets anger and fear toward {@code who}, keeping the taming flag as it is. */
-    private static void feel(DragonBase dragon, UUID who, float anger, float fear) {
-        var social = dragon.faunaMind().knowledge().social();
+    private static void feel(FaunaCreature dragon, UUID who, float anger, float fear) {
+        var social = Dragons.mind(dragon).knowledge().social();
         social.angerTo(who, anger, social.remembered(who).ritual());
         social.fearTo(who, fear);
     }
 
-    private static String feelings(DragonBase dragon, ServerPlayer owner) {
-        return dragon.faunaMind().knowledge().social().remembered(owner.getUUID()) + " " + dragon.getPersistentData();
+    private static String feelings(FaunaCreature dragon, ServerPlayer owner) {
+        return Dragons.mind(dragon).knowledge().social().remembered(owner.getUUID()) + " " + dragon.getPersistentData();
     }
 
-    private static void check(GameTestHelper helper, DragonBase dragon, ServerPlayer owner) {
+    private static void check(GameTestHelper helper, FaunaCreature dragon, ServerPlayer owner) {
         GrudgeWarnings.check(helper.getLevel(), dragon, owner.getUUID(), owner);
     }
 

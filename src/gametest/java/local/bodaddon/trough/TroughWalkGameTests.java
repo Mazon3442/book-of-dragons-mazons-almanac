@@ -3,8 +3,8 @@ package local.bodaddon.trough;
 import java.util.UUID;
 
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
-import net.magister.liberanimalium.chassis.component.CommandComponent;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.liberanimalium.chassis.component.command.Stance;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -17,11 +17,11 @@ public final class TroughWalkGameTests {
     /** Walking a sleeping dragon would cost it its rest; it is fed in place instead, like one told to stay. */
     @GameTest(template = "empty")
     public static void troughLetsSleepingDragonsLie(GameTestHelper helper) {
-        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
-        dragon.setPose(net.magister.liberanimalium.fauna.api.PoseFlag.SLEEPING, true);
-        helper.assertTrue(dragon.asleep(), "The test needs a sleeping dragon");
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        net.magister.liberanimalium.core.Poses.of(dragon).set(net.magister.liberanimalium.core.PoseFlag.SLEEPING, true);
+        helper.assertTrue(Dragons.asleep(dragon), "The test needs a sleeping dragon");
         helper.assertFalse(FeedingTroughBlockEntity.mayWalk(dragon), "A sleeping dragon must not be walked to the trough");
-        dragon.setPose(net.magister.liberanimalium.fauna.api.PoseFlag.SLEEPING, false);
+        net.magister.liberanimalium.core.Poses.of(dragon).set(net.magister.liberanimalium.core.PoseFlag.SLEEPING, false);
         helper.assertTrue(FeedingTroughBlockEntity.mayWalk(dragon), "Once awake it may be lured again");
         helper.succeed();
     }
@@ -49,10 +49,10 @@ public final class TroughWalkGameTests {
     /** The trough only walks wild dragons and tamed ones left free: never one told to stay or follow its owner. */
     @GameTest(template = "empty")
     public static void troughNeverPullsADragonOffItsOrders(GameTestHelper helper) {
-        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
         helper.assertTrue(FeedingTroughBlockEntity.mayWalk(dragon), "A wild dragon may be lured");
-        dragon.adopt(UUID.randomUUID());
-        var command = dragon.componentRegistry.get(CommandComponent.class);
+        Dragons.adopt(dragon, UUID.randomUUID());
+        var command = net.magister.liberanimalium.body.keeping.Orders.of(dragon);
         command.setCommandForced(Stance.FOLLOW, Stance.FOLLOW.defaultModifier());
         helper.assertFalse(FeedingTroughBlockEntity.mayWalk(dragon), "A dragon following its owner is fed in place");
         command.setCommandForced(Stance.STAY, Stance.STAY.defaultModifier());

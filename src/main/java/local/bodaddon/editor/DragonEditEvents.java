@@ -2,7 +2,8 @@ package local.bodaddon.editor;
 
 import local.bodaddon.Safeguard;
 import local.bodaddon.ModItems;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,7 +18,7 @@ public final class DragonEditEvents {
 
     @SubscribeEvent
     public static void onDragonInteract(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getTarget() instanceof DragonBase dragon) || !event.getItemStack().is(ModItems.SKETCHBOOK.get())) return;
+        if (!(Dragons.of(event.getTarget()) instanceof FaunaCreature dragon) || !event.getItemStack().is(ModItems.SKETCHBOOK.get())) return;
         // The dragon can handle the interaction itself before vanilla reaches the held item.
         event.setCancellationResult(ModItems.SKETCHBOOK.get()
             .interactLivingEntity(event.getItemStack(), event.getEntity(), dragon, event.getHand()));
@@ -31,7 +32,7 @@ public final class DragonEditEvents {
 
     @SubscribeEvent
     public static void onTick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof DragonBase d) || !(d.level() instanceof ServerLevel)) return;
+        if (!(Dragons.of(event.getEntity()) instanceof FaunaCreature d) || !(d.level() instanceof ServerLevel)) return;
         if ((d.tickCount + d.getId()) % PERIOD != 0) return;
         if (d.getPersistentData().contains(DragonEdits.TRAITS_KEY, Tag.TAG_LIST)) Safeguard.run(Safeguard.Feature.EDITOR, () -> DragonEdits.applyTraits(d));
     }

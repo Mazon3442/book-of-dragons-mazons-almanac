@@ -111,7 +111,6 @@ public final class EditorPayloads {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar(VERSION);
-        DragonPaint.register(registrar);
         registrar.playToClient(Open.TYPE, Open.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> openOnClient(payload)));
         registrar.playToServer(Act.TYPE, Act.CODEC, EditorPayloads::onAct);
         registrar.playToClient(SketchbookPage.TYPE, SketchbookPage.CODEC,

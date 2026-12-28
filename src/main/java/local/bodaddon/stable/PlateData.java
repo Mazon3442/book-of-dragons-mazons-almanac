@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.liberanimalium.roost.RoostBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -73,7 +73,7 @@ public final class PlateData extends SavedData {
      * Occupancy is the engine's own roost ledger, so only dragons that have been assigned to the roost are held, not every
      * tamed dragon that happens to wander past.
      */
-    public boolean holds(ServerLevel level, DragonBase dragon, double radius) {
+    public boolean holds(ServerLevel level, FaunaCreature dragon, double radius) {
         double limit = radius * radius;
         for (var e : signs.long2LongEntrySet()) {
             BlockPos roostPos = BlockPos.of(e.getLongValue());

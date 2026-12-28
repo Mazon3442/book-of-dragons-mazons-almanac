@@ -9,22 +9,23 @@ import local.bodaddon.BodAddon;
 import local.bodaddon.ModEffects;
 import local.bodaddon.dragon.DragonFriendships;
 import net.magister.liberanimalium.fauna.identity.Trait;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
-import net.magister.bookofdragons.entity.component.InventoryComponent;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
+import net.magister.bookofdragons.entity.base.dragon.DragonValues;
 import net.magister.liberanimalium.body.effect.InjuryEffect;
 import net.magister.liberanimalium.chassis.component.IncapacitationComponent;
+import net.magister.liberanimalium.core.StateStore;
+import net.magister.liberanimalium.equip.Equipment;
 import net.magister.liberanimalium.fauna.core.FaunaMind;
 import net.magister.liberanimalium.fauna.identity.Temper;
 import net.magister.liberanimalium.fauna.know.Courtship;
 import net.magister.liberanimalium.fauna.know.SocialBook;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.magister.liberanimalium.ride.Ride;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -45,14 +46,14 @@ public final class DragonEdits {
         // broken health or personality for good.
         if (!player.isCreative() || !Float.isFinite(act.value())) return;
         Entity e = player.level().getEntity(act.entityId());
-        if (!(e instanceof DragonBase dragon) || dragon.distanceToSqr(player) > REACH_SQ) return;
+        if (!(Dragons.of(e) instanceof FaunaCreature dragon) || dragon.distanceToSqr(player) > REACH_SQ) return;
 
         switch (act.action()) {
             case TAME -> {
                 if (!dragon.isTame()) tameFully(player, dragon);
             }
             case SET_BOND -> {
-                UUID who = dragon.ownerId() != null ? dragon.ownerId() : player.getUUID();
+                UUID who = Dragons.ownerId(dragon) != null ? Dragons.ownerId(dragon) : player.getUUID();
                 setBond(dragon, who, Mth.clamp(Math.round(act.value()), 0, 1000));
             }
             case SET_HEALTH -> dragon.setHealth(Mth.clamp(act.value(), 1.0F, dragon.getMaxHealth()));
@@ -66,10 +67,10 @@ public final class DragonEdits {
         EditorPayloads.sendOpen(player, snapshot(player, dragon));
     }
 
-    public static EditorState snapshot(ServerPlayer player, DragonBase d) {
-        UUID who = d.ownerId() != null ? d.ownerId() : player.getUUID();
+    public static EditorState snapshot(ServerPlayer player, FaunaCreature d) {
+        UUID who = Dragons.ownerId(d) != null ? Dragons.ownerId(d) : player.getUUID();
         GeneEdits.HealthSteps steps = GeneEdits.healthSteps(d);
-        return new EditorState(d.getId(), d.getDisplayName().getString(), d.isTame(), d.getBond(who),
+        return new EditorState(d.getId(), d.getDisplayName().getString(), d.isTame(), Dragons.bond(d, who),
             d.getHealth(), d.getMaxHealth(), readTraits(d), isInjured(d), Math.max(0, d.getAge()),
             steps.health(), steps.current(), VariantEdits.rows(d));
     }
@@ -80,13 +81,13 @@ public final class DragonEdits {
      * The engine's own setBond only ever raises the bond (it keeps the larger of the old and new value), so lowering it
      * has to write the stored opinion directly: a new Opinion record handed to the package-private SocialBook.put.
      */
-    static void setBond(DragonBase dragon, UUID who, int value) {
-        if (value >= dragon.getBond(who)) {
-            dragon.setBond(who, value);
+    static void setBond(FaunaCreature dragon, UUID who, int value) {
+        if (value >= Dragons.bond(dragon, who)) {
+            Dragons.setBond(dragon, who, value);
             return;
         }
         try {
-            SocialBook social = dragon.faunaMind().knowledge().social();
+            SocialBook social = Dragons.mind(dragon).knowledge().social();
             SocialBook.Opinion opinion = social.of(who);
             // Opinion.withBond clamps to [current bond, 1000], so it cannot lower either: build the record directly.
             SocialBook.Opinion lowered = new SocialBook.Opinion(opinion.like(), opinion.fear(), opinion.anger(),
@@ -103,33 +104,29 @@ public final class DragonEdits {
 
     /**
      * Same sequence as Book of Dragons' own debug tame stick. The vanilla {@code tame()} only sets an owner;
-     * {@link DragonBase#isTame()} also needs the taming ritual flagged complete, which {@code adopt} does and the
+     * {@code isTame()} also needs the taming ritual flagged complete, which {@code adopt} does and the
      * courtship ladder does when it finishes. Without that, the Rattlestaff, whistle and riding all say the
-     * dragon is not yours. The dragon also needs a saddle in slot 0 before it can be ridden.
+     * dragon is not yours. The dragon also needs a saddle before it can be ridden.
      */
-    private static void tameFully(ServerPlayer player, DragonBase dragon) {
+    private static void tameFully(ServerPlayer player, FaunaCreature dragon) {
         UUID who = player.getUUID();
-        FaunaMind mind = dragon.faunaMind();
+        FaunaMind mind = Dragons.mind(dragon);
         boolean laddered = false;
         if (mind != null) {
             mind.knowledge().social().stage(who, 1.0F);
-            laddered = mind.forceStage(who, Courtship.length(dragon.rideable()));
+            laddered = mind.forceStage(who, Courtship.length(Ride.of(dragon).rideable()));
         }
-        if (!laddered) dragon.adopt(who);
-        dragon.setBond(who, 1000);
+        if (!laddered) Dragons.adopt(dragon, who);
+        Dragons.setBond(dragon, who, 1000);
 
-        InventoryComponent inventory = dragon.componentRegistry.get(InventoryComponent.class);
-        if (inventory != null && dragon.getInventory().getItem(0).isEmpty()) {
-            dragon.getInventory().setItem(0, new ItemStack(Items.SADDLE));
-            inventory.updateEquipment();
-        }
+        if (Equipment.takesSaddle(dragon) && !dragon.isSaddled()) Equipment.putSaddle(dragon, null);
     }
 
     // --- traits -------------------------------------------------------------------------------
 
-    private static float[] readTraits(DragonBase d) {
+    private static float[] readTraits(FaunaCreature d) {
         float[] out = new float[Traits.COUNT];
-        float[] live = Temper.of(d.faunaId(), d.species()).readings();
+        float[] live = Temper.of(Dragons.handle(d).faunaId(), Dragons.handle(d).species()).readings();
         System.arraycopy(live, 0, out, 0, Math.min(out.length, live.length));
         CompoundTag data = d.getPersistentData();
         if (data.contains(TRAITS_KEY, Tag.TAG_LIST)) {
@@ -144,7 +141,7 @@ public final class DragonEdits {
         return out;
     }
 
-    private static void setTrait(DragonBase d, int index, float value) {
+    private static void setTrait(FaunaCreature d, int index, float value) {
         if (index < 0 || index >= Traits.COUNT) return;
         float[] traits = readTraits(d);
         traits[index] = Mth.clamp(value, 0.0F, 1.0F);
@@ -155,8 +152,8 @@ public final class DragonEdits {
     }
 
     /** Composes saved or natural personality with temporary calming, without changing the saved traits. */
-    public static void applyTraits(DragonBase d) {
-        if (d.faunaMind() == null) return;
+    public static void applyTraits(FaunaCreature d) {
+        if (Dragons.mind(d) == null) return;
         float[] traits = readTraits(d);
         if (d.hasEffect(ModEffects.CALMED)) {
             traits[Trait.AGGRESSION.ordinal()] = Math.min(traits[Trait.AGGRESSION.ordinal()], 0.1F);
@@ -165,7 +162,7 @@ public final class DragonEdits {
             traits[Trait.SYMPATHY.ordinal()] = Math.max(traits[Trait.SYMPATHY.ordinal()], 0.9F);
         }
         try {
-            Temper temper = d.faunaMind().temper();
+            Temper temper = Dragons.mind(d).temper();
             Field f = Temper.class.getDeclaredField("values");
             f.setAccessible(true);
             float[] values = (float[]) f.get(temper);
@@ -177,15 +174,15 @@ public final class DragonEdits {
 
     // --- injury and breeding ------------------------------------------------------------------
 
-    public static boolean isInjured(DragonBase d) {
-        IncapacitationComponent inc = d.componentRegistry.get(IncapacitationComponent.class);
-        return d.isGroundedByWound() || (inc != null && (inc.isIncapacitated() || !inc.crippledFeatures().isEmpty()))
+    public static boolean isInjured(FaunaCreature d) {
+        IncapacitationComponent inc = Dragons.injuries(d);
+        return Dragons.groundedByWound(d) || (inc != null && (inc.isIncapacitated() || !inc.crippledFeatures().isEmpty()))
             || d.getActiveEffects().stream().anyMatch(i -> i.getEffect().value() instanceof InjuryEffect);
     }
 
-    public static void clearInjury(DragonBase d) {
+    public static void clearInjury(FaunaCreature d) {
         float health = d.getHealth();
-        IncapacitationComponent inc = d.componentRegistry.get(IncapacitationComponent.class);
+        IncapacitationComponent inc = Dragons.injuries(d);
         if (inc != null) {
             // The public limb list is immutable; native loading resets all recovery stages and syncs them.
             inc.load(new CompoundTag());
@@ -195,18 +192,17 @@ public final class DragonEdits {
             .filter(i -> i.getEffect().value() instanceof InjuryEffect)
             .map(i -> i.getEffect()).toList()
             .forEach(d::removeEffect);
-        d.recalculateStats();
-        d.applyStats();
+        Dragons.refreshStats(d);
         // Applying recalculated stats can refill health; curing an injury must not heal hit points.
         d.setHealth(Math.min(health, d.getMaxHealth()));
     }
 
     /** Advances the engine's recovery stages without erasing the remaining injuries or injury history. */
-    public static void reduceInjuryTime(DragonBase d, int ticks) {
+    public static void reduceInjuryTime(FaunaCreature d, int ticks) {
         if (ticks <= 0 || d.level().isClientSide) return;
         float health = d.getHealth();
         try {
-            IncapacitationComponent inc = d.componentRegistry.get(IncapacitationComponent.class);
+            IncapacitationComponent inc = Dragons.injuries(d);
             if (inc != null) {
                 Field timer = IncapacitationComponent.class.getDeclaredField("stageTimerTicks");
                 Method tickTimer = IncapacitationComponent.class.getDeclaredMethod("tickInjuryStageTimer");
@@ -231,12 +227,10 @@ public final class DragonEdits {
                     budget -= untilNextStage;
                 }
             }
-            if (d.isGroundedByWound()) {
-                Field timer = DragonBase.class.getDeclaredField("woundGroundedTicks");
-                timer.setAccessible(true);
-                int remaining = timer.getInt(d);
+            if (Dragons.groundedByWound(d)) {
+                int remaining = Dragons.state(d).get(DragonValues.WOUND_TICKS);
                 if (remaining <= ticks) clearWoundGrounding(d);
-                else timer.setInt(d, remaining - ticks);
+                else Dragons.state(d).set(DragonValues.WOUND_TICKS, remaining - ticks);
             }
         } catch (ReflectiveOperationException ex) {
             BodAddon.LOGGER.warn("Could not advance dragon injury recovery: {}", ex.toString());
@@ -245,39 +239,23 @@ public final class DragonEdits {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static void clearWoundGrounding(DragonBase d) {
-        setField(DragonBase.class, d, "woundDamage", 0.0F);
-        setField(DragonBase.class, d, "woundGroundedTicks", 0);
-        try {
-            Field grounded = DragonBase.class.getDeclaredField("DATA_WOUND_GROUNDED");
-            grounded.setAccessible(true);
-            d.getEntityData().set((EntityDataAccessor<Boolean>) grounded.get(null), false);
-        } catch (ReflectiveOperationException ex) {
-            BodAddon.LOGGER.warn("Could not reset dragon wound grounding: {}", ex.toString());
-        }
+    private static void clearWoundGrounding(FaunaCreature d) {
+        StateStore state = Dragons.state(d);
+        state.set(DragonValues.WOUND_DAMAGE, 0.0F);
+        state.set(DragonValues.WOUND_TICKS, 0);
+        state.set(DragonValues.WOUND_GROUNDED, false);
     }
 
-    private static void clearBreeding(DragonBase d) {
+    private static void clearBreeding(FaunaCreature d) {
         if (d.getAge() > 0) d.setAge(0);
         d.resetLove();
     }
 
-    private static void setField(Class<?> owner, Object target, String name, Object value) {
-        try {
-            Field f = owner.getDeclaredField(name);
-            f.setAccessible(true);
-            f.set(target, value);
-        } catch (ReflectiveOperationException ex) {
-            BodAddon.LOGGER.warn("Could not reset {}.{}: {}", owner.getSimpleName(), name, ex.toString());
-        }
-    }
-
     // --- friendships --------------------------------------------------------------------------
 
-    private static void befriendNearby(ServerPlayer player, DragonBase center) {
+    private static void befriendNearby(ServerPlayer player, FaunaCreature center) {
         AABB box = center.getBoundingBox().inflate(FRIEND_RADIUS);
-        List<DragonBase> group = center.level().getEntitiesOfClass(DragonBase.class, box);
+        List<FaunaCreature> group = Dragons.in(center.level(), box);
         for (int i = 0; i < group.size(); i++) {
             for (int j = i + 1; j < group.size(); j++) DragonFriendships.befriend(group.get(i), group.get(j));
         }

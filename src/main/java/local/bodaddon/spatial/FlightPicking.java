@@ -1,6 +1,7 @@
 package local.bodaddon.spatial;
 
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -35,7 +36,7 @@ public final class FlightPicking {
         Minecraft mc = Minecraft.getInstance();
         SpatialGUIRenderer renderer = SpatialGUIClient.renderer();
         return mc.level != null && mc.player != null && mc.screen != null
-                && mc.player.getVehicle() instanceof DragonBase dragon && dragon.isFlying()
+                && Dragons.of(mc.player.getVehicle()) instanceof FaunaCreature dragon && Dragons.isFlying(dragon)
                 && SpatialGUIClient.isEnabled() && renderer != null && renderer.shouldCapture()
                 && renderer.getHookedScreen() == mc.screen;
     }

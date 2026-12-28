@@ -3,7 +3,8 @@ package local.bodaddon.item;
 import local.bodaddon.Safeguard;
 import java.util.List;
 import local.bodaddon.dragon.DragonFriendships;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -24,10 +25,10 @@ public final class SagefruitItem extends Item {
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
-        if (!(target instanceof DragonBase dragon)) return InteractionResult.PASS;
+        if (!(Dragons.of(target) instanceof FaunaCreature dragon)) return InteractionResult.PASS;
         if (player.level().isClientSide) return InteractionResult.SUCCESS;
-        if (stack.isEmpty() || !dragon.isAlive() || dragon.faunaMind() == null) return InteractionResult.FAIL;
-        if (dragon.ownerId() != null && !player.getUUID().equals(dragon.ownerId())) {
+        if (stack.isEmpty() || !dragon.isAlive() || Dragons.mind(dragon) == null) return InteractionResult.FAIL;
+        if (Dragons.ownerId(dragon) != null && !player.getUUID().equals(Dragons.ownerId(dragon))) {
             player.displayClientMessage(Component.translatable("bodaddon.sagefruit.owner_only"), true);
             return InteractionResult.FAIL;
         }
@@ -53,7 +54,7 @@ public final class SagefruitItem extends Item {
     @SubscribeEvent
     public static void onInteract(PlayerInteractEvent.EntityInteract event) {
         ItemStack stack = event.getItemStack();
-        if (!(stack.getItem() instanceof SagefruitItem fruit) || !(event.getTarget() instanceof DragonBase dragon)) return;
+        if (!(stack.getItem() instanceof SagefruitItem fruit) || !(Dragons.of(event.getTarget()) instanceof FaunaCreature dragon)) return;
         event.setCancellationResult(fruit.interactLivingEntity(stack, event.getEntity(), dragon, event.getHand()));
         event.setCanceled(true);
     }

@@ -1,14 +1,16 @@
 package local.bodaddon.client;
 
 import java.lang.reflect.Method;
-import java.util.EnumMap;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
-import net.magister.liberanimalium.chassis.component.GenotypeComponent;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.liberanimalium.genetics.GeneticsLayer;
 import net.magister.liberanimalium.genetics.Locus;
 import net.magister.liberanimalium.genetics.PaletteDraws;
@@ -36,9 +38,8 @@ final class LiveSlots {
 
     /** The dragon's synced palette draws, or null if it is not a dragon with a genotype on this client. */
     private static PaletteDraws draws(Entity e) {
-        if (!(e instanceof DragonBase d) || !d.hasGenotype()) return null;
-        GenotypeComponent component = d.componentRegistry.get(GenotypeComponent.class);
-        return component == null ? null : component.getPaletteDraws();
+        if (!(Dragons.of(e) instanceof FaunaCreature d) || !Dragons.looks(d).hasGenotype()) return null;
+        return Dragons.looks(d).draws();
     }
 
     /** Changes whenever any look draw changes, so the screen knows to recompute. */
@@ -51,21 +52,21 @@ final class LiveSlots {
     static Set<String> compute(Entity e) {
         PaletteDraws draws = draws(e);
         if (draws == null) return null;
-        DragonBase dragon = (DragonBase) e;
+        FaunaCreature dragon = (FaunaCreature) e;
         try {
-            SpeciesGeneticsConfig cfg = SpeciesGeneticsConfigRegistry.getConfig(dragon.speciesId());
+            SpeciesGeneticsConfig cfg = SpeciesGeneticsConfigRegistry.getConfig(Dragons.species(dragon));
             PaletteLayerResolver resolver = new PaletteLayerResolver();
             init();
-            Map<Locus, Integer> consumed = new EnumMap<>(Locus.class);
+            Map<Locus, Integer> consumed = new HashMap<>();
             Set<String> live = new HashSet<>();
-            for (GeneticsLayer layer : GeneticsLayer.getLayersInRenderOrder()) {
+            for (GeneticsLayer layer : inRenderOrder(cfg)) {
                 if (!resolver.shouldRenderLayer(layer, cfg) || layer.usesNativeTexture()) continue;
                 Locus structure = layer.getStructureLocus();
                 Locus color = layer.getColorLocus();
                 int expressions = structure == null ? 1 : cfg.getExpressionCount(structure);
                 int reserved = structure == null ? 0 : draws.channels(structure, cfg);
                 for (int expression = 0; expression < expressions; expression++) {
-                    ResourceLocation texture = resolver.getGrayscaleTexture(layer, dragon.getGenotype(), cfg, dragon.speciesId(), expression, draws);
+                    ResourceLocation texture = resolver.getGrayscaleTexture(layer, Dragons.looks(dragon).genotype(), cfg, Dragons.species(dragon), expression, draws);
                     if (texture == null) continue;
                     boolean[] active = activeChannels(texture);
                     if (active == null) continue;
@@ -80,6 +81,10 @@ final class LiveSlots {
         } catch (ReflectiveOperationException | RuntimeException ex) {
             return null;
         }
+    }
+
+    private static List<GeneticsLayer> inRenderOrder(SpeciesGeneticsConfig cfg) {
+        return cfg.layout().layers().stream().sorted(Comparator.comparingInt(GeneticsLayer::renderOrder)).toList();
     }
 
     private static void init() throws ReflectiveOperationException {

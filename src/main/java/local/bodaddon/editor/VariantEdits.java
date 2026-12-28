@@ -11,9 +11,11 @@ import local.bodaddon.BodAddonConfig;
 import net.magister.liberanimalium.genetics.GeneticsSpawner;
 import net.magister.liberanimalium.genetics.config.SpeciesGeneticsConfig;
 import net.magister.liberanimalium.genetics.config.SpeciesGeneticsConfigRegistry;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
-import net.magister.liberanimalium.chassis.component.GenotypeComponent;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
+import net.magister.liberanimalium.core.SpeciesKey;
 import net.magister.liberanimalium.genetics.Locus;
+import net.magister.liberanimalium.genetics.LocusLayout;
 import net.magister.liberanimalium.genetics.PaletteDraws;
 import net.magister.liberanimalium.genetics.PalettePoolRegistry;
 import net.minecraft.nbt.CompoundTag;
@@ -41,13 +43,13 @@ public final class VariantEdits {
     private VariantEdits() {}
 
     /** Every row, all options free: the creative editor. */
-    public static VariantRow[] rows(DragonBase d) { return rows(d, -1); }
+    public static VariantRow[] rows(FaunaCreature d) { return rows(d, -1); }
 
     /**
      * Rows for the sketchbook. {@code bond} is the owner's bond with the dragon (0 to 1000); options of a rarity that needs more
      * are marked with the bond they need. A negative bond marks nothing.
      */
-    public static VariantRow[] rows(DragonBase d, int bond) {
+    public static VariantRow[] rows(FaunaCreature d, int bond) {
         return rowsOf(d).stream().map(r -> new VariantRow(
             r.locus().getDisplayName(),
             r.locus().name(),
@@ -56,11 +58,11 @@ public final class VariantEdits {
             r.options().stream().map(VariantEdits::prettify).toArray(String[]::new),
             r.options().stream().map(ResourceLocation::toString).toArray(String[]::new),
             r.current(),
-            bondNeeded(d.speciesId(), r, bond))).toArray(VariantRow[]::new);
+            bondNeeded(Dragons.species(d), r, bond))).toArray(VariantRow[]::new);
     }
 
     /** For each option of a row, the bond (0 to 100) still missing before it may be chosen, else 0. The shown option is always free. */
-    private static int[] bondNeeded(String species, Row row, int bond) {
+    private static int[] bondNeeded(SpeciesKey species, Row row, int bond) {
         int[] needed = new int[row.options().size()];
         if (bond < 0) return needed;
         Map<String, List<ResourceLocation>> pool = PalettePoolRegistry.getPoolMap(species, row.locus().name());
@@ -103,30 +105,30 @@ public final class VariantEdits {
     }
 
     /** Every row's showing palette. */
-    public static List<Look> snapshot(DragonBase d) {
+    public static List<Look> snapshot(FaunaCreature d) {
         List<Look> looks = new ArrayList<>();
         for (Row row : rowsOf(d)) looks.add(new Look(row.locus().name(), row.slot(), row.options().get(row.current())));
         return looks;
     }
 
     /** Everything the dragon's look is made of, hidden palettes included: what Revert puts back. */
-    static CompoundTag saveDraws(DragonBase d) {
-        return d.componentRegistry.get(GenotypeComponent.class).getPaletteDraws().toNBT();
+    static CompoundTag saveDraws(FaunaCreature d) {
+        return Dragons.looks(d).draws().toNBT(layout(d));
     }
 
     /** Puts an earlier look back whatever the bond is: the dragon was already wearing it. */
-    static void restoreDraws(DragonBase d, CompoundTag draws) {
-        d.setGenotypeAndDraws(d.getGenotype(), PaletteDraws.fromNBT(draws));
+    static void restoreDraws(FaunaCreature d, CompoundTag draws) {
+        Dragons.looks(d).set(Dragons.looks(d).genotype(), PaletteDraws.fromNBT(draws, layout(d)));
     }
 
     /** Applies a saved look. Parts the bond has not unlocked are counted instead of applied. Returns {applied, locked}. */
-    static int[] paste(DragonBase d, List<Look> looks, int bond) {
+    static int[] paste(FaunaCreature d, List<Look> looks, int bond) {
         int applied = 0;
         int locked = 0;
         for (Look look : looks) {
             for (Row row : rowsOf(d)) {
                 if (!matches(row, look) || row.options().get(row.current()).equals(look.palette())) continue;
-                if (bondNeeded(d.speciesId(), row, bond)[row.options().indexOf(look.palette())] > 0) locked++;
+                if (bondNeeded(Dragons.species(d), row, bond)[row.options().indexOf(look.palette())] > 0) locked++;
                 else if (apply(d, row, look.palette())) applied++;
             }
         }
@@ -137,7 +139,7 @@ public final class VariantEdits {
         return row.locus().name().equals(look.locus()) && row.slot() == look.slot() && row.options().contains(look.palette());
     }
 
-    public static void set(DragonBase d, int rowIndex, int option) {
+    public static void set(FaunaCreature d, int rowIndex, int option) {
         List<Row> rows = rowsOf(d);
         if (rowIndex < 0 || rowIndex >= rows.size()) return;
         Row row = rows.get(rowIndex);
@@ -146,27 +148,26 @@ public final class VariantEdits {
     }
 
     /** The sketchbook's edit: refused unless the owner's {@code bond} (0 to 1000) unlocks the option's rarity. */
-    static boolean set(DragonBase d, String locus, int slot, ResourceLocation choice, int bond) {
+    static boolean set(FaunaCreature d, String locus, int slot, ResourceLocation choice, int bond) {
         for (Row row : rowsOf(d)) {
             if (row.locus().name().equals(locus) && row.slot() == slot && row.options().contains(choice)) {
-                if (bondNeeded(d.speciesId(), row, bond)[row.options().indexOf(choice)] > 0) return false;
+                if (bondNeeded(Dragons.species(d), row, bond)[row.options().indexOf(choice)] > 0) return false;
                 return apply(d, row, choice);
             }
         }
         return false;
     }
 
-    private static boolean apply(DragonBase d, Row row, ResourceLocation choice) {
-        GenotypeComponent component = d.componentRegistry.get(GenotypeComponent.class);
-        if (component == null || component.getPaletteDraws() == null) return false;
+    private static boolean apply(FaunaCreature d, Row row, ResourceLocation choice) {
+        PaletteDraws draws = Dragons.looks(d).draws();
+        if (draws == null) return false;
 
-        PaletteDraws draws = component.getPaletteDraws();
         if (row.locus().getCategory() == Locus.LocusCategory.COLOR) {
             draws.setColorDraw(row.locus(), row.slot(), choice, choice);
         } else {
             draws.setStructureDraw(row.locus(), row.slot(), choice, choice, null);
         }
-        d.setGenotypeAndDraws(d.getGenotype(), draws);   // re-applies and re-syncs the look to clients
+        Dragons.looks(d).set(Dragons.looks(d).genotype(), draws);   // re-applies and re-syncs the look to clients
         return true;
     }
 
@@ -175,28 +176,32 @@ public final class VariantEdits {
      * and nothing to save an edit into. Roll draws for it once (server side only; they sync to clients and are saved
      * with the dragon from then on), keeping its genotype untouched.
      */
-    private static void ensureDraws(DragonBase d, GenotypeComponent component) {
-        if (component == null || component.getPaletteDraws() != null || !d.hasGenotype() || d.level().isClientSide) return;
+    private static void ensureDraws(FaunaCreature d) {
+        if (Dragons.looks(d).draws() != null || !Dragons.looks(d).hasGenotype() || d.level().isClientSide) return;
         try {
-            SpeciesGeneticsConfig config = SpeciesGeneticsConfigRegistry.getConfig(d.speciesId());
-            PaletteDraws rolled = new GeneticsSpawner(d.getRandom()).generateWildGenotype(config, d.speciesId()).paletteDraws;
-            d.setGenotypeAndDraws(d.getGenotype(), rolled);
+            SpeciesGeneticsConfig config = SpeciesGeneticsConfigRegistry.getConfig(Dragons.species(d));
+            PaletteDraws rolled = new GeneticsSpawner(d.getRandom()).generateWildGenotype(config, Dragons.species(d)).paletteDraws;
+            Dragons.looks(d).set(Dragons.looks(d).genotype(), rolled);
         } catch (RuntimeException ex) {
             BodAddon.LOGGER.warn("Could not create palette draws for {}: {}", d, ex.toString());
         }
     }
 
-    private static List<Row> rowsOf(DragonBase d) {
+    /** The species' own list of colours and patterns, and the order they are saved in. */
+    private static LocusLayout layout(FaunaCreature d) {
+        return SpeciesGeneticsConfigRegistry.getConfig(Dragons.species(d)).layout();
+    }
+
+    private static List<Row> rowsOf(FaunaCreature d) {
         List<Row> rows = new ArrayList<>();
-        GenotypeComponent component = d.componentRegistry.get(GenotypeComponent.class);
-        ensureDraws(d, component);
-        if (component == null || !d.hasGenotype() || component.getPaletteDraws() == null) return rows;
+        ensureDraws(d);
+        PaletteDraws draws = Dragons.looks(d).draws();
+        if (!Dragons.looks(d).hasGenotype() || draws == null) return rows;
         try {
-            PaletteDraws draws = component.getPaletteDraws();
-            for (Locus locus : Locus.values()) {
+            for (Locus locus : layout(d).loci()) {
                 Locus.LocusCategory cat = locus.getCategory();
                 if (cat != Locus.LocusCategory.COLOR && cat != Locus.LocusCategory.STRUCTURE) continue;
-                List<ResourceLocation> options = options(d.speciesId(), locus);
+                List<ResourceLocation> options = options(Dragons.species(d), locus);
                 if (options.size() < 2) continue;
                 List<Integer> slots = new ArrayList<>();
                 for (int slot = 0; slot < MAX_SLOTS; slot++) {
@@ -219,7 +224,7 @@ public final class VariantEdits {
         return rows;
     }
 
-    private static List<ResourceLocation> options(String species, Locus locus) {
+    private static List<ResourceLocation> options(SpeciesKey species, Locus locus) {
         Map<String, List<ResourceLocation>> pool = PalettePoolRegistry.getPoolMap(species, locus.name());
         if (pool == null) return List.of();
         Set<ResourceLocation> out = new LinkedHashSet<>();

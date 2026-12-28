@@ -5,8 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "WorldScreenRendererMixin",
-    "RenderUtilMixin",
-    "DragonPaintMixin"
+    "RenderUtilMixin"
   ],
   "injectors": {
     "defaultRequire": 0

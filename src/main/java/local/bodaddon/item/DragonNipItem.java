@@ -4,7 +4,8 @@ import local.bodaddon.Safeguard;
 import java.util.List;
 import local.bodaddon.ModEffects;
 import local.bodaddon.editor.DragonEdits;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -30,14 +31,14 @@ public final class DragonNipItem extends Item {
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
-        if (!(target instanceof DragonBase dragon)) return InteractionResult.PASS;
+        if (!(Dragons.of(target) instanceof FaunaCreature dragon)) return InteractionResult.PASS;
         if (player.level().isClientSide) return InteractionResult.SUCCESS;
         return Safeguard.call(Safeguard.Feature.DRAGON_NIP, () -> calm(stack, player, dragon), InteractionResult.FAIL);
     }
 
-    private InteractionResult calm(ItemStack stack, Player player, DragonBase dragon) {
-        if (stack.isEmpty() || !dragon.isAlive() || dragon.faunaMind() == null) return InteractionResult.FAIL;
-        if (dragon.ownerId() != null && !player.getUUID().equals(dragon.ownerId())) {
+    private InteractionResult calm(ItemStack stack, Player player, FaunaCreature dragon) {
+        if (stack.isEmpty() || !dragon.isAlive() || Dragons.mind(dragon) == null) return InteractionResult.FAIL;
+        if (Dragons.ownerId(dragon) != null && !player.getUUID().equals(Dragons.ownerId(dragon))) {
             player.displayClientMessage(Component.translatable("bodaddon.nip.owner_only"), true);
             return InteractionResult.FAIL;
         }
@@ -49,8 +50,8 @@ public final class DragonNipItem extends Item {
         applyCalming(dragon);
         dragon.setTarget(null);
         dragon.setLastHurtByMob(null);
-        var engagement = dragon.faunaMind().engagement();
-        if (engagement != null) engagement.reset(dragon.faunaMind().handle());
+        var engagement = Dragons.mind(dragon).engagement();
+        if (engagement != null) engagement.reset(Dragons.mind(dragon).handle());
         if (!player.getAbilities().instabuild) stack.shrink(1);
         ServerLevel level = (ServerLevel) player.level();
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, dragon.getX(), dragon.getEyeY(), dragon.getZ(), 8, 0.5, 0.3, 0.5, 0.02);
@@ -65,7 +66,7 @@ public final class DragonNipItem extends Item {
         tooltip.add(Component.translatable("item.bodaddon.dragon_nip.desc2").withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
-    private static void applyCalming(DragonBase dragon) {
+    private static void applyCalming(FaunaCreature dragon) {
         dragon.getPersistentData().putBoolean(APPLIED_KEY, true);
         DragonEdits.applyTraits(dragon);
     }
@@ -73,7 +74,7 @@ public final class DragonNipItem extends Item {
     @SubscribeEvent
     public static void onInteract(PlayerInteractEvent.EntityInteract event) {
         ItemStack stack = event.getItemStack();
-        if (!(stack.getItem() instanceof DragonNipItem nip) || !(event.getTarget() instanceof DragonBase dragon)) return;
+        if (!(stack.getItem() instanceof DragonNipItem nip) || !(Dragons.of(event.getTarget()) instanceof FaunaCreature dragon)) return;
         // The dragon's own interaction handlers can consume the click before Item.interactLivingEntity runs.
         event.setCancellationResult(nip.interactLivingEntity(stack, event.getEntity(), dragon, event.getHand()));
         event.setCanceled(true);
@@ -81,13 +82,13 @@ public final class DragonNipItem extends Item {
 
     @SubscribeEvent
     public static void beforeTick(EntityTickEvent.Pre event) {
-        if (event.getEntity() instanceof DragonBase dragon && dragon.level() instanceof ServerLevel
+        if (Dragons.of(event.getEntity()) instanceof FaunaCreature dragon && dragon.level() instanceof ServerLevel
             && dragon.hasEffect(ModEffects.CALMED)) Safeguard.run(Safeguard.Feature.DRAGON_NIP, () -> applyCalming(dragon));
     }
 
     @SubscribeEvent
     public static void afterTick(EntityTickEvent.Post event) {
-        if (event.getEntity() instanceof DragonBase dragon && dragon.level() instanceof ServerLevel
+        if (Dragons.of(event.getEntity()) instanceof FaunaCreature dragon && dragon.level() instanceof ServerLevel
             && dragon.getPersistentData().getBoolean(APPLIED_KEY) && !dragon.hasEffect(ModEffects.CALMED)) {
             dragon.getPersistentData().remove(APPLIED_KEY);
             Safeguard.run(Safeguard.Feature.DRAGON_NIP, () -> DragonEdits.applyTraits(dragon));

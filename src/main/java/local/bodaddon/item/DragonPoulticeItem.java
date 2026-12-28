@@ -6,7 +6,8 @@ import local.bodaddon.editor.DragonEdits;
 import net.minecraft.ChatFormatting;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -32,7 +33,7 @@ public final class DragonPoulticeItem extends DragonCareItem {
     }
 
     @Override
-    protected boolean apply(ServerLevel level, Player player, DragonBase dragon) {
+    protected boolean apply(ServerLevel level, Player player, FaunaCreature dragon) {
         if (!DragonEdits.isInjured(dragon)) {
             player.displayClientMessage(Component.translatable("bodaddon.care.not_injured"), true);
             return false;
@@ -51,12 +52,12 @@ public final class DragonPoulticeItem extends DragonCareItem {
 
     @SubscribeEvent
     public static void onTick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof DragonBase dragon) || !(dragon.level() instanceof ServerLevel level)) return;
+        if (!(Dragons.of(event.getEntity()) instanceof FaunaCreature dragon) || !(dragon.level() instanceof ServerLevel level)) return;
         int remaining = dragon.getPersistentData().getInt(TREATMENT_KEY);
         if (remaining > 0) Safeguard.run(Safeguard.Feature.DRAGON_CARE, () -> treat(level, dragon, remaining));
     }
 
-    private static void treat(ServerLevel level, DragonBase dragon, int remaining) {
+    private static void treat(ServerLevel level, FaunaCreature dragon, int remaining) {
         if (!dragon.isAlive() || !DragonEdits.isInjured(dragon)) {
             dragon.getPersistentData().remove(TREATMENT_KEY);
         } else if (remaining > 1) {

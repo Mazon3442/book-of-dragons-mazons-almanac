@@ -1,15 +1,17 @@
 package local.bodaddon.compat;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
-import dev.beyondthebond.DragonProfile;
 import local.bodaddon.dragon.DragonFood;
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -22,7 +24,7 @@ public final class BeyondTheBondGameTests {
     /** The trough and chest feeding serve a dragon the food it loves first, and never the food it hates. */
     @GameTest(template = "empty")
     public static void feedersFollowADragonsTastes(GameTestHelper helper) {
-        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
         List<ItemStack> foods = new ArrayList<>();
         for (Item item : BuiltInRegistries.ITEM) {
             ItemStack stack = new ItemStack(item);
@@ -47,8 +49,16 @@ public final class BeyondTheBondGameTests {
     }
 
     /** Only called when Beyond the Bond is installed, so its classes are never touched otherwise. */
-    private static void setTaste(DragonBase dragon, ItemStack food, int rating) {
-        DragonProfile.getOrCreate(dragon).getCompound("preferences").getCompound("food")
+    private static void setTaste(FaunaCreature dragon, ItemStack food, int rating) {
+        CompoundTag profile;
+        try {
+            Method getOrCreate = Arrays.stream(Class.forName("dev.beyondthebond.DragonProfile").getMethods())
+                .filter(m -> m.getName().equals("getOrCreate") && m.getParameterCount() == 1).findFirst().orElseThrow();
+            profile = (CompoundTag) getOrCreate.invoke(null, dragon);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        profile.getCompound("preferences").getCompound("food")
             .putInt(BuiltInRegistries.ITEM.getKey(food.getItem()).toString(), rating);
     }
 }

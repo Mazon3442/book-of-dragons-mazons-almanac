@@ -28,23 +28,11 @@ public final class SelfCheckGameTests {
         helper.succeed();
     }
 
-    /** Painting hooks FAUNA's renderer and reads its models. Losing either switches off painting, and leaves the Dragon Editor on. */
-    @GameTest(template = "empty")
-    public static void aChangedRendererSwitchesOffOnlyPainting(GameTestHelper helper) throws IOException {
-        for (String gone : new String[] {"net/magister/liberanimalium/render/FaunaRenderer.getTextureLocationCached",
-                "net/magister/liberanimalium/render/CompiledBodies.of"}) {
-            SelfCheck.Report report = SelfCheck.check(false, BeyondTheBond.loaded(), Set.of(gone));
-            helper.assertTrue(report.broken().keySet().equals(Set.of(Safeguard.Feature.PAINTING)),
-                "Without " + gone + " only painting is affected: " + report.broken().keySet());
-        }
-        helper.succeed();
-    }
-
     /** One missing method switches off exactly the features that reach it, before they run, and nothing else. */
     @GameTest(template = "empty")
     public static void aMissingMethodSwitchesOffOnlyTheFeaturesThatUseIt(GameTestHelper helper) throws IOException {
         SelfCheck.Report report = SelfCheck.check(false, BeyondTheBond.loaded(),
-            Set.of("net/magister/bookofdragons/entity/base/dragon/DragonBase.isFavoriteFood"));
+            Set.of("net/magister/liberanimalium/body/gameplay/SpeciesGameplayProfile.favoriteFoods"));
         helper.assertTrue(report.missing().size() == 1, "Exactly the pretend-missing method is reported: " + report.missing());
         helper.assertTrue(report.broken().keySet().equals(Set.of(Safeguard.Feature.CHEST_FEEDING, Safeguard.Feature.TROUGH)),
             "Only chest feeding and the Trough pick favorite foods, so only they are affected: " + report.broken().keySet());
@@ -58,7 +46,7 @@ public final class SelfCheckGameTests {
         }
 
         SelfCheck.Lookup lookup = new SelfCheck.Lookup();
-        String dragon = "net/magister/bookofdragons/entity/base/dragon/DragonBase";
+        String dragon = "net/magister/liberanimalium/chassis/FaunaCreature";
         helper.assertTrue(lookup.find(dragon, "isTame", "()Z", false) == null, "A real method is found");
         helper.assertTrue(lookup.find(dragon, "getHealth", "()F", false) == null, "A method inherited from Minecraft is found");
         helper.assertTrue(lookup.find(dragon, "isTame", "(I)Z", false) != null, "A changed signature counts as missing");

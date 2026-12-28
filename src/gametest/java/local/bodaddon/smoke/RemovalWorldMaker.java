@@ -24,8 +24,8 @@ import local.bodaddon.stable.PlateData;
 import local.bodaddon.trough.FeedingTroughBlock;
 import local.bodaddon.trough.FeedingTroughBlockEntity;
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
-import net.magister.liberanimalium.chassis.component.CommandComponent;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.liberanimalium.chassis.component.command.Stance;
 import net.magister.liberanimalium.roost.RoostBlockEntity;
 import net.minecraft.client.Minecraft;
@@ -146,16 +146,16 @@ public final class RemovalWorldMaker {
         int[] x = {-12};
         BiConsumer<String, Feature> make = (label, feature) -> make(level, player, label, ModEntities.TERRIBLE_TERROR.get(), x, feature);
 
-        make.accept("control-tamed", d -> d.adopt(player.getUUID()));
+        make.accept("control-tamed", d -> Dragons.adopt(d, player.getUUID()));
         make(level, player, "control-wild", ModEntities.TERRIBLE_TERROR.get(), x, d -> { });
         make.accept("sketchbook-variants", d -> {
-            d.adopt(player.getUUID());
+            Dragons.adopt(d, player.getUUID());
             int rows = VariantEdits.rows(d).length;
             if (rows == 0) notes.add("sketchbook-variants: no variant rows to edit");
             for (int row = 0; row < rows; row++) VariantEdits.set(d, row, 1);
         });
         make.accept("editor-health-gene", d -> {
-            d.adopt(player.getUUID());
+            Dragons.adopt(d, player.getUUID());
             var steps = GeneEdits.healthSteps(d);
             if (steps.health().length == 0) notes.add("editor-health-gene: no health steps");
             GeneEdits.setHealthStep(d, Math.max(0, steps.health().length - 1));
@@ -173,36 +173,40 @@ public final class RemovalWorldMaker {
         });
         make(level, player, "nip-wild", ModEntities.TERRIBLE_TERROR.get(), x, d -> use(player, d, new ItemStack(ModItems.DRAGON_NIP.get())));
         make.accept("nip-tamed", d -> {
-            d.adopt(player.getUUID());
+            Dragons.adopt(d, player.getUUID());
             use(player, d, new ItemStack(ModItems.DRAGON_NIP.get()));
         });
         make.accept("sagefruit", d -> {
-            d.adopt(player.getUUID());
+            Dragons.adopt(d, player.getUUID());
             use(player, d, new ItemStack(ModItems.SAGEFRUIT.get()));
         });
         make.accept("treat", d -> {
-            d.adopt(player.getUUID());
+            Dragons.adopt(d, player.getUUID());
             use(player, d, new ItemStack(ModItems.DRAGON_TREAT.get()));
         });
         make.accept("poultice", d -> {
-            d.adopt(player.getUUID());
+            Dragons.adopt(d, player.getUUID());
             d.getPersistentData().putInt("bodaddon_poultice_ticks", 1000);
         });
         make.accept("grudge", d -> {
-            d.adopt(player.getUUID());
-            var social = d.faunaMind().knowledge().social();
+            Dragons.adopt(d, player.getUUID());
+            var social = Dragons.mind(d).knowledge().social();
             social.angerTo(player.getUUID(), 0.7F, social.remembered(player.getUUID()).ritual());
         });
         make(level, player, "chest-almanac-items", ModEntities.GRONCKLE.get(), x, d -> {
-            d.adopt(player.getUUID());
-            var inventory = d.getInventory();
-            if (inventory == null || inventory.getContainerSize() < 4) {
+            Dragons.adopt(d, player.getUUID());
+            var worn = net.magister.liberanimalium.equip.Equipment.of(d);
+            worn.wear(new ItemStack(net.minecraft.world.item.Items.SADDLE));
+            ItemStack chest = new ItemStack(net.minecraft.world.item.Items.CHEST);
+            worn.put(worn.fit(chest), chest);
+            var inventory = Dragons.inventory(d);   // the chest's own slots start at 2
+            if (inventory == null || inventory.getContainerSize() < 5) {
                 notes.add("chest-almanac-items: no chest inventory");
                 return;
             }
-            inventory.setItem(1, new ItemStack(ModItems.DRAGON_TREAT.get(), 5));
-            inventory.setItem(2, new ItemStack(ModItems.COOKED_EEL.get(), 3));
-            inventory.setItem(3, new ItemStack(ModItems.SKETCHBOOK_PAGE.get()));
+            inventory.setItem(2, new ItemStack(ModItems.DRAGON_TREAT.get(), 5));
+            inventory.setItem(3, new ItemStack(ModItems.COOKED_EEL.get(), 3));
+            inventory.setItem(4, new ItemStack(ModItems.SKETCHBOOK_PAGE.get()));
         });
         make(level, player, "nightmare-edited", ModEntities.MONSTROUSNIGHTMARE.get(), x, d -> {
             act(player, d, EditAction.TAME, 0, 0);
@@ -228,10 +232,10 @@ public final class RemovalWorldMaker {
             t.linkStable(roost);
             t.setItem(0, new ItemStack(net.minecraft.world.item.Items.COOKED_COD, 16));
         }
-        DragonBase dragon = spawn(level, ModEntities.TERRIBLE_TERROR.get(), roost.offset(1, 0, 2));
-        dragon.adopt(player.getUUID());
-        dragon.getNeedsSystem().setFoodLevel(100);
-        dragon.componentRegistry.get(CommandComponent.class).setCommandForced(Stance.STAY, Stance.STAY.defaultModifier());
+        FaunaCreature dragon = spawn(level, ModEntities.TERRIBLE_TERROR.get(), roost.offset(1, 0, 2));
+        Dragons.adopt(dragon, player.getUUID());
+        Dragons.needs(dragon).setFoodLevel(100);
+        net.magister.liberanimalium.body.keeping.Orders.of(dragon).setCommandForced(Stance.STAY, Stance.STAY.defaultModifier());
         var roostEntity = (RoostBlockEntity) level.getBlockEntity(roost);
         roostEntity.setPlacedBy(player.getUUID());
         String refusal = roostEntity.assign(dragon);
@@ -240,11 +244,11 @@ public final class RemovalWorldMaker {
     }
 
     private interface Feature {
-        void apply(DragonBase dragon) throws Exception;
+        void apply(FaunaCreature dragon) throws Exception;
     }
 
-    private static void make(ServerLevel level, ServerPlayer player, String label, EntityType<? extends DragonBase> type, int[] x, Feature feature) {
-        DragonBase dragon = spawn(level, type, origin.offset(x[0], 0, 5));
+    private static void make(ServerLevel level, ServerPlayer player, String label, EntityType<? extends FaunaCreature> type, int[] x, Feature feature) {
+        FaunaCreature dragon = spawn(level, type, origin.offset(x[0], 0, 5));
         x[0] += 3;
         try {
             feature.apply(dragon);
@@ -254,19 +258,19 @@ public final class RemovalWorldMaker {
         dragons.put(label, dragon.getUUID());
     }
 
-    private static DragonBase spawn(ServerLevel level, EntityType<? extends DragonBase> type, BlockPos at) {
-        DragonBase dragon = type.create(level);
+    private static FaunaCreature spawn(ServerLevel level, EntityType<? extends FaunaCreature> type, BlockPos at) {
+        FaunaCreature dragon = type.create(level);
         dragon.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         dragon.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.COMMAND, null);
         level.addFreshEntity(dragon);
         return dragon;
     }
 
-    private static void act(ServerPlayer player, DragonBase dragon, EditAction action, int index, float value) {
+    private static void act(ServerPlayer player, FaunaCreature dragon, EditAction action, int index, float value) {
         DragonEdits.handle(player, new EditorPayloads.Act(dragon.getId(), action, index, value));
     }
 
-    private static void use(ServerPlayer player, DragonBase dragon, ItemStack stack) {
+    private static void use(ServerPlayer player, FaunaCreature dragon, ItemStack stack) {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         var result = stack.getItem().interactLivingEntity(stack, player, dragon, InteractionHand.MAIN_HAND);
         if (!result.consumesAction()) notes.add(BuiltInRegistries.ITEM.getKey(stack.getItem()) + " was refused by " + dragon.getName().getString());

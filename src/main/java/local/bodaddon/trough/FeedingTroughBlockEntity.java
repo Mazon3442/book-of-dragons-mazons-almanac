@@ -4,7 +4,8 @@ import local.bodaddon.Safeguard;
 import local.bodaddon.BodAddonConfig;
 import local.bodaddon.ModBlocks;
 import local.bodaddon.dragon.DragonFood;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.liberanimalium.fauna.api.Order;
 import net.magister.liberanimalium.roost.RoostBlockEntity;
 import net.magister.liberanimalium.chassis.component.simulation.FaunaNeedsSystem;
@@ -88,7 +89,7 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
 
     /** A hungry dragon in reach makes the trough set one food item from its diet on top of itself. */
     private void startLure(ServerLevel server, BlockState state) {
-        for (DragonBase dragon : served(server, state)) {
+        for (FaunaCreature dragon : served(server, state)) {
             if (!hungry(dragon)) continue;
             ItemStack stack = bestFoodFor(dragon);
             if (stack.isEmpty()) continue;
@@ -121,9 +122,9 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
             setChanged();
             return;
         }
-        DragonBase eater = null;
-        for (DragonBase dragon : served(server, state)) {
-            if (dragon.isEating()) return;   // somebody is mid-meal: leave it be
+        FaunaCreature eater = null;
+        for (FaunaCreature dragon : served(server, state)) {
+            if (Dragons.isEating(dragon)) return;   // somebody is mid-meal: leave it be
             if (hungry(dragon) && mayWalk(dragon) && DragonFood.appeal(dragon, item.getItem()) > 0
                 && (eater == null || dragon.distanceToSqr(item) < eater.distanceToSqr(item))) eater = dragon;
         }
@@ -131,7 +132,7 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
             double dx = eater.getX() - item.getX(), dz = eater.getZ() - item.getZ();
             double reach = eater.getBbWidth() * 0.5 + 2.0;
             if (dx * dx + dz * dz <= reach * reach) {
-                eater.startEating(item);
+                Dragons.startEating(eater, item);
                 return;
             }
             if (lureAge < LURE_TICKS) {
@@ -155,10 +156,10 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
 
     /** Fallback for dragons that never came: apply a meal straight away, with a quiet eating sound. */
     private void feedDirect(ServerLevel server, BlockState state) {
-        for (DragonBase dragon : served(server, state)) {
+        for (FaunaCreature dragon : served(server, state)) {
             if (!hungry(dragon)) continue;
             ItemStack food = bestFoodFor(dragon);
-            if (food.isEmpty() || !dragon.getNeedsSystem().eat(food)) continue;
+            if (food.isEmpty() || !Dragons.needs(dragon).eat(food)) continue;
             server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, food), dragon.getX(), dragon.getEyeY(), dragon.getZ(), 8, 0.3, 0.2, 0.3, 0.05);
             server.playSound(null, dragon.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.35F, 1.0F);
             food.shrink(1);   // eat() applies the meal but leaves the stack to the caller, as the dragon's own feeding does
@@ -177,7 +178,7 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
             }
         }
         lines.add(Component.translatable("bodaddon.trough.status.store", used, SIZE, count));
-        List<DragonBase> dragons = served(server, getBlockState());
+        List<FaunaCreature> dragons = served(server, getBlockState());
         if (stableRoost != null) {
             lines.add(Component.translatable("bodaddon.trough.status.stable", stableRoost.getX(), stableRoost.getY(), stableRoost.getZ()));
         }
@@ -188,8 +189,8 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
         }
         lines.add(Component.translatable("bodaddon.trough.status.dragons", dragons.size()));
         for (int i = 0; i < dragons.size() && i < MAX_STATUS_DRAGONS; i++) {
-            DragonBase dragon = dragons.get(i);
-            FaunaNeedsSystem needs = dragon.getNeedsSystem();
+            FaunaCreature dragon = dragons.get(i);
+            FaunaNeedsSystem needs = Dragons.needs(dragon);
             if (needs == null) continue;
             long food = Math.round(needs.getFoodLevel());
             String key = needs.getFoodLevel() >= HUNGRY_BELOW ? "full"
@@ -207,14 +208,14 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
      * ridden, or told to stay or follow: the trough must not pull a dragon away from its rider, its post or its owner. Nor one
      * that is asleep, down or in a fight. Those are fed in place once the lure runs out (see feedDirect).
      */
-    static boolean mayWalk(DragonBase dragon) {
-        return !dragon.isVehicle() && !dragon.asleep() && !dragon.getSyncedIsIncapacitated() && dragon.getTarget() == null
-            && (!dragon.isTame() || dragon.order() == Order.FREE);
+    static boolean mayWalk(FaunaCreature dragon) {
+        return !dragon.isVehicle() && !Dragons.asleep(dragon) && !Dragons.incapacitated(dragon) && dragon.getTarget() == null
+            && (!dragon.isTame() || Dragons.order(dragon) == Order.FREE);
     }
 
-    private static boolean hungry(DragonBase dragon) {
-        FaunaNeedsSystem needs = dragon.getNeedsSystem();
-        return needs != null && !dragon.isEating() && needs.getFoodLevel() < HUNGRY_BELOW;
+    private static boolean hungry(FaunaCreature dragon) {
+        FaunaNeedsSystem needs = Dragons.needs(dragon);
+        return needs != null && !Dragons.isEating(dragon) && needs.getFoodLevel() < HUNGRY_BELOW;
     }
 
     /**
@@ -222,17 +223,17 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
      * tamed dragons assigned to that roost within the stable's reach of it, and none while the roost is unloaded. If the roost
      * has been broken, the link is dropped and it is an ordinary trough again.
      */
-    List<DragonBase> served(ServerLevel server, BlockState state) {
-        if (stableRoost == null) return server.getEntitiesOfClass(DragonBase.class, area(state));
+    List<FaunaCreature> served(ServerLevel server, BlockState state) {
+        if (stableRoost == null) return Dragons.in(server, area(state));
         if (!server.isLoaded(stableRoost)) return List.of();
         if (!(server.getBlockEntity(stableRoost) instanceof RoostBlockEntity roost)) {
             stableRoost = null;
             setChanged();
-            return server.getEntitiesOfClass(DragonBase.class, area(state));
+            return Dragons.in(server, area(state));
         }
         double reach = BodAddonConfig.STABLE_RADIUS.get();
         Vec3 center = stableRoost.getCenter();
-        return server.getEntitiesOfClass(DragonBase.class, new AABB(stableRoost).inflate(reach),
+        return Dragons.in(server, new AABB(stableRoost).inflate(reach),
             dragon -> dragon.isTame() && dragon.distanceToSqr(center) <= reach * reach && roost.root().holds(dragon.getUUID()));
     }
 
@@ -260,7 +261,7 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
     }
 
     /** The stack in the trough this dragon likes best among foods it will eat, or empty. */
-    private ItemStack bestFoodFor(DragonBase dragon) {
+    private ItemStack bestFoodFor(FaunaCreature dragon) {
         return DragonFood.best(dragon, items);
     }
 
