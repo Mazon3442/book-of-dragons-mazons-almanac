@@ -2,9 +2,9 @@
 
 All notable changes to Book of Dragons: Mazon's Almanac. Newest first.
 
-## 0.7.0
+## 0.6.5
 
-An update for the new Book of Dragons, and a round of fixes for stables, troughs and the Sketchbook. **Needs Book of Dragons 1.4.3 and FAUNA Engine 1.4**, which were rebuilt so deeply that older Almanac versions can't run with them. Tested against both with NeoForge 21.1.268, and in the full game client with Spatial GUI 1.13.2. Update the server and every player together: 0.7.0 can't connect to 0.6.4 or older.
+An update for the new Book of Dragons, and a round of fixes for stables, troughs and the Sketchbook. **Needs Book of Dragons 1.4.3 and FAUNA Engine 1.4**, which were rebuilt so deeply that older Almanac versions can't run with them. Tested against both with NeoForge 21.1.268, and in the full game client with Spatial GUI 1.13.2. Update the server and every player together: 0.6.5 can't connect to 0.6.4 or older.
 
 ### Changed for Book of Dragons 1.4.3
 - **Everything the Almanac does with a dragon** now goes through Book of Dragons' new dragon parts. Its new yaks and its own eels are left alone.
