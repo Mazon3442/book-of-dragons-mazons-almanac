@@ -25,11 +25,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
-/**
- * The Stable Plate. Right-click a Dragon Roost with it to link it to that roost, then place it like a sign anywhere within the
- * configured radius (24 blocks by default) of that roost. A placed sign switches on the stay hold for the roost; see
- * {@link StableEvents}.
- */
+/** Links to a Dragon Roost, then places a Stable Sign near it; see {@link StableEvents}. */
 public final class StablePlateItem extends BlockItem {
     private static final String ROOST = "Roost";
     private static final String DIM = "Dim";
@@ -55,17 +51,13 @@ public final class StablePlateItem extends BlockItem {
         }));
         Player player = context.getPlayer();
         if (player != null) {
-            player.displayClientMessage(Component.translatable("bodaddon.stable.linked", pos.getX(), pos.getY(), pos.getZ(),
-                Math.round(BodAddonConfig.STABLE_RADIUS.get())), true);
+            player.displayClientMessage(Component.translatable("bodaddon.stable.linked", pos.getX(), pos.getY(), pos.getZ()), true);
         }
         level.playSound(null, pos, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.4F, 1.4F);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    /**
-     * Right-clicking a Feeding Trough with a linked plate makes it that stable's trough. The plate is not used up, so one kept
-     * as the stable's key can link any number of troughs. A trough already linked to this roost goes back to feeding everyone.
-     */
+    /** Links the trough to the plate's stable, or unlinks it if already linked. The plate is not used up. */
     private InteractionResult linkTrough(UseOnContext context, BlockPos clicked) {
         Level level = context.getLevel();
         if (level.isClientSide) return InteractionResult.SUCCESS;
@@ -130,6 +122,7 @@ public final class StablePlateItem extends BlockItem {
             .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.bodaddon.stable_plate.desc3").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.bodaddon.stable_plate.desc4").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.bodaddon.stable_plate.desc5").withStyle(ChatFormatting.GRAY));
         CompoundTag tag = link(stack);
         if (tag.contains(ROOST)) {
             BlockPos pos = BlockPos.of(tag.getLong(ROOST));

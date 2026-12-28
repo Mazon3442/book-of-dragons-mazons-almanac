@@ -31,9 +31,8 @@ import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.apache.logging.log4j.core.config.Property;
 
 /**
- * Test only, never shipped. Opens the world {@code removalMake} saved with Mazon's Almanac, in a game without the Almanac,
- * and checks that every dragon listed in removal-manifest.txt is still there, and what changed in its saved data. The
- * result goes to removal-result.txt and the game quits.
+ * Test only, never shipped. Opens the world {@code removalMake} saved, without the Almanac, and checks every dragon is
+ * still there. The result goes to removal-result.txt.
  */
 @Mod("bodaddonprobe")
 public final class RemovalProbe {
@@ -143,7 +142,7 @@ public final class RemovalProbe {
             logProblems.forEach(p -> result.add("log: " + p));
             mc.execute(() -> finish(mc, result));
         });
-        ticksInWorld = Integer.MIN_VALUE / 2;   // wait for the server-side comparison
+        ticksInWorld = Integer.MIN_VALUE / 2;
     }
 
     private static String shorten(Tag tag) {

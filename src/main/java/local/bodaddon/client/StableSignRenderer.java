@@ -16,16 +16,15 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /**
- * Writes the dragon's name in the middle band of the board and the owner's name in the bottom band, on both broad faces (the flat
- * sign has only its front). The boards are modelled facing south with their faces at z = 7.33 and 8.67 (the flat one at z = 1.33);
- * the blockstate turns them, and so does this renderer.
+ * The boards are modelled facing south with faces at z = 7.33 and 8.67 (the flat one at 1.33); the blockstate turns
+ * them, and so does this renderer.
  */
 public final class StableSignRenderer implements BlockEntityRenderer<StableSignBlockEntity> {
     private static final float NAME_SCALE = 0.0125F;  // blocks per font pixel: an 8 px line is 1.6 sixteenths tall
     private static final float OWNER_SCALE = 0.009F;
     private static final float ROOM = 12.0F;          // sixteenths of width between the corner brackets
 
-    /** Where the text goes on each placement's board: its bottom edge (16ths, as modelled), and the front and back faces. */
+    /** Bottom edge and front and back faces, in 16ths as modelled. */
     private record Spot(float bottom, float front, float back) {}
 
     private static final Spot WALL = new Spot(-2.0F, 8.67F, 7.33F);
@@ -62,8 +61,8 @@ public final class StableSignRenderer implements BlockEntityRenderer<StableSignB
             float z = side == 0 ? spot.front() : spot.back();
             if (Float.isNaN(z)) continue;
             float zz = z / 16.0F + (side == 0 ? 0.002F : -0.002F);
-            line(name, spot.bottom() + 4.0F, zz, side, NAME_SCALE, color, pose, buffer, light);    // middle band, the board's centre
-            line(owner, spot.bottom() + 1.5F, zz, side, OWNER_SCALE, color, pose, buffer, light);  // bottom band
+            line(name, spot.bottom() + 4.0F, zz, side, NAME_SCALE, color, pose, buffer, light);
+            line(owner, spot.bottom() + 1.5F, zz, side, OWNER_SCALE, color, pose, buffer, light);
         }
         pose.popPose();
     }

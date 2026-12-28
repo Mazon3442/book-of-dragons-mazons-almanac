@@ -47,21 +47,19 @@ neoForge {
             programArgument '--nogui'
             loadedMods = [mods.bodaddon]
         }
-        // The client smoke test: starts the real game, plays through the Almanac's blocks, creatures and screens, then quits.
-        // Run it with `gradlew clientSmokeTest`, not this task directly.
+        // Run with `gradlew clientSmokeTest`, not this task directly.
         clientSmoke {
             client()
             sourceSet = sourceSets.gametest
             gameDirectory = file('run/smoke')
             systemProperty 'bodaddon.smoke', 'true'
-            // Large enough for GUI scale 3, so its screenshots of the editor are sharp enough for the README.
+            // GUI scale 3, for sharp README screenshots.
             programArguments.addAll('--width', '1600', '--height', '900')
-            // Write classes our mixins changed to run/smoke/.mixin.out, so the test can prove the Spatial GUI hooks attached.
+            // Lets the test prove the Spatial GUI hooks attached.
             systemProperty 'mixin.debug.export', 'true'
             loadedMods = [mods.bodaddon]
         }
-        // The removal check, in two runs that share run/removal. Run it with `gradlew removalTest`.
-        // First, with the Almanac: dragons go through every feature, their saved data is recorded, the world is saved.
+        // Run with `gradlew removalTest`: saves a world with the Almanac, then opens it without.
         removalMake {
             client()
             sourceSet = sourceSets.gametest
@@ -69,7 +67,6 @@ neoForge {
             systemProperty 'bodaddon.removal', 'make'
             loadedMods = [mods.bodaddon]
         }
-        // Then, without the Almanac (only Book of Dragons, FAUNA and the probe): the same world is opened and checked.
         removalCheck {
             client()
             sourceSet = sourceSets.removal
@@ -77,8 +74,7 @@ neoForge {
             systemProperty 'bodaddon.removal', 'check'
             loadedMods = [mods.bodaddonprobe]
         }
-        // A long soak: stable dragons against matching dragons that only stay, over two in-game days. Run it with
-        // `gradlew runStableSoak`; it is not part of the normal game tests.
+        // Two in-game days of stable dragons against dragons that only stay: `gradlew runStableSoak`.
         stableSoak {
             type = 'gameTestServer'
             sourceSet = sourceSets.gametest
@@ -86,8 +82,7 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', 'bodaddonsoak'
             loadedMods = [mods.bodaddon]
         }
-        // The same soak in four parts, each in its own folder, so they can run at the same time from separate gradlew calls:
-        // `runStableSoakSleep`, `runStableSoakMended`, `runStableSoakTrough` and `runStableSoakUnfed`. Together they cover every scenario.
+        // The same soak in four parts with their own folders, so they can run at the same time.
         [Sleep: 'away,near', Mended: 'mended', Trough: 'hunger-trough', Unfed: 'hunger-none'].each { part, scenarios ->
             create('stableSoak' + part) {
                 type = 'gameTestServer'
@@ -110,7 +105,6 @@ neoForge {
 
 tasks.named('check') { dependsOn tasks.named('gametestClasses') }
 
-// Runs the client smoke test and fails the build unless it passed. Its screenshots are left in run/smoke.
 def smokeResult = file('run/smoke/smoke-result.txt')
 def mixinExport = file('run/smoke/.mixin.out')
 tasks.matching { it.name == 'runClientSmoke' }.configureEach { doFirst { smokeResult.delete(); mixinExport.deleteDir() } }
@@ -126,7 +120,6 @@ tasks.register('clientSmokeTest') {
     }
 }
 
-// Saves a world with the Almanac, then opens it without the Almanac and fails unless every dragon is still there.
 def removalResult = file('run/removal/removal-result.txt')
 tasks.matching { it.name == 'runRemovalCheck' }.configureEach { mustRunAfter 'runRemovalMake' }
 tasks.register('removalTest') {

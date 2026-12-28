@@ -40,7 +40,6 @@ public final class WoodVariantGameTests {
         helper.succeed();
     }
 
-    /** Each wood's slabs make only that wood's trough, and its planks only that wood's plate. */
     @GameTest(template = "empty")
     public static void eachWoodCraftsItsOwnVariant(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -60,7 +59,6 @@ public final class WoodVariantGameTests {
         helper.succeed();
     }
 
-    /** Every wood's sign and trough holds its block entity, and breaking it drops that wood's plate or trough. */
     @GameTest(template = "empty")
     public static void eachWoodPlacesAndDropsItsOwnVariant(GameTestHelper helper) {
         var level = helper.getLevel();

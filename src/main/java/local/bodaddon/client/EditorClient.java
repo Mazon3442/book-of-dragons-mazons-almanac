@@ -26,7 +26,6 @@ public final class EditorClient {
         }
     }
 
-    /** Works out the stats of every dragon in sight again, after the server sent its ratings. */
     public static void refreshDragons() {
         var level = Minecraft.getInstance().level;
         if (level == null) return;

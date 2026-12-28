@@ -24,7 +24,9 @@ public final class RatingsGameTests {
     public static void aRatingMovesTheRealStatAndReloadingKeepsHealth(GameTestHelper helper) {
         ModConfigSpec.EnumValue<BodAddonConfig.Rating> con = BodAddonConfig.SPEC.getValues().get("ratings.terrible_terror.CON");
         FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
-        dragon.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(dragon.blockPosition()), MobSpawnType.NATURAL, null);   // rolls its genes
+        dragon.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(dragon.blockPosition()), MobSpawnType.NATURAL, null);
+        // A dragon born with the lowest or highest health could not move further.
+        GeneEdits.setHealthStep(dragon, GeneEdits.healthSteps(dragon).health().length / 2);
         float usual = dragon.getMaxHealth();
         try {
             float low = rated(helper, dragon, con, BodAddonConfig.Rating.D);
@@ -52,7 +54,6 @@ public final class RatingsGameTests {
         GeneEdits.setHealthStep(dragon, steps.current());
     }
 
-    /** Every species has its own stat curves. */
     @GameTest(template = "empty")
     public static void theEditorPromisesTheRightHealthForEverySpecies(GameTestHelper helper) {
         for (DragonType type : DragonType.present()) {

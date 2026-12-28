@@ -2,6 +2,14 @@
 
 All notable changes to Book of Dragons: Mazon's Almanac. Newest first.
 
+## 0.6.6
+
+Less text on screen. Nothing about how the Almanac plays has changed.
+
+### Changed
+- **Helper text:** the explanations on the Dragon Editor, Sketchbook and stable naming screens are gone. The ones worth keeping are tooltips: hover over the Loyalty slider, the befriend button, the dragon in the color picker or a saved look.
+- **Messages:** the lines above the hotbar no longer repeat what the item's tooltip says. The Stable Plate's tooltip now says how to link a trough.
+
 ## 0.6.5
 
 An update for the new Book of Dragons, and a round of fixes for stables, troughs and the Sketchbook. **Needs Book of Dragons 1.4.3 and FAUNA Engine 1.4**, which were rebuilt so deeply that older Almanac versions can't run with them. Tested against both with NeoForge 21.1.268, and in the full game client with Spatial GUI 1.13.2. Update the server and every player together: 0.6.5 can't connect to 0.6.4 or older.

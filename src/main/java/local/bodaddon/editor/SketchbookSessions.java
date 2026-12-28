@@ -48,7 +48,6 @@ final class SketchbookSessions {
         return page(session, dragon, VariantEdits.rows(dragon, bond), false, bond);
     }
 
-    /** Puts the dragon back to how it looked when the book was opened. */
     static EditorPayloads.SketchbookPage revert(ServerPlayer player, UUID token) {
         Session session = live(player, token);
         if (session == null) return null;
@@ -58,7 +57,6 @@ final class SketchbookSessions {
         return page(session, dragon, VariantEdits.rows(dragon, bond), false, bond);
     }
 
-    /** Tears the dragon's current look off as a Sketchbook Page and hands it over. */
     static void saveLook(ServerPlayer player, UUID token) {
         Session session = live(player, token);
         if (session == null) return;
@@ -87,7 +85,6 @@ final class SketchbookSessions {
         return page(session, dragon, VariantEdits.rows(dragon, bond), false, bond);
     }
 
-    /** The open session for this token, or null (dropping it if the player can no longer edit). */
     private static Session live(ServerPlayer player, UUID token) {
         Session session = OPEN.get(player);
         if (session == null || !session.token().equals(token)) return null;

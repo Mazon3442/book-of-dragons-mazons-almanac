@@ -169,7 +169,7 @@ final class SketchbookPageTurn implements AutoCloseable {
                         int column, int row, float lift, boolean rear, int brightness) {
         float u = column / (float) COLUMNS;
         float v = row / (float) ROWS;
-        // The lower corner leads the turn. Keep the spine fixed and the raised edge inside the enlarged GUI.
+        // The lower corner leads the turn; the spine stays fixed.
         float bow = lift * u * u * (10 * v * v + 4 * Mth.sin(v * Mth.PI));
         float perspective = 1100 / (1100 - zs[column] - bow);
         float x = spine + (xs[column] - bow * 0.65F) * perspective;

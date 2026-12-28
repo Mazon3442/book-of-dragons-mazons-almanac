@@ -92,8 +92,7 @@ public final class SafetyGameTests {
     }
 
     /**
-     * The engine's anger setter also writes the taming flag, so clearing a grudge the naive way could untame a dragon. Making
-     * peace must clear anger and fear toward the owner and leave the dragon tamed.
+     * The engine's anger setter also writes the taming flag, so clearing a grudge the naive way could untame a dragon.
      */
     @GameTest(template = "empty")
     public static void makingPeaceClearsAGrudgeAndKeepsTheDragonTamed(GameTestHelper helper) {
@@ -159,7 +158,6 @@ public final class SafetyGameTests {
         helper.succeed();
     }
 
-    /** Sets anger and fear toward {@code who}, keeping the taming flag as it is. */
     private static void holdGrudge(FaunaCreature dragon, UUID who, float anger, float fear) {
         var social = Dragons.mind(dragon).knowledge().social();
         social.angerTo(who, anger, social.remembered(who).ritual());

@@ -50,10 +50,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * A long soak, run on its own with {@code gradlew runStableSoak}: dragons held by a stable, against the same kind of dragon
- * assigned to a roost with no Stable Sign and told to stay, over several in-game days at full speed. The stable must leave its
- * dragons no worse off than the matching dragon: no broken (NaN) values in their minds, never exhausted, no more hunger, no
- * more fear of their owner, and no attacks on their owner. Every sample is written to run/soak/stable-soak-*.csv.
+ * {@code gradlew runStableSoak}: stable dragons against matching dragons that only stay, over several in-game days. The
+ * stable must leave its dragons no worse off. Samples go to run/soak/stable-soak-*.csv.
  */
 @GameTestHolder("bodaddonsoak")
 @PrefixGameTestTemplate(false)
@@ -66,7 +64,6 @@ public final class StableSoakGameTests {
     /** The prey line of the most aggressive dragon: hunger past it makes any dragon see people as prey. */
     private static final float LOWEST_PREY_LINE = 0.3F;
 
-    /** One way of playing with a stable. */
     private record Scenario(String label, double ownerGap, boolean oldBug, boolean realHunger, boolean trough, int days) {}
 
     /** Owners far away, as when a player leaves the stable to its dragons. Food is kept topped up: sleep only. */
@@ -82,9 +79,8 @@ public final class StableSoakGameTests {
     }
 
     /**
-     * The bug from before 0.6.3 brought back on purpose: for the first few minutes the stable dragons are let go the old way,
-     * which puts NaN into their minds while their owners stand nearby. The repair must find and mend them, and by the second day
-     * they must sleep and stay clear of exhaustion again.
+     * Brings the pre-0.6.3 NaN bug back for the first few minutes. The dragons must be mended and sleeping again by the
+     * second day.
      */
     @GameTest(template = "empty", timeoutTicks = 2 * DAY + 4000, batch = "soak_old_bug_mended")
     public static void dragonsBrokenByTheOldStableAreMendedAndSleepAgain(GameTestHelper helper) {
@@ -103,7 +99,6 @@ public final class StableSoakGameTests {
         soak(helper, new Scenario("hunger-none", 3, false, true, false, 3));
     }
 
-    /** One dragon under watch. */
     private static final class Subject {
         final String name;
         final FaunaCreature dragon;
@@ -158,8 +153,8 @@ public final class StableSoakGameTests {
             long t = helper.getTick();
             level.setDayTime(morning + t);
             if (scenario.oldBug() && t == OLD_BUG_TICKS) {
-                // Whether the old release also reached long-term memory depends on the timing of social updates.
-                // Reproduce the damaged save explicitly so every species has to recover its owner opinion too.
+                // Whether the old release also reached long-term memory depended on timing, so write the damaged save
+                // explicitly.
                 for (Subject s : subjects) if (s.stable) {
                     var mind = Dragons.mind(s.dragon);
                     var saved = new net.minecraft.nbt.CompoundTag();
@@ -313,10 +308,7 @@ public final class StableSoakGameTests {
         return player;
     }
 
-    /**
-     * A tamed dragon told to stay and assigned to its own roost, with a Stable Sign linked to the roost if {@code stable}, its owner
-     * nearby or far away, and a stocked Feeding Trough if the scenario has one (linked to the stable for the stable dragon).
-     */
+    /** A tamed dragon told to stay at its own roost, with a linked Stable Sign if {@code stable}. */
     private static Subject subject(GameTestHelper helper, EntityType<? extends FaunaCreature> type, BlockPos at, boolean stable, Scenario scenario,
                                    List<BlockPos> signs, List<ChunkPos> chunks) {
         var level = helper.getLevel();

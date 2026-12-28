@@ -19,7 +19,6 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public final class EditorPayloads {
     private static final String VERSION = "5";
 
-    /** Server to client: open or refresh the editor menu. */
     public record Open(EditorState state) implements CustomPacketPayload {
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodAddon.MOD_ID, "editor_open"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = EditorState.CODEC.map(Open::new, Open::state);
@@ -84,7 +83,6 @@ public final class EditorPayloads {
         @Override public Type<SketchbookClose> type() { return TYPE; }
     }
 
-    /** Client to server: put the dragon back to how it looked when the book opened. */
     public record SketchbookRevert(UUID token) implements CustomPacketPayload {
         public static final Type<SketchbookRevert> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodAddon.MOD_ID, "sketchbook_revert"));
         public static final StreamCodec<RegistryFriendlyByteBuf, SketchbookRevert> CODEC =
@@ -92,7 +90,6 @@ public final class EditorPayloads {
         @Override public Type<SketchbookRevert> type() { return TYPE; }
     }
 
-    /** Client to server: give me a Sketchbook Page of the dragon's current look. */
     public record SketchbookSaveLook(UUID token) implements CustomPacketPayload {
         public static final Type<SketchbookSaveLook> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodAddon.MOD_ID, "sketchbook_save_look"));
         public static final StreamCodec<RegistryFriendlyByteBuf, SketchbookSaveLook> CODEC =
@@ -100,7 +97,6 @@ public final class EditorPayloads {
         @Override public Type<SketchbookSaveLook> type() { return TYPE; }
     }
 
-    /** Client to server: apply the Sketchbook Page in this inventory slot to the dragon. */
     public record SketchbookPaste(UUID token, int slot) implements CustomPacketPayload {
         public static final Type<SketchbookPaste> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodAddon.MOD_ID, "sketchbook_paste"));
         public static final StreamCodec<RegistryFriendlyByteBuf, SketchbookPaste> CODEC = StreamCodec.composite(

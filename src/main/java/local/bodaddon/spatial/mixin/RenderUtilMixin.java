@@ -23,8 +23,7 @@ public abstract class RenderUtilMixin {
         }
     }
 
-    // Spatial GUI's intersections assume a zero ray origin. Translate only the picking
-    // geometry to preserve that assumption when the captured view includes camera shake.
+    // Spatial GUI assumes a zero ray origin, which camera shake breaks, so move the picking geometry instead.
     @ModifyVariable(method = "getQuadPlanePosition", at = @At("HEAD"), argsOnly = true)
     private static RenderUtil.QuadBasis dragonSpatial$shiftQuadOrigin(RenderUtil.QuadBasis basis) {
         if (!FlightPicking.isActive()) {

@@ -32,9 +32,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Server-side logic behind the dragon editor. Everything is gated on creative mode and reach, since
- * the client packet can be forged. State the Fauna Engine derives (temper) or keeps transiently
- * (friendships) is stored in the dragon's persistent data and re-applied by {@link DragonEditEvents}.
+ * Server side of the dragon editor. The packet can be forged, so everything checks creative mode and reach. State the
+ * engine derives or forgets is kept in persistent data and re-applied by {@link DragonEditEvents}.
  */
 public final class DragonEdits {
     static final String TRAITS_KEY = "bodaddon_traits";
@@ -42,8 +41,7 @@ public final class DragonEdits {
     static final double FRIEND_RADIUS = 32.0;
 
     public static void handle(ServerPlayer player, EditorPayloads.Act act) {
-        // A forged packet can carry NaN or infinity, which slip through every clamp below and would leave a dragon with
-        // broken health or personality for good.
+        // NaN and infinity slip through every clamp below and would break the dragon for good.
         if (!player.isCreative() || !Float.isFinite(act.value())) return;
         Entity e = player.level().getEntity(act.entityId());
         if (!(Dragons.of(e) instanceof FaunaCreature dragon) || dragon.distanceToSqr(player) > REACH_SQ) return;
@@ -75,12 +73,7 @@ public final class DragonEdits {
             steps.health(), steps.current(), VariantEdits.rows(d));
     }
 
-    // --- loyalty ------------------------------------------------------------------------------
-
-    /**
-     * The engine's own setBond only ever raises the bond (it keeps the larger of the old and new value), so lowering it
-     * has to write the stored opinion directly: a new Opinion record handed to the package-private SocialBook.put.
-     */
+    /** The engine's setBond only ever raises the bond, so lowering it writes the stored opinion directly. */
     static void setBond(FaunaCreature dragon, UUID who, int value) {
         if (value >= Dragons.bond(dragon, who)) {
             Dragons.setBond(dragon, who, value);
@@ -100,13 +93,9 @@ public final class DragonEdits {
         }
     }
 
-    // --- taming -------------------------------------------------------------------------------
-
     /**
-     * Same sequence as Book of Dragons' own debug tame stick. The vanilla {@code tame()} only sets an owner;
-     * {@code isTame()} also needs the taming ritual flagged complete, which {@code adopt} does and the
-     * courtship ladder does when it finishes. Without that, the Rattlestaff, whistle and riding all say the
-     * dragon is not yours. The dragon also needs a saddle before it can be ridden.
+     * {@code tame()} only sets an owner; {@code isTame()} also needs the taming ritual complete, which {@code adopt}
+     * does.
      */
     private static void tameFully(ServerPlayer player, FaunaCreature dragon) {
         UUID who = player.getUUID();
@@ -122,16 +111,13 @@ public final class DragonEdits {
         if (Equipment.takesSaddle(dragon) && !dragon.isSaddled()) Equipment.putSaddle(dragon, null);
     }
 
-    // --- traits -------------------------------------------------------------------------------
-
     private static float[] readTraits(FaunaCreature d) {
         float[] out = new float[Traits.COUNT];
         float[] live = Temper.of(Dragons.handle(d).faunaId(), Dragons.handle(d).species()).readings();
         System.arraycopy(live, 0, out, 0, Math.min(out.length, live.length));
         CompoundTag data = d.getPersistentData();
         if (data.contains(TRAITS_KEY, Tag.TAG_LIST)) {
-            // Saves can be short, or hold NaN written by a forged packet before 0.5.0: anything unusable falls back to the
-            // dragon's natural reading rather than reaching the engine.
+            // Saves can be short, or hold NaN from before 0.5.0: fall back to the dragon's natural trait.
             ListTag list = data.getList(TRAITS_KEY, Tag.TAG_FLOAT);
             for (int i = 0; i < out.length && i < list.size(); i++) {
                 float saved = list.getFloat(i);
@@ -171,8 +157,6 @@ public final class DragonEdits {
             BodAddon.LOGGER.warn("Could not apply personality to {}: {}", d, ex.toString());
         }
     }
-
-    // --- injury and breeding ------------------------------------------------------------------
 
     public static boolean isInjured(FaunaCreature d) {
         IncapacitationComponent inc = Dragons.injuries(d);
@@ -250,8 +234,6 @@ public final class DragonEdits {
         if (d.getAge() > 0) d.setAge(0);
         d.resetLove();
     }
-
-    // --- friendships --------------------------------------------------------------------------
 
     private static void befriendNearby(ServerPlayer player, FaunaCreature center) {
         AABB box = center.getBoundingBox().inflate(FRIEND_RADIUS);

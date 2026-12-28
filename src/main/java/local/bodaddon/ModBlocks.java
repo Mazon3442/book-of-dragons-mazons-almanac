@@ -76,7 +76,6 @@ public final class ModBlocks {
 
             @Override
             public void registerBlocks(Map<Block, Item> blockToItemMap, Item item) {
-                // The mature root remains the block's canonical item for pick block and translations.
             }
         });
     public static final DeferredHolder<Block, DragonRepellentBlock> DRAGON_REPELLENT_BLOCK = BLOCKS.register("dragon_repellent_block",

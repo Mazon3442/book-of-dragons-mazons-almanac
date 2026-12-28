@@ -32,11 +32,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
- * Common config (config/bodaddon-common.toml, also editable from the mod list in game).
- *
- * <p>Trough reach, and the stat letter (S to D) of every dragon species. Every dragon has a 0-100 gene score per stat,
- * graded 75+ S, 60+ A, 45+ B, 30+ C, else D, and its species turns that score into the real stat. A chosen letter moves the
- * scores of the whole species so that its average dragon sits in the middle of that letter's band, keeping dragons different.
+ * Common config (config/bodaddon-common.toml). A gene score of 75+ is S, 60+ A, 45+ B, 30+ C, else D. A chosen letter
+ * shifts the whole species so its average dragon sits mid-band.
  */
 public final class BodAddonConfig {
     public enum Rating {
@@ -47,9 +44,10 @@ public final class BodAddonConfig {
         Rating(int middle) { this.middle = middle; }
     }
 
-    /** The gene score of an average dragon. */
     private static final int AVERAGE = 50;
-    /** Dragons whose body already has the ratings, forgotten with the dragon. Told apart as objects: in singleplayer the client's copy equals the server's. */
+    /**
+     * Dragon bodies that already have the ratings. By identity: in singleplayer the client's copy equals the server's.
+     */
     private static final Set<Entity> RATED = Collections.newSetFromMap(new MapMaker().weakKeys().makeMap());
 
     /** Species Book of Dragons lists but has not added yet. */
@@ -66,8 +64,7 @@ public final class BodAddonConfig {
     public static final ModConfigSpec.BooleanValue SKETCHBOOK_REQUIRE_BOND;
     private static final ModConfigSpec.IntValue[] SKETCHBOOK_BOND = new ModConfigSpec.IntValue[3];
     /**
-     * Bond (0 to 100) the Sketchbook asks for a rarity: 0 COMMON, 1 UNCOMMON, 2 RARE, 3 VERY_RARE. Always 0 when the bond lock is
-     * turned off. The server computes every lock from this, so the book's padlocks, choosing a look and Paste all follow it.
+     * Bond (0 to 100) needed for a rarity: 0 COMMON, 1 UNCOMMON, 2 RARE, 3 VERY_RARE. Always 0 with the bond lock off.
      */
     public static int sketchbookBond(int rarity) {
         if (rarity <= 0 || !SKETCHBOOK_REQUIRE_BOND.get()) return 0;
@@ -132,12 +129,11 @@ public final class BodAddonConfig {
     }
 
     /**
-     * The server's ratings, as this client was told on joining: how far each stat that is not on DEFAULT is moved, by "species.STAT".
-     * A rider's own game flies the dragon, so it must use the server's ratings and not those in the player's own file.
+     * The server's stat shifts, by "species.STAT". A rider's own game flies the dragon, so it must not use the player's
+     * file.
      */
     private static volatile Map<String, Integer> fromServer = Map.of();
 
-    /** Server to client: the ratings in use. */
     public record Ratings(Map<String, Integer> shifts) implements CustomPacketPayload {
         public static final Type<Ratings> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodAddon.MOD_ID, "ratings"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Ratings> CODEC = ByteBufCodecs.<ByteBuf, String, Integer, Map<String, Integer>>map(
@@ -219,7 +215,6 @@ public final class BodAddonConfig {
         if (Dragons.of(event.getEntity()) instanceof FaunaCreature dragon) Safeguard.run(Safeguard.Feature.RATINGS, () -> rate(dragon));
     }
 
-    /** The file was edited while the game runs (or the in-game screen saved it). */
     public static void onConfigReloaded(ModConfigEvent.Reloading event) {
         if (event.getConfig().getSpec() != SPEC) return;
         // This event comes from a file-watching thread; dragons belong to the server's.

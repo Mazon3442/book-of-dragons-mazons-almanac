@@ -30,22 +30,16 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
- * What the Stable Plate does. The engine lets a dragon refuse or drift away from a stay order according to its
- * compliance (a 0-1 value from bond and temper). While a tamed dragon is within range of a plated roost that value is pinned
- * to 1, so it obeys and keeps its order. That applies only to a dragon assigned to a roost (one of its occupants) that is under a stay
- * order. A roost counts once a Stable Sign linked to it stands within range. Once it is hurt the pin is lifted for a while, so it can fight or flee as it
- * normally would, then settles back.
- * <p>
- * Under a stay order the engine scales a dragon's urge to eat by (1 - compliance) and its urge to sleep by (1 - compliance / 2),
- * so a pinned dragon cannot feed and sleeps badly. A hungry dragon also starts to see people as prey once its hunger passes its
- * prey line (0.3 for the most aggressive). So the pin is only ever held on a fed, rested, awake dragon: it is let go completely,
- * back to the engine, well before either need matters, and only taken up again once the dragon has eaten and slept.
+ * Holds dragons assigned to a roost with a Stable Sign in their stay order, by pinning their compliance to 1.
+ *
+ * <p>A pinned dragon cannot eat and sleeps badly, and a hungry one sees people as prey from 0.3 hunger. So only a fed,
+ * rested, awake and unhurt dragon is ever pinned; otherwise it is handed back to the engine.
  */
 public final class StableEvents {
     private static final String HURT_KEY = "bodaddon_stable_hurt";
     private static final String HELD_KEY = "bodaddon_stable_held";
     private static final String RESTING_KEY = "bodaddon_stable_resting";
-    /** Hunger (0 to 1) at which a held dragon is let go to eat: below every species' prey line, so it never turns on people first. */
+    /** Hunger (0 to 1) at which a held dragon is let go to eat: below every species' prey line. */
     public static final float HUNGER_LET_GO = 0.2F;
     /** Sleep need (0 to 1) at which a held dragon is let go to sleep; the Book shows "Exhausted" only at 0.75. */
     public static final float SLEEP_LET_GO = 0.3F;
@@ -68,8 +62,7 @@ public final class StableEvents {
         if (mind == null) return;
         CompoundTag data = dragon.getPersistentData();
         boolean recentlyHurt = level.getGameTime() - data.getLong(HURT_KEY) <= HURT_WINDOW && data.contains(HURT_KEY);
-        // Only a tamed dragon that lives at the roost and is under a stay order is held: one that has been called or told to
-        // follow or roam is the owner's to command, whatever is nearby.
+        // A dragon called, or told to follow or roam, is the owner's to command.
         boolean hold = dragon.isTame() && !recentlyHurt && Dragons.order(dragon) == Order.STAY
             && (!checkRoost || PlateData.get(level).holds(level, dragon, BodAddonConfig.STABLE_RADIUS.get()));
         if (hold) {
@@ -181,7 +174,6 @@ public final class StableEvents {
         return lines;
     }
 
-    /** One dragon: how the stable is holding it, its food and health, whether it is asleep or tired, and any grudge. */
     private static MutableComponent rosterLine(FaunaCreature dragon, String key) {
         MutableComponent line = Component.translatable("bodaddon.stable.status.dragon." + key, dragon.getDisplayName());
         FaunaNeedsSystem needs = Dragons.needs(dragon);
@@ -196,10 +188,7 @@ public final class StableEvents {
         return line;
     }
 
-    /**
-     * With Beyond the Bond, a line for a dragon that dislikes the climate or weather where it stays, and what may help. Beyond
-     * the Bond never moves a dragon that is told to stay, so a stable dragon cannot leave to find a better spot by itself.
-     */
+    /** Null unless Beyond the Bond says the dragon dislikes the climate or weather where it stays. */
     private static Component comfortLine(FaunaCreature dragon) {
         BeyondTheBond.Comfort comfort = BeyondTheBond.comfort(dragon);
         if (comfort == null) return null;
@@ -216,12 +205,10 @@ public final class StableEvents {
         return null;
     }
 
-    /** Beyond the Bond's own name for a climate or weather, as its book shows it. */
     private static Component tasteName(String value) {
         return Component.translatableWithFallback("beyondthebond.book.value." + value, value.replace('_', ' '));
     }
 
-    /** The loaded Feeding Troughs linked to the stable around {@code roost}. */
     private static List<FeedingTroughBlockEntity> troughs(ServerLevel level, BlockPos roost, double radius) {
         List<FeedingTroughBlockEntity> out = new ArrayList<>();
         int reach = (int) Math.ceil(radius);

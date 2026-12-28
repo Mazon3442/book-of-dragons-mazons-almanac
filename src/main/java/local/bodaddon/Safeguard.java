@@ -14,13 +14,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
- * Keeps one broken feature from breaking the game.
- *
- * <p>The Almanac reaches into Book of Dragons and the FAUNA Engine, which change often. If an update removes or changes
- * something a feature calls, the error surfaces inside a dragon's or a block's tick, and a tick error crashes the world, and
- * crashes it again on every load. So every feature runs through here: the first time it throws, it is turned off until the
- * game restarts, the error is logged once with the installed versions, and operators are told in chat. Everything else keeps
- * running.
+ * Keeps one broken feature from breaking the game. An error inside a dragon's or block's tick crashes the world on
+ * every load, so the first time a feature throws it is turned off until restart, logged once, and reported to
+ * operators.
  */
 public final class Safeguard {
     public enum Feature {
@@ -59,16 +55,12 @@ public final class Safeguard {
         }
     }
 
-    /**
-     * Like {@link #run(Feature, Runnable)}, but once the feature is off, {@code whenOff} runs instead: a best-effort way to undo
-     * what the feature left on a dragon. Its own errors are swallowed, since it is already the fallback.
-     */
+    /** {@code whenOff} runs instead once the feature is off, to undo what it left on a dragon. */
     public static void run(Feature feature, Runnable body, Runnable whenOff) {
         if (OFF.contains(feature)) {
             try {
                 whenOff.run();
             } catch (LinkageError | RuntimeException ignored) {
-                // nothing more can be done; the feature is already off
             }
             return;
         }
@@ -85,10 +77,7 @@ public final class Safeguard {
         }
     }
 
-    /**
-     * Switches a feature off before it ever runs, as the startup check does when something it needs is missing. Operators hear
-     * about it when they join.
-     */
+    /** Switches a feature off before it ever runs. Operators hear about it when they join. */
     public static void disable(Feature feature, String why) {
         if (!OFF.add(feature)) return;
         BodAddon.LOGGER.error("Mazon's Almanac turned off \"{}\" because {}. This happens when Book of Dragons {} or FAUNA Engine {}{} "
@@ -128,7 +117,6 @@ public final class Safeguard {
         return ModList.get().getModContainerById(modId).map(c -> c.getModInfo().getVersion().toString()).orElse("(missing)");
     }
 
-    /** Test hook: turns every feature back on. */
     public static void resetForTests() {
         OFF.clear();
     }

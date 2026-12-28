@@ -25,11 +25,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
- * Wild dragons are scared of live eels, and every dragon, wild or tamed, is disgusted by eel items: a dragon that sees an eel,
- * an eel item on the ground or a player holding one sniffs and hisses at it, and one that is offered an eel turns it down. Only a
- * wild dragon is driven away. A tamed dragon is never sent running: a forced route outranks its owner's orders for over a minute,
- * so its owner holding a Cooked Eel, or an eel in a nearby river, would leave it ignoring calls, stuck at an unreachable spot and
- * kept from sleeping. A tamed dragon also ignores live eels, and no dragon runs while it is ridden or already stuck.
+ * Wild dragons flee eels; every dragon hisses at eel items and refuses to eat them. A tamed dragon is never sent
+ * running, because a forced route outranks its owner's orders for over a minute.
  */
 public final class EelDread {
     private static final int PERIOD = 10;
@@ -37,7 +34,6 @@ public final class EelDread {
     private static final double SIGHT = 12.0;
     private static final double HOP = 14.0;
 
-    /** Raw or cooked eel, or a bucket of eel. */
     public static boolean isEelItem(ItemStack stack) {
         return stack.is(ModItems.EEL.get()) || stack.is(ModItems.COOKED_EEL.get()) || stack.is(ModItems.EEL_BUCKET.get());
     }
@@ -66,7 +62,6 @@ public final class EelDread {
         flee(level, dragon, nearest.position());
     }
 
-    /** A dragon that is offered an eel wrinkles its snout and refuses it. */
     @SubscribeEvent
     public static void onOffered(PlayerInteractEvent.EntityInteract event) {
         if (!(Dragons.of(event.getTarget()) instanceof FaunaCreature dragon) || !isEelItem(event.getItemStack())) return;
@@ -89,7 +84,6 @@ public final class EelDread {
         return !dragon.isTame();
     }
 
-    /** Sends a wild dragon a hop away from the source, unless it is already on a route. */
     private static void flee(ServerLevel level, FaunaCreature dragon, Vec3 from) {
         if (!drivenOff(dragon)) return;
         var mind = Dragons.mind(dragon);

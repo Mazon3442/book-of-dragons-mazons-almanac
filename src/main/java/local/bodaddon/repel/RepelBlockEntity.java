@@ -7,7 +7,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Once a second, drives wild dragons out of the radius of its {@link DragonRepeller} block. Tamed dragons are left alone. */
+/** Once a second, drives wild dragons out of its {@link DragonRepeller} block's radius. */
 public class RepelBlockEntity extends BlockEntity {
     private static final int PERIOD = 20;
 

@@ -17,9 +17,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * A modified client can send the server anything. These send the Editor and Sketchbook messages a cheat client could: broken
- * numbers, indexes out of range, targets that are not dragons or are out of reach. None of it may change a dragon, throw, or
- * trip the Safeguard (which would switch the Editor off for every player).
+ * A modified client can send anything. None of it may change a dragon, throw, or trip the Safeguard, which would switch
+ * the Editor off for everyone.
  */
 @GameTestHolder("bodaddon")
 @PrefixGameTestTemplate(false)
@@ -50,7 +49,6 @@ public final class ForgedMessageGameTests {
                 "Broken numbers and indexes must leave the dragon as it was:\n  before " + before + "\n  after  " + describe(creative, dragon));
             helper.assertTrue(Float.isFinite(dragon.getHealth()), "Health must never become NaN or infinite");
 
-            // Targets that are not a dragon in reach.
             DragonEdits.handle(creative, new EditorPayloads.Act(creative.getId(), EditAction.SET_HEALTH, 0, 1));
             DragonEdits.handle(creative, new EditorPayloads.Act(Integer.MAX_VALUE, EditAction.SET_HEALTH, 0, 1));
             DragonEdits.handle(creative, new EditorPayloads.Act(-1, EditAction.TAME, 0, 0));

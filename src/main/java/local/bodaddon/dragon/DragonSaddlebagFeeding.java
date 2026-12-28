@@ -13,9 +13,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
- * A tamed dragon with a chest eats from it when its food runs low (see {@link BodAddonConfig#CHEST_FEEDING_START}) and keeps
- * eating, one meal after another, until it is full or the chest holds nothing it will eat. It picks the food it likes best
- * among what it will eat (see {@link DragonFood}), so a well-stocked saddlebag keeps a dragon fed on long trips.
+ * A tamed dragon with a chest eats from it once hungry (see {@link BodAddonConfig#CHEST_FEEDING_START}), until it is
+ * full or nothing in it suits.
  */
 public final class DragonSaddlebagFeeding {
     private static final int FULL = 100;

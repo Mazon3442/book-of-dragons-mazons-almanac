@@ -34,7 +34,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** A Feeding Trough linked to a stable, and the stable roster on the Stable Sign. */
 @GameTestHolder("bodaddon")
 @PrefixGameTestTemplate(false)
 public final class StableTroughGameTests {
@@ -89,7 +88,6 @@ public final class StableTroughGameTests {
         helper.succeed();
     }
 
-    /** The roster shows each held dragon's needs and any grudge, the stable's troughs, and comfort only with Beyond the Bond. */
     @GameTest(template = "empty")
     public static void stableRosterShowsNeedsGrudgesAndTroughs(GameTestHelper helper) {
         var level = helper.getLevel();

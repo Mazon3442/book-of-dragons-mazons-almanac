@@ -11,7 +11,6 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** One text box for the stable's name. Enter or Done saves it; Escape closes without changing it. */
 public final class StableNameScreen extends Screen {
     private final BlockPos pos;
     private final String initial;
@@ -28,7 +27,6 @@ public final class StableNameScreen extends Screen {
         box = new EditBox(font, width / 2 - 100, height / 2 - 10, 200, 20, Component.translatable("bodaddon.stable.name.title"));
         box.setMaxLength(StableSignBlockEntity.MAX_NAME);
         box.setValue(initial);
-        box.setHint(Component.translatable("bodaddon.stable.name.hint"));
         addRenderableWidget(box);
         setInitialFocus(box);
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> save()).bounds(width / 2 - 100, height / 2 + 20, 200, 20).build());

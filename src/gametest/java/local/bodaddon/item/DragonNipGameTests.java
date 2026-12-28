@@ -189,7 +189,6 @@ public final class DragonNipGameTests {
         }
         DoublePlantBlock.placeAt(level, ModBlocks.DRAGON_NIP_GRASS.get().defaultBlockState(), pos, Block.UPDATE_ALL);
         var grass = ModBlocks.DRAGON_NIP_GRASS.get();
-        // Bone meal on the top half must act on the whole plant.
         helper.assertTrue(grass.isValidBonemealTarget(level, pos.above(), level.getBlockState(pos.above())),
             "Nip grass with open ground nearby must accept Bone Meal");
         grass.performBonemeal(level, RandomSource.create(5), pos.above(), level.getBlockState(pos.above()));

@@ -108,9 +108,8 @@ public final class StatusGameTests {
     }
 
     /**
-     * Regression: the Stable Plate used to pin every tamed dragon near the roost to full obedience, whatever its order, so they
-     * ignored calls and never slept or ate. It must hold only a dragon assigned to the roost under a stay order, let go of it
-     * completely when it is hungry or tired, and hand control back as soon as it is told to follow.
+     * Regression: the plate used to pin every tamed dragon near the roost, so they ignored calls and never slept or
+     * ate.
      */
     @GameTest(template = "empty")
     public static void stablePlateHoldsOnlyStayingRoostDragonsAndLetsThemRest(GameTestHelper helper) {
@@ -141,15 +140,14 @@ public final class StatusGameTests {
             holdCheck(dragon);
             helper.assertTrue(obedience.compliance() == 1.0F, "An assigned dragon under a stay order is held");
 
-            // Regression: the pin blocks eating and halves sleep under a stay order, and a hungry dragon sees people as prey from
-            // 0.3 hunger. The hold must let go completely, back to the engine, before that.
+            // Must let go before 0.3 hunger, where a dragon starts to see people as prey.
             needs.setFoodLevel((int) (100 * (1 - StableEvents.HUNGER_LET_GO)) - 2);
             dragon.tickCount++;
             StableEvents.onTick(new EntityTickEvent.Post(dragon));
             helper.assertTrue(released(obedience) && dragon.getPersistentData().getBoolean("bodaddon_stable_resting"),
                 "A dragon getting hungry is let go completely, so it can eat");
-            // Regression (0.6.3): letting go used to set the live compliance to NaN until the engine next worked it out, and the NaN
-            // spread into how the dragon saw its owner, until it could not sleep near them.
+            // Regression (0.6.3): letting go used to write NaN, which spread until the dragon could not sleep near its
+            // owner.
             helper.assertTrue(Float.isFinite(obedience.compliance()), "Letting go leaves a real compliance, never NaN: " + obedience.compliance());
             helper.assertTrue(Dragons.hungerLevel(dragon) < 0.3F, "It is let go before even the most aggressive dragon's prey line");
             needs.setFoodLevel(85);
@@ -175,7 +173,6 @@ public final class StatusGameTests {
             helper.assertTrue(Float.isFinite(obedience.compliance()), "Letting a tired dragon go leaves a real compliance: " + obedience.compliance());
             helper.assertTrue(StableEvents.SLEEP_LET_GO < 0.75F, "It is let go long before the Book would call it exhausted");
 
-            // Finish the rest cycle with zero saved sleep debt.
             Dragons.mind(dragon).reservoirs().load(new net.minecraft.nbt.CompoundTag());
             holdCheck(dragon);
             helper.assertTrue(!released(obedience), "The rested dragon is held again");
@@ -217,7 +214,6 @@ public final class StatusGameTests {
         }
     }
 
-    /** Runs the Stable Plate's periodic check on this dragon now. */
     private static void holdCheck(FaunaCreature dragon) {
         dragon.tickCount += Math.floorMod(-(dragon.tickCount + dragon.getId()), 20);
         StableEvents.onTick(new EntityTickEvent.Post(dragon));

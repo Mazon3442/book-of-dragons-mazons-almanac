@@ -32,14 +32,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Everything the Almanac asks of a dragon, in one place. Since Book of Dragons 1.4.3 there is no dragon class: a dragon is a
- * FAUNA Engine creature that carries Book of Dragons' dragon module, and its mind, needs, owner and looks are separate parts of
- * its body. Yaks and Book of Dragons' own eels are the same kind of creature, so always recognise a dragon with {@link #of}.
+ * Everything the Almanac asks of a dragon. A dragon is a FAUNA creature carrying Book of Dragons' dragon module; yaks
+ * and eels are the same kind of creature, so always recognise one with {@link #of}.
  */
 public final class Dragons {
     /**
-     * This entity as a dragon, or null if it is not one. Also null if an update took away what tells a dragon apart: this is asked
-     * for every entity before any {@link local.bodaddon.Safeguard} is entered, so it must never throw.
+     * Null if it is not a dragon. Runs for every entity outside any {@link local.bodaddon.Safeguard}, so it must never
+     * throw.
      */
     public static FaunaCreature of(Entity entity) {
         try {
@@ -57,8 +56,6 @@ public final class Dragons {
         return level.getEntitiesOfClass(FaunaCreature.class, box, creature -> of(creature) != null && wanted.test(creature));
     }
 
-    // --- species and looks --------------------------------------------------------------------
-
     public static SpeciesKey species(FaunaCreature dragon) { return Fauna.speciesOf(dragon); }
 
     /** The species' plain name, such as "nightfury": what the Almanac has always saved and sent. */
@@ -66,12 +63,8 @@ public final class Dragons {
 
     public static Appearance looks(FaunaCreature dragon) { return Appearance.of(dragon); }
 
-    /** Recomputes the dragon's stats and applies them to it. */
     public static void refreshStats(FaunaCreature dragon) { Stats.of(dragon).recalculate(); }
 
-    // --- mind and owner -----------------------------------------------------------------------
-
-    /** The dragon as its own mind sees it. */
     public static AnimalHandle handle(FaunaCreature dragon) { return MindPart.handleOf(dragon); }
 
     /** The dragon's mind, or null where it has none, as on the client. */
@@ -95,8 +88,6 @@ public final class Dragons {
 
     /** Raises the bond. The engine never lowers one this way. */
     public static void setBond(FaunaCreature dragon, UUID who, int bond) { KeepingPart.of(dragon).setBond(who, bond); }
-
-    // --- needs, food and injuries -------------------------------------------------------------
 
     public static FaunaNeedsSystem needs(FaunaCreature dragon) { return NeedsPart.of(dragon).hungerSystem(); }
 
@@ -129,11 +120,8 @@ public final class Dragons {
         return foods.contains(BuiltInRegistries.ITEM.getKey(stack.getItem()));
     }
 
-    // --- body ---------------------------------------------------------------------------------
-
     public static boolean isFlying(FaunaCreature dragon) { return Motion.of(dragon).flying(); }
 
-    /** Whether the dragon wears a chest. */
     public static boolean hasChest(FaunaCreature dragon) { return DragonParts.of(dragon).life().hasStorage(); }
 
     public static SimpleContainer inventory(FaunaCreature dragon) { return DragonParts.of(dragon).life().getInventory(); }

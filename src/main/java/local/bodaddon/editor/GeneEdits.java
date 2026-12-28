@@ -20,9 +20,8 @@ import net.magister.liberanimalium.genetics.config.SpeciesGeneticsConfig;
 import net.magister.liberanimalium.genetics.config.SpeciesGeneticsConfigRegistry;
 
 /**
- * Gene-level edits. Max health comes from the CON attribute: a pair of alleles CON1..CON10 whose dominance values
- * average into a 0-100 score (FaunaStatResolver.resolveScore), and the species turns that score into health, from its
- * lowest at 0 to its highest at 100, so every allele combination is a valid dragon. Each combination is one slider step.
+ * Max health comes from the CON gene pair CON1..CON10, averaged into a 0-100 score that the species turns into health.
+ * Each allowed combination is one slider step.
  */
 public final class GeneEdits {
     /** Max health for each allowed CON combination, lowest first, plus which one the dragon has now. */

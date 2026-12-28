@@ -24,20 +24,12 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
- * Checks at startup that everything the Almanac calls in Book of Dragons, the FAUNA Engine and Beyond the Bond is still there.
- *
- * <p>Book of Dragons updates often, and any version from 1.4.3 up may load alongside the Almanac. Without this check a removed
- * or renamed method is only found the first time a feature runs it, which is in the middle of play with a dragon involved. Here
- * the Almanac reads its own compiled classes, lists every method and field they use in those mods, and looks each one up in the
- * installed mods' classes. Any feature that would hit something missing is switched off before the world loads, with one log
- * line naming exactly what is missing. Nothing here loads or runs another mod's code: it only reads class files.
+ * Checks at startup that everything the Almanac calls in other mods still exists, by reading class files without
+ * loading them. A feature that would hit something missing is switched off before the world loads.
  */
 public final class SelfCheck {
     private static final String OURS = "local/bodaddon/";
-    /**
-     * The one class that every feature reaches Book of Dragons through. It is looked at method by method: a feature depends on
-     * the methods it calls there, not on the whole class, so one missing piece only switches off the features that need it.
-     */
+    /** Every feature reaches Book of Dragons through this class, so it is checked method by method, not as a whole. */
     private static final String ADAPTER = OURS + "dragon/Dragons";
     private static final String[] CHECKED = {"net/magister/", "dev/beyondthebond/"};
 
@@ -62,10 +54,8 @@ public final class SelfCheck {
     }
 
     /**
-     * Classes every feature touches only for registries, settings or logging, and feature classes another feature only reads
-     * from behind its own Safeguard (the Stable Sign lists troughs, grudges and Beyond the Bond comfort). Following them would
-     * tie features together, so one broken piece would switch off others that merely mention it. Each is still checked as the
-     * root of its own feature.
+     * Not followed when working out what a feature needs, or one broken piece would switch off features that merely
+     * mention it. Each is still checked as the root of its own feature.
      */
     static final Set<String> SHARED = Set.of("BodAddon", "BodAddonConfig", "ModItems", "ModBlocks", "ModEffects", "ModEntities",
         "Safeguard", "SelfCheck", "dragon/Dragons", "trough/FeedingTroughBlockEntity", "dragon/GrudgeWarnings", "compat/BeyondTheBond");
@@ -86,7 +76,6 @@ public final class SelfCheck {
         {"compat/BeyondTheBond", "dev/beyondthebond/ClimateComfort", "conditions"},
     };
 
-    /** Something we use that the installed mods do not have, and which of our classes uses it. */
     public record Missing(String user, String what) {
         @Override public String toString() { return what.replace('/', '.') + " (used by " + user.replace('/', '.') + ")"; }
     }
@@ -112,13 +101,9 @@ public final class SelfCheck {
         return report.missing;
     }
 
-    /** The result of a check: what is missing, which features it breaks, and how many uses were looked up. */
     public record Report(List<Missing> missing, Map<Feature, List<Missing>> broken, int checked, Set<String> unowned) {}
 
-    /**
-     * @param server         skip our client-only classes, which a dedicated server never loads
-     * @param beyondTheBond  whether Beyond the Bond is installed; without it, uses of it are not checked
-     */
+    /** @param server skip our client-only classes, which a dedicated server never loads */
     public static Report check(boolean server, boolean beyondTheBond) throws IOException {
         return check(server, beyondTheBond, Set.of());
     }
@@ -199,7 +184,6 @@ public final class SelfCheck {
         return new Report(missing, broken, checked, unowned);
     }
 
-    /** Null if the member is there; otherwise a description of what is missing. */
     private static String problem(Lookup lookup, String[] ref, Set<String> pretendMissing) throws IOException {
         return pretendMissing.contains(ref[0] + "." + ref[1]) ? ref[3] + " " + ref[0] + "." + ref[1]
             : lookup.find(ref[0], ref[1], ref[2], ref[3].equals("field"));
@@ -299,7 +283,6 @@ public final class SelfCheck {
             return found;
         }
 
-        /** Null if found; otherwise a description of what is missing. */
         String find(String owner, String name, String descriptor, boolean field) throws IOException {
             if (get(owner) == null) return "class " + owner;
             return has(owner, name, descriptor, field, new HashSet<>()) ? null
@@ -313,16 +296,15 @@ public final class SelfCheck {
         }
 
         /**
-         * Whether {@code owner} or a type it inherits from declares the member. Inherited Minecraft and JDK types are read too,
-         * since a method Book of Dragons removed must not count as found just because its class extends Minecraft's. Only a
-         * Minecraft or JDK class whose file cannot be read is taken on trust.
+         * Whether {@code owner} or a supertype declares the member. Minecraft and JDK types are read too; one that
+         * cannot be read is trusted.
          */
         private boolean has(String owner, String name, String descriptor, boolean field, Set<String> visited) throws IOException {
             if (!visited.add(owner)) return false;
             ClassFile file = get(owner);
             if (file == null) return !checked(owner, true);
             if (field ? descriptor.equals(file.fields.get(name)) : file.methods.contains(name + descriptor)) return true;
-            if (name.equals("<init>")) return false;   // constructors are not inherited
+            if (name.equals("<init>")) return false;
             if (file.superName != null && has(file.superName, name, descriptor, field, visited)) return true;
             for (String i : file.interfaces) if (has(i, name, descriptor, field, visited)) return true;
             return false;
@@ -332,7 +314,7 @@ public final class SelfCheck {
     /** Just enough of a class file: what it references, what it declares, and what it extends. */
     static final class ClassFile {
         final List<String[]> refs = new ArrayList<>();       // {owner, name, descriptor, "field" or "method"}
-        final Set<String> classes = new LinkedHashSet<>();   // every class named in the constant pool
+        final Set<String> classes = new LinkedHashSet<>();
         final Map<String, String> fields = new HashMap<>();  // name -> descriptor
         final Set<String> methods = new HashSet<>();         // name + descriptor
         final Set<String> methodNames = new HashSet<>();

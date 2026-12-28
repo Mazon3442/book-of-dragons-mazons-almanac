@@ -10,7 +10,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Holds the text on a Stable Sign, the stable's name and the name of the player who placed it, and sends both to nearby clients for the renderer. */
+/** The stable's name and who placed the sign, sent to nearby clients for the renderer. */
 public final class StableSignBlockEntity extends BlockEntity {
     public static final int MAX_NAME = 16;
     private String name = "";
@@ -32,7 +32,6 @@ public final class StableSignBlockEntity extends BlockEntity {
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
 
-    /** Strips formatting codes and control characters, trims, and limits the length. */
     public static String clean(String raw) {
         StringBuilder out = new StringBuilder();
         for (char c : raw.toCharArray()) {

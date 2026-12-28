@@ -12,7 +12,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/** Creative-only wand: right-click a dragon to open the editor menu. */
 public class DragonEditorItem extends Item {
     public DragonEditorItem(Properties properties) {
         super(properties);

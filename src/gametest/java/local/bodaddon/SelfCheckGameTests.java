@@ -9,10 +9,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/**
- * The startup check. Run against the mods installed for the tests, it is also the fastest way to learn what a new Book of
- * Dragons or FAUNA release broke: build against it and this test lists every missing method by name.
- */
+/** Also the fastest way to learn what a new Book of Dragons or FAUNA release broke: it lists every missing method. */
 @GameTestHolder("bodaddon")
 @PrefixGameTestTemplate(false)
 public final class SelfCheckGameTests {

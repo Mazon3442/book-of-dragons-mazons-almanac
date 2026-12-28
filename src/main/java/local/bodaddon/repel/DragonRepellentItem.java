@@ -18,7 +18,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
-/** A bottle of eel and dragon root. Drinking it gives the Dragon Scent effect for a while. */
 public class DragonRepellentItem extends Item {
     public static final int DURATION_TICKS = 8 * 60 * 20;
 

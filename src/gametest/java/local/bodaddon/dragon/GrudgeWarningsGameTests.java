@@ -22,7 +22,6 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Owners hear once when a tamed dragon of theirs grows angry with them or afraid of them, and are not nagged. */
 @GameTestHolder("bodaddon")
 @PrefixGameTestTemplate(false)
 public final class GrudgeWarningsGameTests {
@@ -95,7 +94,6 @@ public final class GrudgeWarningsGameTests {
         return dragon;
     }
 
-    /** Sets anger and fear toward {@code who}, keeping the taming flag as it is. */
     private static void feel(FaunaCreature dragon, UUID who, float anger, float fear) {
         var social = Dragons.mind(dragon).knowledge().social();
         social.angerTo(who, anger, social.remembered(who).ritual());

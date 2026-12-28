@@ -7,12 +7,7 @@ import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 
-/**
- * Optional support for Beyond the Bond, which gives every dragon its own tastes. When it is installed, the Almanac's feeders
- * serve each dragon the food it likes most and never the food it hates, and the Stable Sign says when a stable dragon dislikes
- * the climate or weather where it stays. Without it, every food reads as neutral, there is no comfort to report, and nothing
- * from it is loaded.
- */
+/** Optional support for Beyond the Bond. Without it every food reads as neutral and nothing from it is loaded. */
 public final class BeyondTheBond {
     public static final String MOD_ID = "beyondthebond";
     /** Beyond the Bond's ratings run from -2 (hates) through 0 (neutral) to 2 (loves). */
@@ -24,16 +19,13 @@ public final class BeyondTheBond {
         return LOADED;
     }
 
-    /** How much this dragon likes this food under Beyond the Bond, from -2 (hates) to 2 (loves); 0 when it is not installed. */
+    /** From -2 (hates) to 2 (loves); 0 without Beyond the Bond. */
     public static int foodTaste(FaunaCreature dragon, ItemStack food) {
         if (!LOADED) return 0;
         return Safeguard.call(Safeguard.Feature.BEYOND_THE_BOND, () -> Tastes.food(dragon, food), 0);
     }
 
-    /**
-     * How a dragon feels about where it is under Beyond the Bond: the climate it is in and the weather now (as Beyond the Bond
-     * names them, such as "hot_climate" or "rain"), each with its rating from -2 to 2.
-     */
+    /** Climate and weather by Beyond the Bond's own names, such as "hot_climate", each rated -2 to 2. */
     public record Comfort(String climate, int climateRating, String weather, int weatherRating) {}
 
     /** The dragon's comfort where it stands, or null when Beyond the Bond is not installed. */
@@ -42,10 +34,7 @@ public final class BeyondTheBond {
         return Safeguard.call(Safeguard.Feature.BEYOND_THE_BOND, () -> Tastes.comfort(dragon), null);
     }
 
-    /**
-     * Beyond the Bond's own methods, found by name when first used. Its versions differ in which class they take a dragon as, so
-     * the Almanac must not be tied to one. Kept apart so nothing is looked up unless that mod is there.
-     */
+    /** Found by name because Beyond the Bond's versions differ in which class they take a dragon as. */
     private static final class Tastes {
         private static final Method PREFERENCE = method("Behavior", "preference", 3);
         private static final Method ITEM_KEY = method("Behavior", "itemKey", 1);
