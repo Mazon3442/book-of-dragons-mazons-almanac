@@ -68,7 +68,6 @@ public final class ModItems {
     public static final DeferredHolder<Item, Item> EEL = ITEMS.register("eel",
         () -> new Item(hint(new Item.Properties(), "item.bodaddon.eel.hint").food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.1F).build())));
 
-    // Same food values as cooked cod.
     public static final DeferredHolder<Item, Item> COOKED_EEL = ITEMS.register("cooked_eel",
         () -> new Item(hint(new Item.Properties(), "item.bodaddon.cooked_eel.hint").food(new FoodProperties.Builder().nutrition(5).saturationModifier(0.6F).build())));
 

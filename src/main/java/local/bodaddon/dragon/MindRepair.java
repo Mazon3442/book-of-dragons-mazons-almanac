@@ -23,22 +23,14 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
- * Mends dragons whose mind holds NaN ("not a number") values.
- *
- * <p>Before 0.6.3 the Stable Plate could put NaN into a stable dragon's mind when it let the dragon go to eat or sleep with its
- * owner nearby. NaN spreads through every sum it touches and the engine saves it with the dragon, so the dragon stayed broken
- * after a restart, and even without the Almanac: it could no longer settle down to sleep near its owner, so it grew exhausted,
- * and its fear and anger toward its owner showed as broken values. A dragon in that state is mended once: every NaN in what
- * its mind saves becomes 0 and is read back in through the engine's own loader, so taming and bond are kept; the engine's
- * running drive scores that went NaN are reset; and anyone it holds a broken live impression of is met afresh.
+ * Mends dragons whose mind holds NaN, which the Stable Plate could cause before 0.6.3. NaN spreads, is saved with the
+ * dragon and stops it sleeping. Every NaN in its save becomes 0 and is loaded back through the engine, so taming and
+ * bond are kept.
  */
 public final class MindRepair {
     private static final int CHECK_PERIOD = 600;
 
-    /**
-     * The engine's smoothed score for each drive, which only lives while the game runs. Once one is NaN it can never recover (every
-     * update mixes the old value in), and a dragon whose rest score is NaN never chooses to sleep.
-     */
+    /** The engine's running drive scores. One that went NaN never recovers, as every update mixes the old value in. */
     private static final Field SMOOTHED = field(Arbiter.class, "smoothed");
     // FAUNA saves the post and last sighting, but not the live compliance read by its social AI.
     private static final Field VALUE = field(Obedience.class, "value");
@@ -76,10 +68,7 @@ public final class MindRepair {
         });
     }
 
-    /**
-     * Whether the dragon's mind holds a NaN anywhere the engine lets this class look. Cheap: no saving. What a dragon learned about a
-     * whole kind of creature, and the bands it holds, can only be read from its save, which a freshly loaded dragon is checked by.
-     */
+    /** Cheap: does not save the mind. Values only readable from the save are covered when a dragon is loaded. */
     public static boolean broken(FaunaCreature dragon) {
         FaunaMind mind = Dragons.mind(dragon);
         if (mind == null) return false;

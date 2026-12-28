@@ -15,10 +15,7 @@ import net.neoforged.neoforge.common.loot.LootModifier;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
-/**
- * Turns a small share of fish catches into an eel. The conditions in the JSON say where (rivers and swamps) and for which
- * loot table; this only swaps a fish for an eel, so treasure and junk are never touched.
- */
+/** Turns a small share of fish catches into an eel; never touches treasure or junk. */
 public class EelFishingModifier extends LootModifier {
     public static final MapCodec<EelFishingModifier> CODEC = RecordCodecBuilder.mapCodec(inst -> codecStart(inst)
         .and(Codec.floatRange(0.0F, 1.0F).fieldOf("chance").forGetter(m -> m.chance)).apply(inst, EelFishingModifier::new));

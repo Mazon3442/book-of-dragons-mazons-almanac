@@ -60,8 +60,8 @@ public final class TroughWalkGameTests {
         helper.succeed();
     }
 
-    // The tests below run in batches of their own and empty their trough when done: an ordinary trough reaches 16 blocks, into
-    // neighbouring tests.
+    // An ordinary trough reaches 16 blocks, into neighbouring tests, so these run in their own batches and empty it
+    // when done.
 
     /** A dragon that may walk but never arrives is fed until it is full, not one meal per lure. */
     @GameTest(template = "empty", timeoutTicks = 700, batch = "trough_fill")
@@ -84,7 +84,7 @@ public final class TroughWalkGameTests {
         net.magister.liberanimalium.body.keeping.Orders.of(dragon).setCommandForced(Stance.STAY, Stance.STAY.defaultModifier());
         helper.onEachTick(() -> {
             var item = lure(helper, trough);
-            if (item != null) item.discard();   // as when another dragon has eaten it
+            if (item != null) item.discard();
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(Dragons.needs(dragon).getFoodLevel() >= 95, "A dragon at its post is fed too: " + Dragons.needs(dragon).getFoodLevel());
@@ -100,6 +100,7 @@ public final class TroughWalkGameTests {
         FaunaCreature dragon = helper.spawn(ModEntities.TERRIBLE_TERROR.get(), 3, 2, 5);
         // helper.spawn skips this, which leaves every stat at 0.
         dragon.finalizeSpawn(level, level.getCurrentDifficultyAt(dragon.blockPosition()), net.minecraft.world.entity.MobSpawnType.SPAWN_EGG, null);
+        dragon.setHealth(dragon.getMaxHealth());   // a hurt dragon's meal goes to healing first
         UUID owner = UUID.randomUUID();
         Dragons.adopt(dragon, owner);
         Dragons.needs(dragon).setFoodLevel(40);
@@ -107,7 +108,7 @@ public final class TroughWalkGameTests {
         boolean[] ate = new boolean[1];
         helper.onEachTick(() -> {
             ate[0] |= Dragons.isEating(dragon);
-            if (!Dragons.isEating(dragon)) dragon.setPos(spot);   // it would wander off by itself before the food is out
+            dragon.setPos(spot);   // it could wander out of the loaded area and freeze mid-meal
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(ate[0], "It eats with its own animation");
@@ -117,7 +118,6 @@ public final class TroughWalkGameTests {
         });
     }
 
-    /** A tamed, hungry dragon left free that never moves by itself. */
     private static FaunaCreature hungry(GameTestHelper helper) {
         FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 6, 2, 6);
         Dragons.adopt(dragon, UUID.randomUUID());
@@ -130,7 +130,6 @@ public final class TroughWalkGameTests {
         dragon.discard();
     }
 
-    /** A trough holding 64 raw cod. */
     private static FeedingTroughBlockEntity stocked(GameTestHelper helper) {
         var level = helper.getLevel();
         var foot = helper.absolutePos(new net.minecraft.core.BlockPos(3, 2, 3));

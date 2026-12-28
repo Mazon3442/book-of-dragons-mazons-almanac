@@ -156,7 +156,6 @@ public final class SageTreeGameTests {
         var level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(3, 2, 3));
         clearAndSoil(helper, pos);
-        // Tall grass, a flower and snow in the canopy space, and a couple of solid blocks the canopy has to grow around.
         level.setBlockAndUpdate(pos.offset(2, 0, 0), Blocks.SHORT_GRASS.defaultBlockState());
         level.setBlockAndUpdate(pos.offset(-1, 0, 2), Blocks.DANDELION.defaultBlockState());
         level.setBlockAndUpdate(pos.offset(1, 5, 1), Blocks.STONE.defaultBlockState());

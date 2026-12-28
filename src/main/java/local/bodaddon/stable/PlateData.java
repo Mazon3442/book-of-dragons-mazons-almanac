@@ -18,7 +18,6 @@ public final class PlateData extends SavedData {
     private static final String NAME = "bodaddon_stable_signs";
     private static final String KEY = "Signs";
 
-    /** Sign position to its roost position. */
     private final Long2LongOpenHashMap signs = new Long2LongOpenHashMap();
 
     public static PlateData get(ServerLevel level) {
@@ -68,11 +67,7 @@ public final class PlateData extends SavedData {
         return out;
     }
 
-    /**
-     * Whether the dragon is one of the occupants of a roost that has a Stable Sign, and is within {@code radius} blocks of it.
-     * Occupancy is the engine's own roost ledger, so only dragons that have been assigned to the roost are held, not every
-     * tamed dragon that happens to wander past.
-     */
+    /** Whether the dragon is assigned to a roost with a Stable Sign and is within {@code radius} blocks of it. */
     public boolean holds(ServerLevel level, FaunaCreature dragon, double radius) {
         double limit = radius * radius;
         for (var e : signs.long2LongEntrySet()) {

@@ -12,9 +12,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 
 /**
- * The vanilla woods the Stable Sign, Stable Plate and Feeding Trough come in. Spruce was the only wood before there were others, so
- * its blocks and items keep their original ids (stable_sign, stable_plate, feeding_trough); every other wood is prefixed
- * (oak_stable_sign and so on). Spruce also takes the slabs and planks of woods from other mods in its recipes.
+ * Woods for the Stable Sign, Stable Plate and Feeding Trough. Spruce came first, so its ids have no prefix and must
+ * stay that way.
  */
 public enum Wood implements StringRepresentable {
     OAK(Blocks.OAK_PLANKS, SoundType.WOOD, Wood.DARK_TEXT),
@@ -52,7 +51,6 @@ public enum Wood implements StringRepresentable {
         return Collections.unmodifiableMap(out);
     }
 
-    /** "oak", "dark_oak" and so on. */
     @Override
     public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
 

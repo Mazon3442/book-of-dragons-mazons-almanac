@@ -6,7 +6,6 @@ import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** Client only: the in-game config screen (Mods list, then Config) for the addon's settings. */
 public final class ConfigClient {
     enum PageFlip { MESH, SIMPLE, OFF }
 

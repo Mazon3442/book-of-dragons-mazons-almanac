@@ -41,17 +41,13 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/**
- * What players' saves go through: removing the Almanac from a world, and loading a world an older Almanac saved, including saves
- * damaged by old bugs. Either way a dragon must come back tamed, unpinned, with a sane personality and no grudge.
- */
+/** What players' saves go through: removing the Almanac, and loading worlds an older or buggy Almanac saved. */
 @GameTestHolder("bodaddon")
 @PrefixGameTestTemplate(false)
 public final class SaveSafetyGameTests {
     /**
-     * A dragon held by the Stable Plate, calmed by Dragon Nip, with an edited personality, a poultice running and a friend, is
-     * saved and loaded without the Almanac: none of our code runs, and our effects are dropped as Minecraft drops effects whose
-     * mod is gone. It must be the owner's ordinary dragon again.
+     * Saved with every Almanac effect on it and loaded without the Almanac, it must be the owner's ordinary dragon
+     * again.
      */
     @GameTest(template = "empty")
     public static void removingTheAlmanacLeavesOrdinaryDragons(GameTestHelper helper) {
@@ -73,7 +69,6 @@ public final class SaveSafetyGameTests {
             roostEntity.assign(dragon);
             int bond = Dragons.bond(dragon, owner.getUUID());
 
-            // Everything the Almanac can leave on a dragon.
             runOurChecks(dragon);
             helper.assertTrue(Dragons.mind(dragon).knowledge().obedience().compliance() == 1.0F, "The plate holds the dragon before saving");
             DragonEdits.handle(owner, new EditorPayloads.Act(dragon.getId(), EditAction.SET_TRAIT, 0, 0.0F));
@@ -107,10 +102,7 @@ public final class SaveSafetyGameTests {
         helper.succeed();
     }
 
-    /**
-     * A dragon as 0.4.3 saved it: marked as held by a plate that is no longer around it, with friends, edited traits and a
-     * poultice, and a grudge from the old bug. It loads, the Almanac's checks run, and it settles: unpinned, forgiven, tamed.
-     */
+    /** A dragon as 0.4.3 saved it, with a grudge from the old bug: it must end up unpinned, forgiven and tamed. */
     @GameTest(template = "empty")
     public static void dragonsFromOlderVersionsLoadAndSettle(GameTestHelper helper) {
         FaunaCreature original = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
@@ -179,7 +171,6 @@ public final class SaveSafetyGameTests {
         helper.succeed();
     }
 
-    /** Runs every per-dragon check the Almanac makes, across a full period of each. */
     private static void runOurChecks(FaunaCreature dragon) {
         for (int i = 0; i < 41; i++) {
             dragon.tickCount++;
@@ -208,7 +199,6 @@ public final class SaveSafetyGameTests {
         return dropped;
     }
 
-    /** Puts keys into the entity's persistent data, where NeoForge saves {@code getPersistentData()}. */
     private static void putOurData(CompoundTag saved, CompoundTag ours) {
         CompoundTag data = saved.getCompound("NeoForgeData");
         data.merge(ours);

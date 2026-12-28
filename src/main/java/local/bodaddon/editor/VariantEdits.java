@@ -22,11 +22,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Colour and pattern edits. A dragon's look is its {@link PaletteDraws}: for every colour or structure locus, and for
- * every expression slot of it, the palette or pattern drawn from the species' pool. A layer with two pattern slots
- * (a wing with two overlapping patterns, say) therefore has two pattern draws and two colour draws, and each one is its
- * own row. A row's options are that locus' pool, so only looks the species can naturally have are offered. Rows are
- * rebuilt from the dragon on both sides of the packet, so a row index plus an option index is all the client sends.
+ * A dragon's look is its {@link PaletteDraws}: one palette or pattern per locus and slot, and each is one row. A row's
+ * options are the species' pool. Both sides rebuild the rows, so a packet needs only a row and an option index.
  */
 public final class VariantEdits {
     private static final String[] RARITY_ORDER = {"COMMON", "UNCOMMON", "RARE", "VERY_RARE"};
@@ -42,12 +39,10 @@ public final class VariantEdits {
 
     private VariantEdits() {}
 
-    /** Every row, all options free: the creative editor. */
     public static VariantRow[] rows(FaunaCreature d) { return rows(d, -1); }
 
     /**
-     * Rows for the sketchbook. {@code bond} is the owner's bond with the dragon (0 to 1000); options of a rarity that needs more
-     * are marked with the bond they need. A negative bond marks nothing.
+     * {@code bond} is 0 to 1000; options that need more are marked with what they need. A negative bond marks nothing.
      */
     public static VariantRow[] rows(FaunaCreature d, int bond) {
         return rowsOf(d).stream().map(r -> new VariantRow(
@@ -104,7 +99,6 @@ public final class VariantEdits {
         return 0;
     }
 
-    /** Every row's showing palette. */
     public static List<Look> snapshot(FaunaCreature d) {
         List<Look> looks = new ArrayList<>();
         for (Row row : rowsOf(d)) looks.add(new Look(row.locus().name(), row.slot(), row.options().get(row.current())));
@@ -167,15 +161,11 @@ public final class VariantEdits {
         } else {
             draws.setStructureDraw(row.locus(), row.slot(), choice, choice, null);
         }
-        Dragons.looks(d).set(Dragons.looks(d).genotype(), draws);   // re-applies and re-syncs the look to clients
+        Dragons.looks(d).set(Dragons.looks(d).genotype(), draws);
         return true;
     }
 
-    /**
-     * A dragon saved before the engine stored palette draws has a genotype but no draws, so there is nothing to edit
-     * and nothing to save an edit into. Roll draws for it once (server side only; they sync to clients and are saved
-     * with the dragon from then on), keeping its genotype untouched.
-     */
+    /** A dragon saved before the engine stored palette draws has none to edit, so roll them once on the server. */
     private static void ensureDraws(FaunaCreature d) {
         if (Dragons.looks(d).draws() != null || !Dragons.looks(d).hasGenotype() || d.level().isClientSide) return;
         try {

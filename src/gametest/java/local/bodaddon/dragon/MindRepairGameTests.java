@@ -13,8 +13,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
- * Dragons the Stable Plate broke before 0.6.3 carry NaN in what their minds save. The repair must mend them without untaming
- * them or costing their bond. (The stable soak, {@code gradlew runStableSoak}, checks that a mended dragon sleeps again.)
+ * Dragons the Stable Plate broke before 0.6.3 carry NaN in their saved minds. The repair must keep their taming and
+ * bond.
  */
 @GameTestHolder("bodaddon")
 @PrefixGameTestTemplate(false)
@@ -144,9 +144,8 @@ public final class MindRepairGameTests {
     }
 
     /**
-     * The repair must never touch a healthy dragon. Every species lives a while with its mind running, tamed and untamed; none
-     * may be seen as broken, and none may save a single NaN, since the repair zeroes every NaN in a broken dragon's save and must
-     * not wipe out a value the engine keeps as NaN on purpose.
+     * The repair zeroes every NaN in a broken dragon's save, so no healthy dragon of any species may save one or be
+     * seen as broken.
      */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void healthyDragonsOfEverySpeciesAreLeftAlone(GameTestHelper helper) {

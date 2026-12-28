@@ -28,7 +28,6 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
-/** Shared list, palette picker, and camera for the two variants editors. */
 final class VariantsPanel {
     static final int ROWS_PER_PAGE = 5;
     private static final ResourceLocation READOUT = ResourceLocation.fromNamespaceAndPath(BodAddon.MOD_ID, "readout");
@@ -65,12 +64,11 @@ final class VariantsPanel {
             return this == PAPER ? label.copy().withStyle(style -> style.withFont(LETTERING)) : label;
         }
 
-        /** Page headings: the larger, bolder cut of the same lettering. */
         Component title(Component label) {
             return this == PAPER ? label.copy().withStyle(style -> style.withFont(TITLE_LETTERING)) : label;
         }
 
-        /** Keep distinguishing suffixes such as the number in "Eye uncommon 3". */
+        /** Shrinks to fit, so suffixes such as the number in "Eye uncommon 3" stay visible. */
         void drawFitted(GuiGraphics g, Font font, Component label, int x, int y, int width, int color) {
             Component styled = text(label);
             int length = font.width(styled);
@@ -101,10 +99,7 @@ final class VariantsPanel {
     void zoom(double by) { viewZoom = Mth.clamp(viewZoom * (1.0F + 0.12F * (float) by), 0.5F, 5.0F); }
     void resetView() { viewYaw = 50.0F; viewZoom = 1.0F; viewFocus = 0.5F; }
 
-    /**
-     * Picks which of the server's rows to offer: colour rows whose slot the renderer never reads are hidden (editing
-     * them changes nothing), and what is left of a locus is numbered 1, 2, 3 in order. Pattern rows are all kept.
-     */
+    /** Hides colour rows the renderer never reads and numbers what is left of each locus. */
     void rebuild(Entity dragon, VariantRow[] all) {
         Set<String> live = LiveSlots.compute(dragon);
         drawsKey = LiveSlots.key(dragon);
@@ -133,7 +128,7 @@ final class VariantsPanel {
     void openPicker(int row) {
         pickerRow = row;
         pickerKey = shown[row].locus() + ":" + shown[row].slot();
-        pickerScroll = -1;      // the list centres on the current option the first time it is built
+        pickerScroll = -1;
         View v = View.of(shown[row].locus());
         viewYaw = v.yaw;
         viewZoom = v.zoom;
@@ -145,7 +140,6 @@ final class VariantsPanel {
         pickerKey = null;
     }
 
-    /** Where the camera starts for each kind of edit: heads close up, wings wide, and so on. */
     private enum View {
         HEAD(20F, 2.4F, 0.78F), WINGS(40F, 1.5F, 0.6F), LEGS(50F, 1.8F, 0.25F), BACK(140F, 1.6F, 0.55F), BODY(60F, 1.4F, 0.5F);
 
@@ -170,7 +164,7 @@ final class VariantsPanel {
         }
     }
 
-    /** Same render path as the vanilla inventory paper doll, with a free yaw, zoom and focus height instead of mouse-follow. */
+    /** Like the vanilla inventory doll, with free yaw, zoom and focus height. */
     void drawDragon(GuiGraphics g, LivingEntity dragon, int x1, int y1, int x2, int y2) {
         g.enableScissor(x1, y1, x2, y2);
         try {
@@ -207,7 +201,7 @@ final class VariantsPanel {
         }
     }
 
-    /** Scrollable list of every option for one row, with palette swatches for colours; picking sends at once. */
+    /** Scrollable list of every option for one row; picking sends at once. */
     final class OptionList extends AbstractWidget {
         private static final int ROW_H = 14;
         private static final int BAR_W = 4;
@@ -349,7 +343,7 @@ final class VariantsPanel {
 
     private static final ResourceLocation LOCK = ResourceLocation.fromNamespaceAndPath(BodAddon.MOD_ID, "textures/gui/sketchbook/lock.png");
 
-    /** A small padlock (7 by 9) standing in for the name of an option the dragon is not bonded enough to offer. */
+    /** Stands in for the name of an option that needs more bond. */
     private static void drawLock(GuiGraphics g, int x, int y, int argb) {
         RenderSystem.enableBlend();
         g.setColor((argb >> 16 & 0xFF) / 255F, (argb >> 8 & 0xFF) / 255F, (argb & 0xFF) / 255F, 1F);
@@ -357,15 +351,10 @@ final class VariantsPanel {
         g.setColor(1F, 1F, 1F, 1F);
     }
 
-    // --- palette swatches ---------------------------------------------------------------------
-
     private static final Map<String, int[]> SWATCHES = new HashMap<>();
     private static final int[] NO_SWATCH = new int[0];
 
-    /**
-     * The shade ramp of a palette, read from its tiny strip texture (the id is already a texture path, otherwise assets/NS/textures/entity/genetics/ID_PATH.png),
-     * so the list shows the real colours. Patterns and anything that cannot be read just get no swatch.
-     */
+    /** The shades of a palette, read from its strip texture. Empty for patterns and anything unreadable. */
     static int[] swatch(String id) {
         return SWATCHES.computeIfAbsent(id, key -> {
             ResourceLocation rl = ResourceLocation.tryParse(key);

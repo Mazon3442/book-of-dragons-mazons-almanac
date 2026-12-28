@@ -3,9 +3,8 @@ package local.bodaddon.editor;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 
 /**
- * One thing about a dragon's looks the editor can change: a label, the locus and slot it edits, whether it is a colour or a
- * pattern, the options it offers (display names and resource ids, same order), the chosen one, and for each option the
- * bond (0 to 100) the dragon still needs before the sketchbook may offer it; 0 means it is free to pick.
+ * One editable part of a dragon's look. {@code options} and {@code ids} share an order; {@code bondNeeded} is the bond
+ * (0 to 100) each still needs, 0 when free.
  */
 public record VariantRow(String label, String locus, int slot, boolean color, String[] options, String[] ids, int current, int[] bondNeeded) {
 

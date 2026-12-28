@@ -137,8 +137,8 @@ public final class SagefruitGameTests {
     }
 
     /**
-     * Regression: a tamed dragon held as pack with a wild one turned hostile to its owner when the owner fought that wild dragon,
-     * because the engine defends pack mates against anyone, owner included.
+     * Regression: the engine defends pack mates against anyone, so a tamed dragon in a pack with a wild one turned on
+     * its owner.
      */
     @GameTest(template = "sage_empty")
     public static void friendshipsNeverCrossOwnersAndOldOnesAreReleased(GameTestHelper helper) {
@@ -162,7 +162,7 @@ public final class SagefruitGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(!DragonFriendships.isFriend(laterTamed, wild.getUUID()) && !DragonFriendships.isFriend(wild, laterTamed.getUUID()),
                 "A friendship that now crosses owners must be dropped on both sides");
-            // Two Terrors are pack by nature (their species file: PACK 0.8), so the engine may already have formed its own, weaker band.
+            // Two Terrors are pack by nature, so the engine may already have formed its own, weaker band.
             var band = social.band(wild.getUUID());
             helper.assertTrue(band == null || band.intensity() < 1.0F, "The forced pack band must be released: band=" + social.band(wild.getUUID())
                 + " like=" + social.of(wild.getUUID()).like() + " owners=" + Dragons.ownerId(laterTamed) + "/" + Dragons.ownerId(wild));
@@ -174,7 +174,6 @@ public final class SagefruitGameTests {
     }
 
     private static FaunaCreature dragon(GameTestHelper helper, int x) {
-        // Keep the 32-block friendship radius inside this test's larger structure.
         return helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), x + 38, 2, 40);
     }
 

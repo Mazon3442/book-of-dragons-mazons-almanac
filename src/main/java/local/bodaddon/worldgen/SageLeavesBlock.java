@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Leaves of the sage tree. Leaves attached to a trunk slowly ripen fruit that is picked with a right click. */
 public final class SageLeavesBlock extends LeavesBlock {
     public static final BooleanProperty FRUITING = BooleanProperty.create("fruiting");
     /** Each random tick of an unripe, trunk-connected leaf has a 1 in this many chance to ripen. */

@@ -8,20 +8,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Proves the Spatial GUI hooks attached. They are written to fail quietly (an update that renames a method makes a hook do
- * nothing instead of crashing), so a broken hook leaves no error to catch. Instead this reads the Spatial GUI classes as
- * Mixin exported them after changing them, and checks that each hook is actually called from inside them: a call to the
- * hook appears in the class only if Mixin found where to put it.
+ * Proves the Spatial GUI hooks attached. They fail quietly by design, so this looks for the hook calls in the classes
+ * Mixin exported.
  */
 public final class SpatialHookCheck {
-    /** Each Spatial GUI class we hook, and the hook methods that must be called from it. */
     static final Map<String, List<String>> HOOKS = Map.of(
         "org/tastytrash/spatialGUI/util/RenderUtil",
             List.of("dragonSpatial$useRenderedCamera", "dragonSpatial$shiftQuadOrigin", "dragonSpatial$shiftCylinderOrigin"),
         "org/tastytrash/spatialGUI/render/WorldScreenRenderer",
             List.of("dragonSpatial$captureCamera", "dragonSpatial$resetCamera"));
 
-    /** Loads each hooked class so Mixin changes and exports it. */
     public static void loadTargets() throws ClassNotFoundException {
         for (String target : HOOKS.keySet()) Class.forName(target.replace('/', '.'), false, SpatialHookCheck.class.getClassLoader());
     }

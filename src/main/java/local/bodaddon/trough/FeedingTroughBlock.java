@@ -35,9 +35,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A two-block-long wooden trough, built the way a bed is: a FOOT half (which owns the inventory and does the feeding) and
- * a HEAD half one block clockwise of it. Either half opens the same 27 slots; breaking either removes both, and the item
- * drops from the head half only (see the loot table), so it drops once however it is broken.
+ * Built like a bed: the FOOT half owns the inventory and feeds, the HEAD is one block clockwise. Only the head drops
+ * the item, so it drops once however it is broken.
  */
 public class FeedingTroughBlock extends BaseEntityBlock {
     public static final MapCodec<FeedingTroughBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -63,7 +62,6 @@ public class FeedingTroughBlock extends BaseEntityBlock {
         builder.add(HorizontalDirectionalBlock.FACING, PART);
     }
 
-    /** Direction from a half to its partner. */
     private static Direction toOther(BlockState state) {
         Direction along = state.getValue(HorizontalDirectionalBlock.FACING).getClockWise();
         return state.getValue(PART) == BedPart.FOOT ? along : along.getOpposite();
@@ -118,7 +116,6 @@ public class FeedingTroughBlock extends BaseEntityBlock {
 
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
 
-    /** Only the foot half has a block entity. */
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return state.getValue(PART) == BedPart.FOOT ? new FeedingTroughBlockEntity(pos, state) : null;

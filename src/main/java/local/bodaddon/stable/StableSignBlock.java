@@ -33,12 +33,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The Stable Sign, a sign in four placements, all built from the vanilla sign boxes: a hanging sign on a bracket off the side of a
- * block, a hanging sign under a block, a standing sign on top of one, or (sneak while placing) a flat wall sign. The roost it works for is recorded when it is placed (see {@link StablePlateItem}); what it does is in
- * {@link StableEvents}. It carries one line of text, the stable's name, edited by right-clicking it.
+ * Four placements: on a bracket off a wall, under a block, standing, or (sneaking) flat on a wall.
  *
- * <p>FACING is the direction the sign looks: for a bracket, the way it points out of the wall (its board faces sideways to it);
- * for the others, the way the front of the board looks, toward the player who placed it.
+ * <p>FACING is the way the bracket points out of the wall; for the others, the way the front looks.
  */
 public final class StableSignBlock extends BaseEntityBlock {
     public static final MapCodec<StableSignBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -52,10 +49,7 @@ public final class StableSignBlock extends BaseEntityBlock {
         @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
-    /**
-     * Boxes as modelled, in 16ths: {x0, y0, z0, x1, y1, z1}. The wall bracket is modelled facing east (its wall at x = 0); the
-     * others face south (front on the +z side, wall or support behind or above or below).
-     */
+    /** {x0, y0, z0, x1, y1, z1} in 16ths. The wall bracket is modelled facing east, the others south. */
     private static final double[][] WALL_BOXES = {{0, -2, 7.33, 16, 6, 8.67}, {0, 14, 7.33, 16, 16, 8.67}, {0, 9, 7.33, 1.5, 14, 8.67}, {14.5, 9, 7.33, 16, 14, 8.67}};
     private static final double[][] CEILING_BOXES = {{0, -4, 7.33, 16, 4, 8.67}, {2, 4, 7.5, 14, 16, 8.5}};
     private static final double[][] FLOOR_BOXES = {{7, 0, 7.33, 9, 9.33, 8.67}, {0, 9.33, 7.33, 16, 17.33, 8.67}};

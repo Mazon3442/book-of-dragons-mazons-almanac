@@ -10,10 +10,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 
-/**
- * A long, thin body in four hinged segments (head, two body pieces, tail) that ripple in a wave as it swims.
- * The texture layout is drawn by {@code tools/gen_eel.py}, which holds the same box sizes and offsets.
- */
+/** Four hinged segments that ripple as it swims. tools/gen_eel.py holds the same box sizes and offsets. */
 public class EelModel extends HierarchicalModel<EelEntity> {
     private final ModelPart root;
     private final ModelPart head;

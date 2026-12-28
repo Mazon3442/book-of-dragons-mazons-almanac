@@ -12,7 +12,6 @@ import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
-/** Tall grass that spreads to nearby open ground when Bone Meal is used on it. */
 public class DragonNipGrassBlock extends DoublePlantBlock implements BonemealableBlock {
     private static final int SPREAD_RADIUS = 2;
     private static final int MAX_NEW_PLANTS = 3;

@@ -26,7 +26,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.CommonHooks;
 
-/** A bitter little plant that repels wild dragons once mature. */
 public class DragonRootBlock extends BushBlock implements BonemealableBlock, EntityBlock, DragonRepeller {
     public static final double RADIUS = 6.0;
     public static final MapCodec<DragonRootBlock> CODEC = simpleCodec(DragonRootBlock::new);

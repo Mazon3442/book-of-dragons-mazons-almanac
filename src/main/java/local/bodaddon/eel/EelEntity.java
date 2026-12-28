@@ -11,7 +11,6 @@ import net.minecraft.world.entity.animal.AbstractFish;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** A shy, slippery fish of rivers and swamps. Swims, flops and goes in a bucket like the vanilla fish; also bites on a line. */
 public class EelEntity extends AbstractFish {
     public EelEntity(EntityType<? extends EelEntity> type, Level level) { super(type, level); }
 

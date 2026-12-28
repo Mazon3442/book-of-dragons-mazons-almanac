@@ -15,7 +15,6 @@ public final class DragonRepel {
     /** Dragons are sent away in hops this long, so each route is short enough to plan quickly over real terrain. */
     private static final double HOP = 12.0;
 
-    /** The wild (untamed) dragons within {@code radius} blocks of the centre. */
     public static List<FaunaCreature> wildDragonsNear(ServerLevel level, Vec3 centre, double radius) {
         return Dragons.in(level, AABB.ofSize(centre, radius * 2, radius * 2, radius * 2),
             d -> d.isAlive() && !d.isTame() && Dragons.mind(d) != null && d.position().distanceToSqr(centre) <= radius * radius);

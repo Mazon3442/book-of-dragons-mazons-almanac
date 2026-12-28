@@ -22,12 +22,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 /**
- * Works out which colour slots of a dragon actually reach the screen. A dragon stores more colour draws than it shows:
- * the texture compositor walks the layers in render order and, for every pattern slot, hands out the next colour index
- * of that layer's colour locus to each paintable channel in the pattern's texture, then skips the rest of the
- * channels the layer reserves. A blank or single-channel pattern therefore leaves some stored colours unused, and
- * editing those does nothing. This repeats that walk (using the same textures, through the mod's own resolver and
- * channel detector) so the editor can hide the dead slots.
+ * Works out which colour slots of a dragon reach the screen. Blank and single-channel patterns leave some stored
+ * colours unused, so this repeats the texture compositor's walk to let the editor hide the dead ones.
  */
 final class LiveSlots {
     private static final Map<ResourceLocation, boolean[]> ACTIVE_CHANNELS = new java.util.HashMap<>();

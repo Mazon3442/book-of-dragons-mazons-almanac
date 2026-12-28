@@ -14,26 +14,16 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
- * Eases a tamed dragon's anger and fear toward its owner.
- *
- * <p>Before 0.4.3 the Stable Plate could leave roost dragons hungry and short of sleep until they turned on everyone, owner
- * included, and before 0.4.1 Sagefruit could make a tamed dragon side with a wild one its owner was fighting. FAUNA Engine 1.3
- * keeps grudges in long-term memory, so those dragons could stay hostile to their owner long after the cause was fixed. Every
- * tamed dragon those features touched gets one amnesty toward its owner, and a Dragon Treat eases a grudge a little each time.
- *
- * <p>This goes through the engine's {@code soothe}, which reads the dragon's long-term memory and keeps the taming ritual flag.
- * Setting anger directly would not: the owner may only be in long-term memory, and writing that row back with the ritual flag
- * cleared would untame the dragon.
+ * Eases a tamed dragon's anger and fear toward its owner: a little per Dragon Treat, and once for dragons that old
+ * Stable Plate and Sagefruit bugs turned against theirs. Uses the engine's {@code soothe}, because setting anger
+ * directly can clear the taming flag and untame the dragon.
  */
 public final class MakingPeace {
     private static final String DONE_KEY = "bodaddon_peace_v1";
     private static final String FRIENDS_KEY = "bodaddon_friends";
     private static final int CHECK_PERIOD = 20;
 
-    /**
-     * Lowers the dragon's anger and fear toward {@code who} by up to {@code amount} (0 to 1). Returns whether there was any
-     * to ease.
-     */
+    /** Lowers anger and fear by up to {@code amount} (0 to 1). Returns whether there was any to ease. */
     public static boolean soothe(FaunaCreature dragon, UUID who, float amount) {
         var mind = Dragons.mind(dragon);
         if (mind == null || who == null || amount <= 0) return false;

@@ -71,13 +71,9 @@ import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.apache.logging.log4j.core.config.Property;
 
 /**
- * The client smoke test: {@code gradlew clientSmokeTest} starts the real game, makes a flat creative world, places every
- * Almanac block, spawns its creatures and a dragon, opens each of its screens, shows every item, and checks that nothing is
- * missing (models, textures, names) and that nothing the Almanac does logs a warning or an error. The game tests run on a
- * server with no screen, so this is the only automatic check of the Almanac's client side.
- *
- * <p>It only acts when the {@code bodaddon.smoke} system property is set, which only the {@code clientSmoke} run does. The
- * result goes to {@code smoke-result.txt} in the run folder, with screenshots beside it; the Gradle task reads it.
+ * {@code gradlew clientSmokeTest}: plays through the Almanac's blocks, creatures, screens and items in the real game,
+ * and fails on anything missing or logged. The only automatic check of the client side. Acts only when {@code
+ * bodaddon.smoke} is set.
  */
 public final class ClientSmokeTest {
     static final boolean ENABLED = Boolean.getBoolean("bodaddon.smoke");
@@ -178,6 +174,8 @@ public final class ClientSmokeTest {
                 DragonEdits.handle(player, new EditorPayloads.Act(dragon.getId(), EditAction.SET_HEALTH, 0, dragon.getMaxHealth()));
             });
             // The editor stays open while each tab is shown and photographed (the README's editor pictures come from these).
+            case 137 -> hover(mc, 0.6, 0.46);
+            case 139 -> { screenshot(mc, "editor-tip-loyalty"); hover(mc, 0, 0); }
             case 140 -> {
                 if (expectScreen(mc, "DragonEditorScreen", "editor", false)) editorTab(mc, "VITALS");
             }
@@ -186,11 +184,17 @@ public final class ClientSmokeTest {
             case 147 -> { screenshot(mc, "editor-variants"); editorTab(mc, "SOCIAL"); }
             case 149 -> {
                 screenshot(mc, "editor-social");
+                hover(mc, 0.6, 0.37);
+            }
+            case 151 -> { screenshot(mc, "editor-tip-befriend"); editorTab(mc, "VARIANTS"); openFirstPicker(mc); hover(mc, 0.3, 0.5); }
+            case 153 -> {
+                screenshot(mc, "editor-tip-view");
+                hover(mc, 0, 0);
                 editorTab(mc, "BOND");
                 pass("every editor tab opens");
                 mc.setScreen(null);
             }
-            case 150 -> onServer(mc, (level, player) -> {
+            case 154 -> onServer(mc, (level, player) -> {
                 FaunaCreature dragon = (FaunaCreature) level.getEntity(dragonId);
                 player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(local.bodaddon.ModItems.SKETCHBOOK.get()));
                 player.interactOn(dragon, InteractionHand.OFF_HAND);
@@ -213,8 +217,10 @@ public final class ClientSmokeTest {
                 } else fail("Sketchbook did not open");
             }
             case 184 -> screenshot(mc, "sketchbook-bookmark");
+            case 192 -> hover(mc, 0.65, 0.265);
             case 194 -> {
                 screenshot(mc, "sketchbook-saves");
+                hover(mc, 0, 0);
                 if (mc.screen != null) mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0);
             }
             case 199 -> screenshot(mc, "sketchbook-return");
@@ -267,9 +273,8 @@ public final class ClientSmokeTest {
     private static final List<String> chatKeys = new CopyOnWriteArrayList<>();
 
     /**
-     * Two tamed dragons with their minds running, so FAUNA itself decides how each feels about being hit. In FAUNA 1.3 a hit
-     * mostly frightens a Terrible Terror (fear 0.3 to 0.4 after the first hit, depending on the personality it spawned with)
-     * and enrages a Monstrous Nightmare (anger about 0.65 from the first hit).
+     * In FAUNA 1.3 a hit mostly frightens a Terrible Terror (fear 0.3 to 0.4) and enrages a Monstrous Nightmare (anger
+     * about 0.65).
      */
     private enum GrudgeDragon {
         TIMID(-2.5, "bodaddon.grudge.afraid"), FIERCE(3.5, "bodaddon.grudge.angry");
@@ -340,9 +345,8 @@ public final class ClientSmokeTest {
     }
 
     /**
-     * However many hits follow, the owner hears at most one warning per dragon, with the right feeling: one if its grudge
-     * clearly passed the warning line, none if it clearly stayed below. Feelings are sampled between checks, so a peak within
-     * 0.05 of the line may go either way.
+     * At most one warning per dragon. Feelings are sampled between checks, so a peak within 0.05 of the line may go
+     * either way.
      */
     private static void checkGrudgeWarnings() {
         float line = local.bodaddon.dragon.GrudgeWarnings.WARN_AT;
@@ -379,7 +383,6 @@ public final class ClientSmokeTest {
         });
     }
 
-    /** Every Almanac block in a row, every Almanac creature, and a tamed dragon right in front of the player. */
     private static void buildScene(ServerLevel level, ServerPlayer player) {
         origin = player.blockPosition();
         player.teleportTo(level, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 25.0F);
@@ -417,10 +420,7 @@ public final class ClientSmokeTest {
         dragonId = dragon.getUUID();
     }
 
-    /**
-     * Every wood's Feeding Trough, with that wood's Stable Sign in front of it carrying the wood's name, in a row north of the
-     * scene, and the player turned to face it for the "woods" screenshot: a look at every wood's textures and sign lettering.
-     */
+    /** Every wood's trough and named sign in a row, with the player facing them, for the "woods" screenshot. */
     private static void buildWoodRow(ServerLevel level, ServerPlayer player) {
         int x = -11;
         for (local.bodaddon.Wood wood : local.bodaddon.Wood.values()) {
@@ -466,7 +466,6 @@ public final class ClientSmokeTest {
         expectScreen(mc, type, name, true);
     }
 
-    /** Whether the screen is open; {@code close} closes it after its screenshot. */
     private static boolean expectScreen(Minecraft mc, String type, String name, boolean close) {
         boolean open = mc.screen != null && mc.screen.getClass().getName().equals("local.bodaddon.client." + type);
         if (open) {
@@ -479,7 +478,30 @@ public final class ClientSmokeTest {
         return open;
     }
 
-    /** Switches the open Dragon Editor to a tab, as clicking its ribbon would. The tabs are private to the screen. */
+    /** Puts the mouse at a fraction of the window, as moving it there would. */
+    private static void hover(Minecraft mc, double x, double y) {
+        try {
+            for (var axis : List.of(java.util.Map.entry("xpos", x * mc.getWindow().getScreenWidth()),
+                    java.util.Map.entry("ypos", y * mc.getWindow().getScreenHeight()))) {
+                var field = net.minecraft.client.MouseHandler.class.getDeclaredField(axis.getKey());
+                field.setAccessible(true);
+                field.setDouble(mc.mouseHandler, axis.getValue());
+            }
+        } catch (ReflectiveOperationException e) {
+            fail("Could not move the mouse: " + e);
+        }
+    }
+
+    private static void openFirstPicker(Minecraft mc) {
+        try {
+            var open = mc.screen.getClass().getDeclaredMethod("openPicker", int.class);
+            open.setAccessible(true);
+            open.invoke(mc.screen, 0);
+        } catch (ReflectiveOperationException e) {
+            fail("Could not open the color picker: " + e);
+        }
+    }
+
     private static void editorTab(Minecraft mc, String tab) {
         if (mc.screen == null || !mc.screen.getClass().getSimpleName().equals("DragonEditorScreen")) {
             fail("The Dragon Editor closed before its " + tab + " tab was shown");
@@ -497,7 +519,6 @@ public final class ClientSmokeTest {
         }
     }
 
-    /** Every item and block has a model, every model has its textures, and everything has a name. */
     private static void checkModelsAndNames(Minecraft mc) {
         ResourceLocation missing = MissingTextureAtlasSprite.getLocation();
         BakedModel missingModel = mc.getModelManager().getMissingModel();
@@ -543,7 +564,6 @@ public final class ClientSmokeTest {
         return false;
     }
 
-    /** With Spatial GUI installed, every one of our hooks into it must have attached. */
     private static void checkSpatialGui() {
         if (!ModList.get().isLoaded("spatial_gui")) {
             pass("Spatial GUI not installed: hooks not checked (run with -PwithSpatialGui)");
@@ -563,7 +583,6 @@ public final class ClientSmokeTest {
         }
     }
 
-    /** The startup check found everything, and no feature was switched off while the smoke test played. */
     private static void checkStillOn() {
         for (Safeguard.Feature feature : Safeguard.Feature.values()) {
             if (!Safeguard.isOn(feature)) fail("The Safeguard switched off " + feature.label);
@@ -577,7 +596,6 @@ public final class ClientSmokeTest {
         }
     }
 
-    /** Draws every Almanac item, so their models and any special renderers run. */
     private static final class ItemGallery extends Screen {
         ItemGallery() { super(Component.literal("Almanac items")); }
 

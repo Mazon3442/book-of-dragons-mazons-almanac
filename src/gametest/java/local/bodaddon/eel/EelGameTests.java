@@ -99,10 +99,7 @@ public final class EelGameTests {
         helper.succeed();
     }
 
-    /**
-     * Regression: eels used to send tamed dragons running too. The forced route outranks the owner's orders for over a minute,
-     * so a player holding an eel left their own dragons ignoring them, stuck and unable to sleep.
-     */
+    /** Regression: eels used to send tamed dragons running, which left them ignoring orders for over a minute. */
     @GameTest(template = "sage_empty")
     public static void eelsDriveOffOnlyWildDragons(GameTestHelper helper) {
         var tame = helper.spawn(net.magister.bookofdragons.entity.ModEntities.TERRIBLE_TERROR.get(), 40, 2, 40);

@@ -52,7 +52,6 @@ public final class SketchbookPageItem extends Item {
         return data(stack).getString(SPECIES);
     }
 
-    /** The name of the dragon the page was drawn from. */
     public static String dragonName(ItemStack stack) {
         return data(stack).getString(NAME);
     }

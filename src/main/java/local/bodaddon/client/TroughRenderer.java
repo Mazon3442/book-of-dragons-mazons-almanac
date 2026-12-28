@@ -19,14 +19,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-/**
- * Lays the trough's contents flat in the basin: one spot per slot (9 along the length, 3 across), each stacked up to three
- * items high as the slot fills, with a different spin per slot so the pile looks loose.
- */
+/** Lays the contents flat in the basin: one spot per slot, stacked up to three high, each with its own spin. */
 public final class TroughRenderer implements BlockEntityRenderer<FeedingTroughBlockEntity> {
     private static final int COLUMNS = 9;
     private static final int STAGGER_LEVELS = 11;
-    private static final double STAGGER_STEP = 0.25;   // sixteenths of a block
+    private static final double STAGGER_STEP = 0.25;
 
     public TroughRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -35,7 +32,7 @@ public final class TroughRenderer implements BlockEntityRenderer<FeedingTroughBl
         if (trough.getLevel() == null || trough.isEmpty()) return;
         Direction facing = trough.getBlockState().getValue(HorizontalDirectionalBlock.FACING);
         pose.pushPose();
-        // the model is built along +x with the head half one block on; the blockstate turns it clockwise by this much
+        // modelled along +x with the head one block on; the blockstate turns it by this much
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-((facing.get2DDataValue() + 2) % 4) * 90));
         pose.translate(-0.5, 0, -0.5);
@@ -45,8 +42,7 @@ public final class TroughRenderer implements BlockEntityRenderer<FeedingTroughBl
             int layers = Math.max(1, Math.min(3, (stack.getCount() * 3 + stack.getMaxStackSize() - 1) / stack.getMaxStackSize()));
             for (int layer = 0; layer < layers; layer++) {
                 pose.pushPose();
-                // Flat items overlap their neighbours, and two overlapping items at one height flicker (z-fighting), so every
-                // slot sits a hair above or below the ones near it: slot numbers within 10 of each other never share a height.
+                // Overlapping items at one height flicker, so nearby slots never share a height.
                 double lift = (i % STAGGER_LEVELS) * STAGGER_STEP;
                 pose.translate((4.0 + (i % COLUMNS) * 3.0) / 16.0, (7.2 + layer * 0.9 + lift) / 16.0, (5.5 + (i / COLUMNS) * 2.5) / 16.0);
                 pose.mulPose(Axis.YP.rotationDegrees((i * 47 + layer * 29) % 360));

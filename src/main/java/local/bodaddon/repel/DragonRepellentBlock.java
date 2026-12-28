@@ -11,7 +11,6 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** A crafted block of dragon repellent: keeps wild dragons well away, over a wider area than a root. */
 public class DragonRepellentBlock extends BaseEntityBlock implements DragonRepeller {
     public static final MapCodec<DragonRepellentBlock> CODEC = simpleCodec(DragonRepellentBlock::new);
     public static final double RADIUS = 30.0;

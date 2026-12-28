@@ -4,9 +4,8 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
 /**
- * Snapshot of a dragon the editor menu shows. Traits are in {@link Traits} order, each 0..1.
- * {@code healthSteps} lists the max health of every gene combination the species allows, lowest first;
- * {@code healthStep} is the one the dragon has now.
+ * Traits are in {@link Traits} order, 0..1. {@code healthSteps} is every max health the species allows, lowest first;
+ * {@code healthStep} is the current one.
  */
 public record EditorState(int entityId, String name, boolean tame, int bond, float health, float maxHealth,
                           float[] traits, boolean injured, int breedingTicks, float[] healthSteps, int healthStep, VariantRow[] variants) {

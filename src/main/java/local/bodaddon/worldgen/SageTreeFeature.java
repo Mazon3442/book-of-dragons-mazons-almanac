@@ -30,9 +30,8 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Places the hand-built tree saved in {@code data/bodaddon/structure/sage_tree.nbt}, with its trunk centred on the
- * feature origin and a random quarter-turn. Used for both wild trees and saplings. The trunk needs room; the canopy grows
- * around obstacles, and the tree is refused only if more than a quarter of its leaves would be blocked.
+ * Places data/bodaddon/structure/sage_tree.nbt with its trunk on the origin and a random turn, for wild trees and
+ * saplings. Refused if over a quarter of its leaves would be blocked.
  */
 public final class SageTreeFeature extends Feature<NoneFeatureConfiguration> {
     private static final ResourceLocation TEMPLATE = ResourceLocation.fromNamespaceAndPath(BodAddon.MOD_ID, "sage_tree");
@@ -62,7 +61,7 @@ public final class SageTreeFeature extends Feature<NoneFeatureConfiguration> {
             .addProcessor(BlockIgnoreProcessor.STRUCTURE_AND_AIR)
             .addProcessor(SKIP_OBSTRUCTED);
         BlockPos corner = origin.subtract(TRUNK);
-        // The trunk must have room, but the canopy may grow around things in the way, as a natural tree does.
+        // Only the trunk must have room; the canopy may grow around things.
         boolean trunkClear = template.filterBlocks(corner, settings, Blocks.OAK_LOG).stream()
             .allMatch(info -> isClear(level.getBlockState(info.pos())));
         if (!trunkClear) return false;
@@ -92,7 +91,7 @@ public final class SageTreeFeature extends Feature<NoneFeatureConfiguration> {
         protected StructureProcessorType<?> getType() { return StructureProcessorType.NOP; }
     };
 
-    /** The saved leaves are player-placed (persistent). Make them natural and give them real distances to the trunk. */
+    /** The saved leaves are persistent. Make them natural, with real distances to the trunk. */
     private static void settleLeaves(WorldGenLevel level, BoundingBox box) {
         Map<BlockPos, Integer> distance = new HashMap<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();

@@ -294,8 +294,8 @@ public final class SketchbookGameTests {
     }
 
     /**
-     * A dragon can wear a palette its species' pool does not list (Beyond the Bond's albino and melanistic essences do this) and
-     * can carry a hidden second palette it passes on. The book must show what it wears, and Undo must put back all of it.
+     * A dragon can wear a palette outside its species' pool (Beyond the Bond's albino) and carry a hidden second one.
+     * Undo must restore both.
      */
     @GameTest(template = "empty")
     public static void undoKeepsLooksOutsideThePoolAndHiddenPalettes(GameTestHelper helper) {
@@ -355,7 +355,6 @@ public final class SketchbookGameTests {
         helper.assertTrue(!page.isEmpty() && SketchbookPageItem.species(page).equals(Dragons.speciesId(source)), "Saving must give a page of the dragon's kind");
         SketchbookSessions.close(owner, open.token());
 
-        // Put the target on a different look than the page, then paste.
         VariantRow targetRow = VariantEdits.rows(target)[0];
         int different = (shown + 1) % targetRow.options().length;
         VariantEdits.set(target, 0, different);
@@ -409,8 +408,8 @@ public final class SketchbookGameTests {
     }
 
     /**
-     * Reports said the Sketchbook drops loyalty and turns dragons against their owners. Everything the book can do
-     * (open, change, undo, save, paste, close) and some ticks afterward must leave the owner's opinion untouched.
+     * Regression: players reported the Sketchbook dropping loyalty. Nothing the book does may touch the owner's
+     * opinion.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void sketchbookNeverChangesTheOwnersBondOrOpinion(GameTestHelper helper) {
@@ -446,8 +445,8 @@ public final class SketchbookGameTests {
         helper.assertTrue(opinion(dragon, owner).equals(before), "Undo/Save/Paste changed the opinion: " + before + " -> " + opinion(dragon, owner));
         SketchbookSessions.close(owner, open.token());
 
-        // Pasting this page onto a second dragon, and letting the world tick, must not move either dragon's opinion.
-        holdBook(owner);   // opening consumed the first book
+        // Pasting onto a second dragon must not move either dragon's opinion.
+        holdBook(owner);
         var second = SketchbookSessions.open(owner, other, InteractionHand.OFF_HAND);
         SketchbookSessions.paste(owner, second.token(), slot);
         SketchbookSessions.close(owner, second.token());

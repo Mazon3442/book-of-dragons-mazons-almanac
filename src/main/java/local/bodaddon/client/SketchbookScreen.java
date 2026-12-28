@@ -130,7 +130,6 @@ final class SketchbookScreen extends Screen {
         }
     }
 
-    /** Undo and Save along the bottom of the portrait page, clear of the page corner. */
     private void addLookButtons() {
         int gap = 8;
         int undo = font.width(PAPER.text(Component.translatable("bodaddon.sketchbook.revert"))) + 4;
@@ -145,7 +144,6 @@ final class SketchbookScreen extends Screen {
 
     private void toggleSaves() {
         if (!flying.isEmpty() || !queuedTurns.isEmpty()) return;
-        // Keep the markings page so the bookmark can return to the same spread.
         if (ConfigClient.pageFlip() != ConfigClient.PageFlip.OFF) {
             flying.add(new FlyingPage(saves ? SAVED_LOOKS : page, saves ? page : SAVED_LOOKS,
                 saves ? -1 : 1, Util.getMillis(), PageTurn.SHEET_MS));
@@ -154,7 +152,7 @@ final class SketchbookScreen extends Screen {
         rebuildWidgets();
     }
 
-    /** Sketchbook Pages of this dragon's species in the inventory, as slot and the name they were saved from. */
+    /** Sketchbook Pages of this dragon's species in the inventory. */
     private List<SavedLook> carriedPages() {
         List<SavedLook> found = new ArrayList<>();
         FaunaCreature target = dragon();
@@ -280,6 +278,7 @@ final class SketchbookScreen extends Screen {
         } finally {
             g.pose().popPose();
         }
+        if (saves && flying.isEmpty()) savesTooltip(mx / bookScale, my / bookScale);
     }
 
     @Override
@@ -294,7 +293,6 @@ final class SketchbookScreen extends Screen {
         drawSheet(g, x, y, restingPage, mx, my, flying.isEmpty());
         drawPortrait(g, left, top, 0);
         for (FlyingPage leaf : flying) leaf.turn.shadow(g, x, y, leaf.angle(now));
-        // Draw raised sheets over the sheets already close to the page stacks.
         var raised = flying.stream().sorted(Comparator.comparingDouble(leaf -> Mth.sin(leaf.angle(now) * Mth.PI))).toList();
         for (FlyingPage leaf : raised) {
             int movingPage = leaf.direction > 0 ? leaf.from : leaf.to;
@@ -429,10 +427,18 @@ final class SketchbookScreen extends Screen {
             if (hot) highlightRow(g, rx, ry);
             int accent = hot ? PAPER.accent : PAPER.secondary;
             String name = saved.get(i).name().isEmpty() ? "?" : saved.get(i).name();
-            PAPER.drawFitted(g, font, Component.literal(name), rx, ry, ROW_W, PAPER.ink);
-            PAPER.drawFitted(g, font, Component.translatable("bodaddon.sketchbook.paste"), rx, ry + 9, ROW_W - 10, accent);
-            g.drawString(font, "›", rx + ROW_W - 5, ry + 9, accent, false);
+            PAPER.drawFitted(g, font, Component.literal(name), rx, ry + 5, ROW_W - 10, PAPER.ink);
+            g.drawString(font, "›", rx + ROW_W - 5, ry + 5, accent, false);
         }
+    }
+
+    /** What a saved look does when clicked or, with none saved, how to save one. */
+    private void savesTooltip(double mx, double my) {
+        int x = left + SHEET_X + ROW_X;
+        int y = top + SHEET_Y + ROW_Y;
+        int rows = Math.max(1, Math.min(saved.size(), ROWS_PER_PAGE));
+        if (mx < x || mx >= x + ROW_W || my < y || my >= y + rows * ROW_STEP) return;
+        setTooltipForNextRenderPass(Component.translatable(saved.isEmpty() ? "bodaddon.sketchbook.saves.none.tip" : "bodaddon.sketchbook.paste"));
     }
 
     private static void highlightRow(GuiGraphics g, int x, int y) {
@@ -571,7 +577,6 @@ final class SketchbookScreen extends Screen {
 
     private record SavedLook(int slot, String name) {}
 
-    /** A ribbon marker on the book's right edge that turns to the saved looks and back. */
     private final class Bookmark extends AbstractButton {
         Bookmark(int x, int y) {
             super(x, y, 26, 11, Component.translatable("bodaddon.sketchbook.bookmark"));
@@ -580,7 +585,6 @@ final class SketchbookScreen extends Screen {
         @Override public void onPress() { toggleSaves(); }
         @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
 
-        /** Extend the cloth behind the fixed stud, keeping the forked tip intact. */
         @Override
         protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
             long now = Util.getMillis();

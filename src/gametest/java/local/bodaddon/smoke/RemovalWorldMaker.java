@@ -59,10 +59,8 @@ import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
- * Test only. The first half of the removal check ({@code gradlew removalTest}): with Mazon's Almanac installed, builds a world
- * where dragons have been through every Almanac feature that writes to a dragon, records each dragon's saved data in
- * removal-manifest.txt, saves and quits. The second half (the bodaddonprobe mod in src/removal) then opens the world without
- * the Almanac and checks every dragon is still there and what changed.
+ * First half of {@code gradlew removalTest}: saves a world of dragons that went through every Almanac feature and
+ * records their data. The probe in src/removal then opens it without the Almanac.
  */
 @EventBusSubscriber(modid = BodAddon.MOD_ID, value = Dist.CLIENT)
 public final class RemovalWorldMaker {
@@ -139,7 +137,6 @@ public final class RemovalWorldMaker {
         });
     }
 
-    /** One dragon per Almanac feature that writes to a dragon, plus untouched ones to compare against. */
     private static void buildScene(ServerLevel level, ServerPlayer player) {
         origin = player.blockPosition();
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -277,7 +274,6 @@ public final class RemovalWorldMaker {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
-    /** Records each dragon's saved data as it is now, then saves the world to disk. */
     private static void writeManifestAndSave(ServerLevel level, ServerPlayer player) throws IOException {
         List<String> lines = new ArrayList<>();
         for (var entry : dragons.entrySet()) {

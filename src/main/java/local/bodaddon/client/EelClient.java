@@ -9,7 +9,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-/** Client only: gives the eel its model and renderer. */
 @EventBusSubscriber(modid = BodAddon.MOD_ID, value = Dist.CLIENT)
 public final class EelClient {
     public static final ModelLayerLocation EEL_LAYER = new ModelLayerLocation(

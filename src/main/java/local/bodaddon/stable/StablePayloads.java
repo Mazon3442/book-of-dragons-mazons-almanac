@@ -12,11 +12,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** Opening the name box on a Stable Sign, and saving what the player typed. */
 public final class StablePayloads {
     private static final double REACH_SQ = 8.0 * 8.0;
 
-    /** Server to client: open the name box. */
     public record Open(BlockPos pos, String name) implements CustomPacketPayload {
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BodAddon.MOD_ID, "stable_name_open"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = StreamCodec.composite(
@@ -46,10 +44,7 @@ public final class StablePayloads {
         });
     }
 
-    /**
-     * What a rename packet may do: the packet can be forged, so the sign must be within reach and the player allowed to change
-     * blocks (not a spectator, nor an adventure-mode visitor on someone's map).
-     */
+    /** The packet can be forged, so check reach and that the player may build. */
     static boolean rename(ServerPlayer player, BlockPos pos, String name) {
         if (!player.mayBuild() || player.distanceToSqr(pos.getCenter()) > REACH_SQ) return false;
         if (!(player.level().getBlockEntity(pos) instanceof StableSignBlockEntity sign)) return false;

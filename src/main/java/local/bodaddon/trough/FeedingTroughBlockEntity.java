@@ -44,12 +44,10 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * A 27-slot food store. When a dragon within the configured radius (default 16 blocks) is hungry it sets one food from the dragon's diet
- * (favourites first, see {@link DragonFood}) on the trough as a lure the dragons walk to and eat with their own animation; a dragon that ignores it
- * is fed directly after a while. Being a vanilla container it also works with hoppers and shows the chest screen.
+ * A 27-slot food store. For a hungry dragon in reach it sets out food as a lure to walk to and eat; a dragon that
+ * ignores it is fed directly after a while.
  *
- * <p>A trough linked to a stable (right-click it with a Stable Plate linked to that stable's roost) serves only the dragons
- * assigned to that roost, anywhere within the stable's reach, so wild dragons and visitors no longer eat the stable's food.
+ * <p>Linked to a stable, it serves only the dragons assigned to that roost.
  */
 public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
     static final int SIZE = 27;
@@ -60,7 +58,7 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
     private static final int MAX_STATUS_DRAGONS = 8;
 
     private static final int LURE_STEP = 10;
-    /** Dragons that have not eaten the lure by now are fed directly: 20 seconds. */
+    /** After 20 seconds, dragons that ignored the lure are fed directly. */
     private static final int LURE_TICKS = 400;
 
     private UUID lure;
@@ -87,7 +85,7 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
         }
     }
 
-    /** A hungry dragon in reach makes the trough set one food item from its diet on top of itself. */
+    /** Sets out one food item from a hungry dragon's diet. */
     private void startLure(ServerLevel server, BlockState state) {
         for (FaunaCreature dragon : served(server, state)) {
             if (!hungry(dragon)) continue;
@@ -107,13 +105,12 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
     }
 
     /**
-     * Walks the nearest hungry dragon to the lure and, once it is close, has it eat it with its own eating animation (which
-     * consumes the item and applies the meal). Gone means eaten. If that has not happened in time, or nobody is hungry any
-     * more, the food goes back in the trough and any hungry dragon is fed directly.
+     * Walks the nearest hungry dragon to the lure and has it eat. When time runs out, the food goes back and hungry
+     * dragons are fed directly.
      */
     private void tickLure(ServerLevel server, BlockState state) {
-        // Entities load after blocks: until they have, a missing lure is not an eaten one.
-        // The lure lies between the trough's halves, which can be in two chunks.
+        // Entities load after blocks: until then a missing lure is not an eaten one. The trough's halves can be in two
+        // chunks.
         BlockPos head = worldPosition.relative(state.getValue(HorizontalDirectionalBlock.FACING).getClockWise());
         if (!server.areEntitiesLoaded(ChunkPos.asLong(worldPosition)) || !server.areEntitiesLoaded(ChunkPos.asLong(head))) return;
         lureAge += LURE_STEP;
@@ -132,7 +129,7 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
         if (eater != null) {
             double dx = eater.getX() - item.getX(), dz = eater.getZ() - item.getZ();
             double reach = eater.getBbWidth() * 0.5 + 2.0;
-            // Past the time limit even a dragon in reach is fed directly: it has had its chances to start eating.
+            // Past the time limit even a dragon in reach is fed directly.
             if (lureAge < LURE_TICKS) {
                 if (dx * dx + dz * dz <= reach * reach) {
                     Dragons.startEating(eater, item);
@@ -150,16 +147,15 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
         setChanged();
     }
 
-    /** The trough is being broken: the food it set out becomes an ordinary item again, so it can be picked up. */
+    /** The food set out becomes an ordinary item again, so the player can pick it up. */
     void releaseLure(ServerLevel server) {
         if (lure != null && server.getEntity(lure) instanceof ItemEntity item) item.setNoPickUpDelay();
         lure = null;
     }
 
     /**
-     * Feeds dragons where they are, with a quiet eating sound: each gets meals until it is full, because the next chance is a whole
-     * lure away and one meal at a time leaves a hungry dragon hungry for minutes. With {@code postedOnly}, for when another dragon ate the
-     * lure, it feeds only those the trough may not walk over; the rest can come for the next one.
+     * Feeds each dragon until it is full, as the next chance is a whole lure away. {@code postedOnly} feeds only those
+     * the trough may not walk over.
      */
     private void feedDirect(ServerLevel server, BlockState state, boolean postedOnly) {
         for (FaunaCreature dragon : served(server, state)) {
@@ -219,9 +215,8 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
     }
 
     /**
-     * Whether the trough may walk this dragon over to the lure: a wild one, or a tamed one left free to roam. Never one that is
-     * ridden, or told to stay or follow: the trough must not pull a dragon away from its rider, its post or its owner. Nor one
-     * that is asleep, down or in a fight. Those are fed in place once the lure runs out (see feedDirect).
+     * Only a wild dragon or a tamed one left free to roam, and never one ridden, asleep, down or fighting. The others
+     * are fed in place (see feedDirect).
      */
     static boolean mayWalk(FaunaCreature dragon) {
         return !dragon.isVehicle() && !Dragons.asleep(dragon) && !Dragons.incapacitated(dragon) && dragon.getTarget() == null
@@ -234,9 +229,8 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
     }
 
     /**
-     * The dragons this trough feeds. An ordinary trough feeds every dragon in its reach. A stable's trough feeds only the
-     * tamed dragons assigned to that roost within the stable's reach of it, and none while the roost is unloaded. If the roost
-     * has been broken, the link is dropped and it is an ordinary trough again.
+     * Every dragon in reach, or only the roost's own for a stable's trough. If the roost was broken, the link is
+     * dropped.
      */
     List<FaunaCreature> served(ServerLevel server, BlockState state) {
         if (stableRoost == null) return Dragons.in(server, area(state));
@@ -252,7 +246,6 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
             dragon -> dragon.isTame() && dragon.distanceToSqr(center) <= reach * reach && roost.root().holds(dragon.getUUID()));
     }
 
-    /** Links this trough to the stable around {@code roost}, or back to an ordinary trough with null. */
     public void linkStable(BlockPos roost) {
         stableRoost = roost == null ? null : roost.immutable();
         setChanged();
@@ -262,20 +255,17 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity {
         return stableRoost;
     }
 
-    /** How many items are stored, all slots together. */
     public int storedCount() {
         int count = 0;
         for (ItemStack stack : items) count += stack.getCount();
         return count;
     }
 
-    /** Both halves of the trough, plus the reach around them. */
     private AABB area(BlockState state) {
         BlockPos head = worldPosition.relative(state.getValue(HorizontalDirectionalBlock.FACING).getClockWise());
         return new AABB(worldPosition).minmax(new AABB(head)).inflate(BodAddonConfig.TROUGH_RADIUS.get());
     }
 
-    /** The stack in the trough this dragon likes best among foods it will eat, or empty. */
     private ItemStack bestFoodFor(FaunaCreature dragon) {
         return DragonFood.best(dragon, items);
     }

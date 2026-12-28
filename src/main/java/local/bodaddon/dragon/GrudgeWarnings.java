@@ -14,16 +14,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
- * Tells an owner when one of their tamed dragons is turning against them.
- *
- * <p>FAUNA Engine 1.3 makes a dragon angry at whoever hits it (a sweeping sword or a stray arrow counts) or hurts its packmates,
- * afraid of whoever startles or crowds it, and keeps those grudges in long-term memory. The Book of Dragons shows them on the
- * dragon's page, but only to a player who thinks to look, so a dragon could sour for days and then turn on its owner without
- * warning. This changes nothing about how the dragon feels: it only says so, once, in chat.
- *
- * <p>The owner is warned when anger or fear toward them reaches {@link #WARN_AT}, and not again until it has fallen below
- * {@link #CALM_AT} and risen again, and never twice within {@link #COOLDOWN_TICKS}. Both are kept on the dragon, so relogging or a
- * restart doesn't repeat a warning.
+ * Tells an owner once, in chat, when a tamed dragon's anger or fear toward them reaches {@link #WARN_AT}. Not again
+ * until it fell below {@link #CALM_AT}, nor within {@link #COOLDOWN_TICKS}; both are saved on the dragon. Never changes
+ * how the dragon feels.
  */
 public final class GrudgeWarnings {
     /** Anger or fear (0 to 1) at which the owner is warned. Two Dragon Treats bring it back below {@link #CALM_AT}. */

@@ -17,12 +17,8 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
- * Sagefruit friendships: two dragons become permanent pack mates and stop fighting.
- *
- * <p>Friends must share a household: both wild, or both tamed by the same player. The engine makes a dragon turn hostile to
- * anyone it sees attacking a pack mate, and it does not exempt the owner. A tamed dragon held as pack with a wild one (or with
- * another player's dragon) therefore turned on its owner the moment the owner fought that dragon. A pair that stops sharing a
- * household (one of them is tamed later, or by someone else) is released: the forced pack band and liking are taken back.
+ * Sagefruit friendships: permanent pack mates. Friends must be both wild or share an owner, because the engine turns a
+ * dragon on anyone attacking a pack mate, its owner included. A pair that stops sharing a household is released.
  */
 public final class DragonFriendships {
     private static final String FRIENDS_KEY = "bodaddon_friends";
