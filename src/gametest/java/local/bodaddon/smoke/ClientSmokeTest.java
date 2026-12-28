@@ -19,7 +19,8 @@ import local.bodaddon.editor.EditorPayloads;
 import local.bodaddon.stable.StablePayloads;
 import local.bodaddon.stable.StableSignBlock;
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.GuiGraphics;
@@ -166,102 +167,14 @@ public final class ClientSmokeTest {
 
     /** One client tick in the world. Each stage waits for the last one's packets and screens to arrive. */
     private static void step(Minecraft mc, int tick) {
-        if (tick >= 150 && tick < 190) {
-            // Positions follow the layout in DragonStudio: colors and parts are measured from the right edge.
-            if (tick == 154 && expectScreen(mc, "DragonStudio", "studio", false)) {
-                screenshot(mc, "studio-open");
-                mc.screen.mouseClicked(mc.screen.width - 100, 191, 1); // menu of the whole dragon
-            }
-            if (tick == 156 && mc.screen != null) {
-                mc.screen.mouseClicked(mc.screen.width - 85, 214, 0); // paint white
-            }
-            if (tick == 157 && mc.screen != null) mc.screen.mouseClicked(mc.screen.width - 100, 45, 0);
-            if (tick == 158 && mc.screen != null) {
-                Screen studio = mc.screen;
-                screenshot(mc,"studio-color");
-                int left=(studio.width-268)/2, top=(studio.height-226)/2;
-                studio.mouseClicked(left+150,top+85,0);
-                studio.mouseReleased(left+150,top+85,0);
-                studio.mouseClicked(left+75,top+170,0); // orange
-                studio.mouseClicked(left+230,top+170,0);
-                int x = (studio.width - 89) / 2 + 14, y = (studio.height + 30) / 2 - 5;
-                studio.mouseClicked(17,90,0); // fill
-                studio.mouseClicked(x,y,0);
-                studio.mouseClicked(studio.width - 100,45,0);
-                studio.mouseClicked(left+15,top+170,0); // switch away before sampling
-                studio.mouseClicked(left+230,top+170,0);
-                studio.mouseClicked(17,167,0); // pick
-                studio.mouseClicked(x,y,0);
-                studio.mouseClicked(studio.width - 156,12,0); // undo fill
-                studio.mouseClicked(17,42,0); // brush
-                studio.mouseClicked(x, y, 0);
-                studio.mouseDragged(x + 10, y, 0, 10, 0);
-                studio.mouseReleased(x + 10, y, 0);
-                studio.mouseClicked(studio.width - 156, 12, 0); // undo stroke
-                studio.mouseClicked(studio.width - 134, 12, 0); // redo
-                studio.mouseClicked(studio.width - 33, 12, 0); // save
-            }
-            if (tick == 170 && mc.screen != null) {
-                screenshot(mc, "studio-painted");
-                onServer(mc, (level, player) -> {
-                    byte[] data = level.getEntity(dragonId).getPersistentData().getByteArray("bodaddon_paint");
-                    try {
-                        int[] paint = local.bodaddon.editor.DragonPaint.decode(data);
-                        if (java.util.Arrays.stream(paint).noneMatch(p -> p == 0xff50acff)
-                                || java.util.Arrays.stream(paint).noneMatch(p -> p == 0xffffffff))
-                            fail("Missing brush stroke or white base on server");
-                        else pass("Paint saved on dragon");
-                    } catch (java.io.IOException ex) {
-                        fail("Unreadable paint layer " + ex);
-                    }
-                });
-                mc.screen.mouseClicked(mc.screen.width - 80, 204, 0); // isolate a single part
-                mc.screen.mouseClicked(mc.screen.width - 100, 191, 1); // menu of the whole dragon
-            }
-            if (tick == 172 && mc.screen != null) mc.screen.mouseClicked(mc.screen.width - 85, 228, 0); // restore skin
-            if (tick == 173 && mc.screen != null) {
-                mc.screen.mouseClicked(mc.screen.width - 156, 12, 0); // undo restore
-                mc.screen.mouseClicked(mc.screen.width - 134, 12, 0); // redo restore
-            }
-            if (tick == 174 && mc.screen != null) {
-                screenshot(mc, "studio-reverted");
-                mc.screen.mouseClicked(mc.screen.width - 33, 12, 0);
-            }
-            if (tick == 176 && mc.screen != null) mc.screen.mouseClicked(mc.screen.width - 25, 174, 0); // show all
-            if (tick == 178 && mc.screen != null) {   // once the whole dragon is drawn again
-                int x = (mc.screen.width - 89) / 2 - 96, y = (mc.screen.height + 30) / 2 + 6; // the near wing
-                mc.screen.mouseClicked(mc.screen.width - 62, 153, 0); // white, which shows on every skin
-                mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_M, 0, 0); // mirror
-                mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_BRACKET, 0, 0);
-                mc.screen.mouseClicked(x, y, 0);
-                mc.screen.mouseDragged(x + 14, y, 0, 14, 0);
-                mc.screen.mouseReleased(x + 14, y, 0);
-            }
-            if (tick >= 179 && tick <= 185 && mc.screen != null) {
-                screenshot(mc, "studio-pose-" + (tick - 179));
-                mc.screen.mouseClicked(50, mc.screen.height - 32, 0);
-            }
-            if (tick == 186) {
-                onServer(mc, (level, player) -> {
-                    if (level.getEntity(dragonId).getPersistentData().contains("bodaddon_paint"))
-                        fail("Revert all did not remove paint");
-                    else pass("Revert all removed custom skin with one part selected");
-                });
-                mc.setScreen(null);
-            }
-            return;
-        }
-        if (tick >= 190) tick -= 40;
         switch (tick) {
             case 40 -> onServer(mc, ClientSmokeTest::buildScene);
             case 100 -> {
                 checkScene(mc);
-                local.bodaddon.client.DragonCanvasCheck.check(mc.level);
-                pass("Studio model, part selection and UV map for every dragon");
                 screenshot(mc, "world");
             }
             case 110 -> onServer(mc, (level, player) -> {
-                DragonBase dragon = (DragonBase) level.getEntity(dragonId);
+                FaunaCreature dragon = (FaunaCreature) level.getEntity(dragonId);
                 DragonEdits.handle(player, new EditorPayloads.Act(dragon.getId(), EditAction.SET_HEALTH, 0, dragon.getMaxHealth()));
             });
             // The editor stays open while each tab is shown and photographed (the README's editor pictures come from these).
@@ -275,12 +188,10 @@ public final class ClientSmokeTest {
                 screenshot(mc, "editor-social");
                 editorTab(mc, "BOND");
                 pass("every editor tab opens");
-                mc.screen.children().stream().filter(w -> w instanceof net.minecraft.client.gui.components.AbstractButton b
-                    && b.getMessage().getString().equals("Advanced Paint"))
-                    .findFirst().ifPresent(w -> ((net.minecraft.client.gui.components.AbstractButton) w).onPress());
+                mc.setScreen(null);
             }
             case 150 -> onServer(mc, (level, player) -> {
-                DragonBase dragon = (DragonBase) level.getEntity(dragonId);
+                FaunaCreature dragon = (FaunaCreature) level.getEntity(dragonId);
                 player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(local.bodaddon.ModItems.SKETCHBOOK.get()));
                 player.interactOn(dragon, InteractionHand.OFF_HAND);
             });
@@ -375,18 +286,18 @@ public final class ClientSmokeTest {
             this.expected = expected;
         }
 
-        EntityType<? extends DragonBase> type() {
+        EntityType<? extends FaunaCreature> type() {
             return this == TIMID ? ModEntities.TERRIBLE_TERROR.get() : ModEntities.MONSTROUSNIGHTMARE.get();
         }
     }
 
     private static void spawnGrudgeDragons(ServerLevel level, ServerPlayer player) {
         for (GrudgeDragon which : GrudgeDragon.values()) {
-            DragonBase dragon = which.type().create(level);
+            FaunaCreature dragon = which.type().create(level);
             dragon.moveTo(origin.getX() + which.offsetX, origin.getY(), origin.getZ() + 2.5);
             dragon.finalizeSpawn(level, level.getCurrentDifficultyAt(dragon.blockPosition()), MobSpawnType.COMMAND, null);
             level.addFreshEntity(dragon);
-            dragon.adopt(player.getUUID());
+            Dragons.adopt(dragon, player.getUUID());
             which.id = dragon.getUUID();
         }
     }
@@ -394,7 +305,7 @@ public final class ClientSmokeTest {
     /** Puts each dragon back within reach (they move about between hits) and heals it, so it never dies of the test. */
     private static void bringGrudgeDragonsClose(ServerLevel level, ServerPlayer player) {
         for (GrudgeDragon which : GrudgeDragon.values()) {
-            if (!(level.getEntity(which.id) instanceof DragonBase dragon)) {
+            if (!(Dragons.of(level.getEntity(which.id)) instanceof FaunaCreature dragon)) {
                 fail("The " + which + " grudge test dragon is gone");
                 continue;
             }
@@ -417,8 +328,8 @@ public final class ClientSmokeTest {
 
     private static void logGrudges(ServerLevel level, ServerPlayer player) {
         for (GrudgeDragon which : GrudgeDragon.values()) {
-            if (!(level.getEntity(which.id) instanceof DragonBase dragon) || dragon.faunaMind() == null) continue;
-            var opinion = dragon.faunaMind().knowledge().social().remembered(player.getUUID());
+            if (!(Dragons.of(level.getEntity(which.id)) instanceof FaunaCreature dragon) || Dragons.mind(dragon) == null) continue;
+            var opinion = Dragons.mind(dragon).knowledge().social().remembered(player.getUUID());
             which.peak = Math.max(which.peak, Math.max(opinion.anger(), opinion.fear()));
             String line = String.format(java.util.Locale.ROOT, "%s after %d hit(s): anger %.2f, fear %.2f, like %.2f, tame %s, warned %s",
                 which.type().getDescription().getString(), which.hits, opinion.anger(), opinion.fear(), opinion.like(),
@@ -496,13 +407,13 @@ public final class ClientSmokeTest {
             if (entity instanceof net.minecraft.world.entity.Mob mob) mob.setNoAi(true);
             level.addFreshEntity(entity);
         }
-        DragonBase dragon = ModEntities.TERRIBLE_TERROR.get().create(level);
+        FaunaCreature dragon = ModEntities.TERRIBLE_TERROR.get().create(level);
         dragon.moveTo(origin.getX() + 0.5, origin.getY(), origin.getZ() + 2.5);
         dragon.finalizeSpawn(level, level.getCurrentDifficultyAt(dragon.blockPosition()), MobSpawnType.COMMAND, null);
         dragon.setNoAi(true);
         level.addFreshEntity(dragon);
-        dragon.adopt(player.getUUID());
-        dragon.setBond(player.getUUID(), 1000);
+        Dragons.adopt(dragon, player.getUUID());
+        Dragons.setBond(dragon, player.getUUID(), 1000);
         dragonId = dragon.getUUID();
     }
 

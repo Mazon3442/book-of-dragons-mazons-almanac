@@ -6,7 +6,7 @@ import local.bodaddon.BodAddonConfig;
 import local.bodaddon.Safeguard;
 import local.bodaddon.stable.PlateData;
 import local.bodaddon.stable.StableEvents;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -34,8 +34,8 @@ public final class MakingPeace {
      * Lowers the dragon's anger and fear toward {@code who} by up to {@code amount} (0 to 1). Returns whether there was any
      * to ease.
      */
-    public static boolean soothe(DragonBase dragon, UUID who, float amount) {
-        var mind = dragon.faunaMind();
+    public static boolean soothe(FaunaCreature dragon, UUID who, float amount) {
+        var mind = Dragons.mind(dragon);
         if (mind == null || who == null || amount <= 0) return false;
         var social = mind.knowledge().social();
         var opinion = social.remembered(who);
@@ -51,7 +51,7 @@ public final class MakingPeace {
     }
 
     /** Whether one of the features that once turned dragons against their owners has touched this dragon. */
-    static boolean touchedByOldBugs(ServerLevel level, DragonBase dragon) {
+    static boolean touchedByOldBugs(ServerLevel level, FaunaCreature dragon) {
         CompoundTag data = dragon.getPersistentData();
         return data.contains(FRIENDS_KEY) || StableEvents.wasHeld(data)
             || PlateData.get(level).holds(level, dragon, BodAddonConfig.STABLE_RADIUS.get());
@@ -59,13 +59,13 @@ public final class MakingPeace {
 
     @SubscribeEvent
     public static void onTick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof DragonBase dragon) || !(dragon.level() instanceof ServerLevel level)) return;
+        if (!(Dragons.of(event.getEntity()) instanceof FaunaCreature dragon) || !(dragon.level() instanceof ServerLevel level)) return;
         if ((dragon.tickCount + dragon.getId()) % CHECK_PERIOD != 0) return;
         CompoundTag data = dragon.getPersistentData();
         if (data.getBoolean(DONE_KEY)) return;
         Safeguard.run(Safeguard.Feature.MAKING_PEACE, () -> {
-            if (!dragon.isTame() || dragon.ownerId() == null) return;
-            if (touchedByOldBugs(level, dragon)) soothe(dragon, dragon.ownerId(), 1.0F);
+            if (!dragon.isTame() || Dragons.ownerId(dragon) == null) return;
+            if (touchedByOldBugs(level, dragon)) soothe(dragon, Dragons.ownerId(dragon), 1.0F);
             data.putBoolean(DONE_KEY, true);
         });
     }

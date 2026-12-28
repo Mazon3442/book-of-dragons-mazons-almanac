@@ -1,9 +1,9 @@
 package local.bodaddon.compat;
 
-import dev.beyondthebond.Behavior;
-import dev.beyondthebond.ClimateComfort;
+import java.lang.reflect.Method;
+
 import local.bodaddon.Safeguard;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 
@@ -25,7 +25,7 @@ public final class BeyondTheBond {
     }
 
     /** How much this dragon likes this food under Beyond the Bond, from -2 (hates) to 2 (loves); 0 when it is not installed. */
-    public static int foodTaste(DragonBase dragon, ItemStack food) {
+    public static int foodTaste(FaunaCreature dragon, ItemStack food) {
         if (!LOADED) return 0;
         return Safeguard.call(Safeguard.Feature.BEYOND_THE_BOND, () -> Tastes.food(dragon, food), 0);
     }
@@ -37,20 +37,54 @@ public final class BeyondTheBond {
     public record Comfort(String climate, int climateRating, String weather, int weatherRating) {}
 
     /** The dragon's comfort where it stands, or null when Beyond the Bond is not installed. */
-    public static Comfort comfort(DragonBase dragon) {
+    public static Comfort comfort(FaunaCreature dragon) {
         if (!LOADED) return null;
         return Safeguard.call(Safeguard.Feature.BEYOND_THE_BOND, () -> Tastes.comfort(dragon), null);
     }
 
-    /** Kept apart so its Beyond the Bond classes are only loaded once that mod is known to be there. */
+    /**
+     * Beyond the Bond's own methods, found by name when first used. Its versions differ in which class they take a dragon as, so
+     * the Almanac must not be tied to one. Kept apart so nothing is looked up unless that mod is there.
+     */
     private static final class Tastes {
-        static int food(DragonBase dragon, ItemStack food) {
-            return Behavior.preference(dragon, "food", Behavior.itemKey(food));
+        private static final Method PREFERENCE = method("Behavior", "preference", 3);
+        private static final Method ITEM_KEY = method("Behavior", "itemKey", 1);
+        private static final Method CONDITIONS = method("ClimateComfort", "conditions", 1);
+
+        static int food(FaunaCreature dragon, ItemStack food) {
+            return (int) call(PREFERENCE, null, dragon, "food", call(ITEM_KEY, null, food));
         }
 
-        static Comfort comfort(DragonBase dragon) {
-            var now = ClimateComfort.conditions(dragon);
-            return new Comfort(now.temperature(), now.temperatureRating(), now.weather(), now.weatherRating());
+        static Comfort comfort(FaunaCreature dragon) {
+            Object now = call(CONDITIONS, null, dragon);
+            return new Comfort((String) read(now, "temperature"), (int) read(now, "temperatureRating"),
+                (String) read(now, "weather"), (int) read(now, "weatherRating"));
+        }
+
+        private static Method method(String owner, String name, int parameters) {
+            try {
+                for (Method m : Class.forName("dev.beyondthebond." + owner).getMethods())
+                    if (m.getName().equals(name) && m.getParameterCount() == parameters) return m;
+            } catch (ClassNotFoundException e) {
+                throw new IllegalStateException(e);
+            }
+            throw new IllegalStateException("Beyond the Bond has no " + owner + "." + name);
+        }
+
+        private static Object read(Object from, String name) {
+            try {
+                return call(from.getClass().getMethod(name), from);
+            } catch (NoSuchMethodException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        private static Object call(Method method, Object on, Object... args) {
+            try {
+                return method.invoke(on, args);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
         }
     }
 

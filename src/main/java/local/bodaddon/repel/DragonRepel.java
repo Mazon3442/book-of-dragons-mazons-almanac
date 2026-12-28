@@ -2,7 +2,8 @@ package local.bodaddon.repel;
 
 import local.bodaddon.Safeguard;
 import java.util.List;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -15,9 +16,9 @@ public final class DragonRepel {
     private static final double HOP = 12.0;
 
     /** The wild (untamed) dragons within {@code radius} blocks of the centre. */
-    public static List<DragonBase> wildDragonsNear(ServerLevel level, Vec3 centre, double radius) {
-        return level.getEntitiesOfClass(DragonBase.class, AABB.ofSize(centre, radius * 2, radius * 2, radius * 2),
-            d -> d.isAlive() && !d.isTame() && d.faunaMind() != null && d.position().distanceToSqr(centre) <= radius * radius);
+    public static List<FaunaCreature> wildDragonsNear(ServerLevel level, Vec3 centre, double radius) {
+        return Dragons.in(level, AABB.ofSize(centre, radius * 2, radius * 2, radius * 2),
+            d -> d.isAlive() && !d.isTame() && Dragons.mind(d) != null && d.position().distanceToSqr(centre) <= radius * radius);
     }
 
     /** Drops each wild dragon's target and, unless it is still on its last route, sends it another hop away from the centre. */
@@ -26,16 +27,16 @@ public final class DragonRepel {
     }
 
     private static void driveAway(ServerLevel level, Vec3 centre, double radius) {
-        for (DragonBase dragon : wildDragonsNear(level, centre, radius)) {
+        for (FaunaCreature dragon : wildDragonsNear(level, centre, radius)) {
             dragon.setTarget(null);
-            var route = dragon.faunaMind().route();
+            var route = Dragons.mind(dragon).route();
             if (route.hasRoute() || route.solving()) continue;
             Vec3 away = new Vec3(dragon.getX() - centre.x, 0, dragon.getZ() - centre.z);
             away = away.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : away.normalize();
             BlockPos exit = BlockPos.containing(dragon.getX() + away.x * HOP, dragon.getY(), dragon.getZ() + away.z * HOP);
             if (!level.hasChunkAt(exit)) continue;
-            if (!dragon.isFlying()) exit = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, exit);
-            dragon.faunaMind().forceRoute(exit);
+            if (!Dragons.isFlying(dragon)) exit = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, exit);
+            Dragons.mind(dragon).forceRoute(exit);
         }
     }
 

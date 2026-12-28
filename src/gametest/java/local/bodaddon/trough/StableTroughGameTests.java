@@ -9,7 +9,8 @@ import local.bodaddon.compat.BeyondTheBond;
 import local.bodaddon.stable.PlateData;
 import local.bodaddon.stable.StableEvents;
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.liberanimalium.roost.RoostBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -68,11 +69,11 @@ public final class StableTroughGameTests {
         UUID owner = UUID.randomUUID();
         BlockPos roost = roost(helper, new BlockPos(2, 2, 2));
         FeedingTroughBlockEntity trough = trough(helper, new BlockPos(5, 2, 5));
-        DragonBase resident = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 4, 2, 3);
-        DragonBase visitor = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 6, 2, 3);
-        DragonBase wild = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 6, 2, 7);
-        resident.adopt(owner);
-        visitor.adopt(owner);
+        FaunaCreature resident = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 4, 2, 3);
+        FaunaCreature visitor = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 6, 2, 3);
+        FaunaCreature wild = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 6, 2, 7);
+        Dragons.adopt(resident, owner);
+        Dragons.adopt(visitor, owner);
         assign(level, roost, owner, resident, helper);
         var state = trough.getBlockState();
 
@@ -99,9 +100,9 @@ public final class StableTroughGameTests {
         var plates = PlateData.get(level);
         try {
             plates.put(sign, roost);
-            DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 4, 2, 3);
-            dragon.adopt(owner);
-            dragon.getNeedsSystem().setFoodLevel(100);
+            FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 4, 2, 3);
+            Dragons.adopt(dragon, owner);
+            Dragons.needs(dragon).setFoodLevel(100);
             assign(level, roost, owner, dragon, helper);
 
             List<Component> lines = StableEvents.status(level, sign, "Home");
@@ -111,7 +112,7 @@ public final class StableTroughGameTests {
                 "Each dragon shows its food and health: " + details);
             helper.assertTrue(keys(lines).contains("bodaddon.stable.status.no_trough"), "A stable without a trough says how to link one");
 
-            var social = dragon.faunaMind().knowledge().social();
+            var social = Dragons.mind(dragon).knowledge().social();
             social.angerTo(owner, 0.7F, social.remembered(owner).ritual());
             trough.linkStable(roost);
             lines = StableEvents.status(level, sign, "Home");
@@ -149,7 +150,7 @@ public final class StableTroughGameTests {
         return (FeedingTroughBlockEntity) level.getBlockEntity(foot);
     }
 
-    private static void assign(net.minecraft.server.level.ServerLevel level, BlockPos roost, UUID owner, DragonBase dragon, GameTestHelper helper) {
+    private static void assign(net.minecraft.server.level.ServerLevel level, BlockPos roost, UUID owner, FaunaCreature dragon, GameTestHelper helper) {
         var roostEntity = (RoostBlockEntity) level.getBlockEntity(roost);
         roostEntity.setPlacedBy(owner);
         String refusal = roostEntity.assign(dragon);

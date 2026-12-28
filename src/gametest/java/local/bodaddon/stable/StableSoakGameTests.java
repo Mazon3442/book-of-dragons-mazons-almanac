@@ -17,8 +17,8 @@ import local.bodaddon.dragon.MindRepair;
 import local.bodaddon.trough.FeedingTroughBlock;
 import local.bodaddon.trough.FeedingTroughBlockEntity;
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
-import net.magister.liberanimalium.chassis.component.CommandComponent;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.liberanimalium.chassis.component.command.Stance;
 import net.magister.liberanimalium.fauna.drive.SurvivalTuning;
 import net.magister.liberanimalium.fauna.identity.Trait;
@@ -106,7 +106,7 @@ public final class StableSoakGameTests {
     /** One dragon under watch. */
     private static final class Subject {
         final String name;
-        final DragonBase dragon;
+        final FaunaCreature dragon;
         final ServerPlayer owner;
         final boolean stable;
         final Vec3 post;
@@ -117,13 +117,13 @@ public final class StableSoakGameTests {
         boolean sawBroken;
         double farthest;
 
-        Subject(String name, DragonBase dragon, ServerPlayer owner, boolean stable) {
+        Subject(String name, FaunaCreature dragon, ServerPlayer owner, boolean stable) {
             this.name = name;
             this.dragon = dragon;
             this.owner = owner;
             this.stable = stable;
             this.post = dragon.position();
-            this.preyLine = SurvivalTuning.preyLine(dragon.faunaMind().temper().get(Trait.AGGRESSION));
+            this.preyLine = SurvivalTuning.preyLine(Dragons.mind(dragon).temper().get(Trait.AGGRESSION));
         }
     }
 
@@ -140,7 +140,7 @@ public final class StableSoakGameTests {
         List<BlockPos> signs = new ArrayList<>();
         List<ChunkPos> chunks = new ArrayList<>();
         int x = 4;
-        for (Supplier<? extends EntityType<? extends DragonBase>> type : List.<Supplier<? extends EntityType<? extends DragonBase>>>of(
+        for (Supplier<? extends EntityType<? extends FaunaCreature>> type : List.<Supplier<? extends EntityType<? extends FaunaCreature>>>of(
                 ModEntities.TERRIBLE_TERROR::get, ModEntities.MONSTROUSNIGHTMARE::get)) {
             for (boolean stable : new boolean[] {true, false}) {
                 subjects.add(subject(helper, type.get(), new BlockPos(x, 2, 4), stable, scenario, signs, chunks));
@@ -161,7 +161,7 @@ public final class StableSoakGameTests {
                 // Whether the old release also reached long-term memory depends on the timing of social updates.
                 // Reproduce the damaged save explicitly so every species has to recover its owner opinion too.
                 for (Subject s : subjects) if (s.stable) {
-                    var mind = s.dragon.faunaMind();
+                    var mind = Dragons.mind(s.dragon);
                     var saved = new net.minecraft.nbt.CompoundTag();
                     mind.save(saved);
                     // The engine may have put the owner's row away in long-term memory, or not have opened one yet.
@@ -194,23 +194,23 @@ public final class StableSoakGameTests {
                 }
             }
             if (scenario.oldBug() && t < OLD_BUG_TICKS && t % 20 == 0) {
-                for (Subject s : subjects) if (s.stable) s.dragon.faunaMind().forceComply(Float.NaN);
+                for (Subject s : subjects) if (s.stable) Dragons.mind(s.dragon).forceComply(Float.NaN);
             }
             if (t % SAMPLE != 0) return;
             for (Subject s : subjects) {
-                DragonBase d = s.dragon;
+                FaunaCreature d = s.dragon;
                 if (!d.isAlive()) {
                     helper.fail(s.name + " died at tick " + t);
                     return;
                 }
-                if (!scenario.realHunger()) d.getNeedsSystem().setFoodLevel(100);
+                if (!scenario.realHunger()) Dragons.needs(d).setFoodLevel(100);
                 if (scenario.ownerGap() > 0) s.owner.teleportTo(s.post.x + scenario.ownerGap(), s.post.y, s.post.z);
                 boolean targeting = d.getTarget() == s.owner;
-                float fatigue = d.faunaMind().reservoirs().fatigue();
-                int food = d.getNeedsSystem().getFoodLevel();
+                float fatigue = Dragons.mind(d).reservoirs().fatigue();
+                int food = Dragons.needs(d).getFoodLevel();
                 var data = d.getPersistentData();
                 boolean held = data.getBoolean("bodaddon_stable_held"), resting = data.getBoolean("bodaddon_stable_resting");
-                var opinion = d.faunaMind().knowledge().social().remembered(s.owner.getUUID());
+                var opinion = Dragons.mind(d).knowledge().social().remembered(s.owner.getUUID());
                 boolean broken = MindRepair.broken(d);
                 s.samples++;
                 if (broken) {
@@ -221,7 +221,7 @@ public final class StableSoakGameTests {
                 if (t >= ticks / 2) {
                     s.lateSamples++;
                     if (fatigue >= EXHAUSTED) s.lateExhausted++;
-                    if (d.asleep()) s.lateAsleep++;
+                    if (Dragons.asleep(d)) s.lateAsleep++;
                     if (broken) s.lateNans++;
                 }
                 s.maxFatigue = Math.max(s.maxFatigue, fatigue);
@@ -229,14 +229,14 @@ public final class StableSoakGameTests {
                 s.maxAnger = Math.max(s.maxAnger, opinion.anger());
                 s.minFood = Math.min(s.minFood, food);
                 s.farthest = Math.max(s.farthest, d.position().distanceTo(s.post));
-                if (d.hungerLevel() >= s.preyLine) s.pastPreyLine++;
-                if (d.hungerLevel() >= LOWEST_PREY_LINE) s.pastLowestLine++;
-                if (d.asleep()) s.asleep++;
+                if (Dragons.hungerLevel(d) >= s.preyLine) s.pastPreyLine++;
+                if (Dragons.hungerLevel(d) >= LOWEST_PREY_LINE) s.pastLowestLine++;
+                if (Dragons.asleep(d)) s.asleep++;
                 if (fatigue >= EXHAUSTED) s.exhausted++;
                 if (held) s.held++;
                 if (resting) s.resting++;
-                rows.add(String.format("%d,%s,%b,%.3f,%b,%b,%b,%.3f,%d,%.1f,%.3f,%.3f,%.3f,%.3f,%.1f,%b", t, s.name, s.stable, fatigue, d.asleep(), held,
-                    resting, d.faunaMind().knowledge().obedience().compliance(), food, d.position().distanceTo(s.post),
+                rows.add(String.format("%d,%s,%b,%.3f,%b,%b,%b,%.3f,%d,%.1f,%.3f,%.3f,%.3f,%.3f,%.1f,%b", t, s.name, s.stable, fatigue, Dragons.asleep(d), held,
+                    resting, Dragons.mind(d).knowledge().obedience().compliance(), food, d.position().distanceTo(s.post),
                     opinion.fear(), opinion.anger(), opinion.like(), opinion.familiarity(), opinion.bond(), targeting));
             }
             if (t < ticks) return;
@@ -317,7 +317,7 @@ public final class StableSoakGameTests {
      * A tamed dragon told to stay and assigned to its own roost, with a Stable Sign linked to the roost if {@code stable}, its owner
      * nearby or far away, and a stocked Feeding Trough if the scenario has one (linked to the stable for the stable dragon).
      */
-    private static Subject subject(GameTestHelper helper, EntityType<? extends DragonBase> type, BlockPos at, boolean stable, Scenario scenario,
+    private static Subject subject(GameTestHelper helper, EntityType<? extends FaunaCreature> type, BlockPos at, boolean stable, Scenario scenario,
                                    List<BlockPos> signs, List<ChunkPos> chunks) {
         var level = helper.getLevel();
         // With no player around, the game would unload these chunks and the dragon with them.
@@ -343,13 +343,13 @@ public final class StableSoakGameTests {
         Vec3 spot = centre.getBottomCenter();
         if (scenario.ownerGap() > 0) owner.teleportTo(spot.x + scenario.ownerGap(), spot.y, spot.z);
         else owner.teleportTo(spot.x, spot.y + 200, spot.z + 2000);
-        DragonBase dragon = helper.spawn(type, at);
-        dragon.adopt(owner.getUUID());
-        dragon.getNeedsSystem().setFoodLevel(100);
+        FaunaCreature dragon = helper.spawn(type, at);
+        Dragons.adopt(dragon, owner.getUUID());
+        Dragons.needs(dragon).setFoodLevel(100);
         var roostEntity = (RoostBlockEntity) level.getBlockEntity(roost);
         roostEntity.setPlacedBy(owner.getUUID());
         if (roostEntity.assign(dragon) != null) throw new IllegalStateException("Could not assign the dragon to its roost");
-        dragon.componentRegistry.get(CommandComponent.class).setCommandForced(Stance.STAY, Stance.STAY.defaultModifier());
+        net.magister.liberanimalium.body.keeping.Orders.of(dragon).setCommandForced(Stance.STAY, Stance.STAY.defaultModifier());
         if (stable) {
             BlockPos sign = helper.absolutePos(at.offset(0, 0, 4));
             level.setBlock(sign.below(), Blocks.STONE.defaultBlockState(), 3);

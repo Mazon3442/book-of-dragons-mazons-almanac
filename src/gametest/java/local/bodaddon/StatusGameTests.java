@@ -8,8 +8,8 @@ import local.bodaddon.stable.StableEvents;
 import local.bodaddon.trough.FeedingTroughBlock;
 import local.bodaddon.trough.FeedingTroughBlockEntity;
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
-import net.magister.liberanimalium.chassis.component.CommandComponent;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.liberanimalium.chassis.component.command.Stance;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.minecraft.core.BlockPos;
@@ -47,11 +47,11 @@ public final class StatusGameTests {
         helper.assertTrue(alone.equals(List.of("bodaddon.trough.status.store", "bodaddon.trough.status.none")),
             "An empty trough with nobody around reports only its store: " + alone);
 
-        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
-        dragon.adopt(UUID.randomUUID());
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        Dragons.adopt(dragon, UUID.randomUUID());
         ItemStack food = java.util.stream.Stream.of(Items.COD, Items.SALMON, Items.BEEF, Items.COOKED_BEEF, Items.COOKED_COD)
             .map(item -> new ItemStack(item, 5)).filter(dragon::isFood).findFirst().orElseThrow();
-        dragon.getNeedsSystem().setFoodLevel(10);
+        Dragons.needs(dragon).setFoodLevel(10);
 
         helper.assertTrue(keys(trough.status(level)).contains("bodaddon.trough.status.dragon.hungry_nofood"),
             "A hungry dragon with nothing it will eat in the trough must be reported as such");
@@ -60,7 +60,7 @@ public final class StatusGameTests {
         helper.assertTrue(keys(stocked).contains("bodaddon.trough.status.dragon.hungry_food"), "A hungry dragon with food available must be reported as such");
         var store = (TranslatableContents) stocked.getFirst().getContents();
         helper.assertTrue(store.getArgs()[0].equals(1) && store.getArgs()[2].equals(5), "The store line counts used slots and items");
-        dragon.getNeedsSystem().setFoodLevel(100);
+        Dragons.needs(dragon).setFoodLevel(100);
         helper.assertTrue(keys(trough.status(level)).contains("bodaddon.trough.status.dragon.full"), "A full dragon must be reported as full");
         helper.succeed();
     }
@@ -83,9 +83,9 @@ public final class StatusGameTests {
             helper.assertTrue(keys(StableEvents.status(level, sign, "Home")).contains("bodaddon.stable.status.none"),
                 "A linked stable with no dragons around says so");
 
-            DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 4, 2, 4);
+            FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 4, 2, 4);
             UUID owner = UUID.randomUUID();
-            dragon.adopt(owner);
+            Dragons.adopt(dragon, owner);
             helper.assertTrue(keys(StableEvents.status(level, sign, "Home")).contains("bodaddon.stable.status.none"),
                 "A tamed dragon that is not assigned to the roost is not held");
             var roostEntity = (net.magister.liberanimalium.roost.RoostBlockEntity) level.getBlockEntity(roost);
@@ -122,12 +122,12 @@ public final class StatusGameTests {
             level.setBlock(roost, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("bookofdragons", "roost_controller"))
                 .defaultBlockState(), 3);
             plates.put(sign, roost);
-            DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 4, 2, 4);
+            FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 4, 2, 4);
             UUID owner = UUID.randomUUID();
-            dragon.adopt(owner);
-            var command = dragon.componentRegistry.get(CommandComponent.class);
-            var obedience = dragon.faunaMind().knowledge().obedience();
-            var needs = dragon.getNeedsSystem();
+            Dragons.adopt(dragon, owner);
+            var command = net.magister.liberanimalium.body.keeping.Orders.of(dragon);
+            var obedience = Dragons.mind(dragon).knowledge().obedience();
+            var needs = Dragons.needs(dragon);
             needs.setFoodLevel(100);
 
             command.setCommandForced(Stance.STAY, Stance.STAY.defaultModifier());
@@ -151,7 +151,7 @@ public final class StatusGameTests {
             // Regression (0.6.3): letting go used to set the live compliance to NaN until the engine next worked it out, and the NaN
             // spread into how the dragon saw its owner, until it could not sleep near them.
             helper.assertTrue(Float.isFinite(obedience.compliance()), "Letting go leaves a real compliance, never NaN: " + obedience.compliance());
-            helper.assertTrue(dragon.hungerLevel() < 0.3F, "It is let go before even the most aggressive dragon's prey line");
+            helper.assertTrue(Dragons.hungerLevel(dragon) < 0.3F, "It is let go before even the most aggressive dragon's prey line");
             needs.setFoodLevel(85);
             holdCheck(dragon);
             helper.assertTrue(released(obedience), "It stays free until it has eaten its fill, not the moment it dips under the line");
@@ -169,17 +169,17 @@ public final class StatusGameTests {
 
             command.setCommandForced(Stance.STAY, Stance.STAY.defaultModifier());
             holdCheck(dragon);
-            dragon.faunaMind().reservoirs().fatigueTo(StableEvents.SLEEP_LET_GO);
+            Dragons.mind(dragon).reservoirs().fatigueTo(StableEvents.SLEEP_LET_GO);
             holdCheck(dragon);
             helper.assertTrue(released(obedience), "A tired dragon is let go completely, so it can sleep");
             helper.assertTrue(Float.isFinite(obedience.compliance()), "Letting a tired dragon go leaves a real compliance: " + obedience.compliance());
             helper.assertTrue(StableEvents.SLEEP_LET_GO < 0.75F, "It is let go long before the Book would call it exhausted");
 
             // Finish the rest cycle with zero saved sleep debt.
-            dragon.faunaMind().reservoirs().load(new net.minecraft.nbt.CompoundTag());
+            Dragons.mind(dragon).reservoirs().load(new net.minecraft.nbt.CompoundTag());
             holdCheck(dragon);
             helper.assertTrue(!released(obedience), "The rested dragon is held again");
-            var social = dragon.faunaMind().knowledge().social();
+            var social = Dragons.mind(dragon).knowledge().social();
             social.angerTo(owner, 0, true);
             social.rite(owner, 0.3F);
             social.seedBond(owner, 400);
@@ -194,7 +194,7 @@ public final class StatusGameTests {
                 helper.assertTrue(!released(obedience), "Relinking holds the dragon on cycle " + i);
             }
             helper.assertTrue(before.equals(social.remembered(owner)), "Relinking preserves the owner's entire opinion and bond");
-            dragon.faunaMind().forceComply(0.4F);
+            Dragons.mind(dragon).forceComply(0.4F);
             holdCheck(dragon);
             plates.removeSign(sign);
             holdCheck(dragon);
@@ -218,7 +218,7 @@ public final class StatusGameTests {
     }
 
     /** Runs the Stable Plate's periodic check on this dragon now. */
-    private static void holdCheck(DragonBase dragon) {
+    private static void holdCheck(FaunaCreature dragon) {
         dragon.tickCount += Math.floorMod(-(dragon.tickCount + dragon.getId()), 20);
         StableEvents.onTick(new EntityTickEvent.Post(dragon));
         dragon.tickCount += 20;

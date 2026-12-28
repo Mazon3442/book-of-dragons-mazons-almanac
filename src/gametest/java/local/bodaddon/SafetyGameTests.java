@@ -6,8 +6,8 @@ import local.bodaddon.dragon.MakingPeace;
 import local.bodaddon.stable.PlateData;
 import local.bodaddon.stable.StableEvents;
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
-import net.magister.liberanimalium.chassis.component.CommandComponent;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.liberanimalium.chassis.component.command.Stance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -68,15 +68,15 @@ public final class SafetyGameTests {
             level.setBlock(roost, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("bookofdragons", "roost_controller"))
                 .defaultBlockState(), 3);
             plates.put(sign, roost);
-            DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 4, 2, 4);
+            FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 4, 2, 4);
             UUID owner = UUID.randomUUID();
-            dragon.adopt(owner);
-            dragon.getNeedsSystem().setFoodLevel(100);
-            dragon.componentRegistry.get(CommandComponent.class).setCommandForced(Stance.STAY, Stance.STAY.defaultModifier());
+            Dragons.adopt(dragon, owner);
+            Dragons.needs(dragon).setFoodLevel(100);
+            net.magister.liberanimalium.body.keeping.Orders.of(dragon).setCommandForced(Stance.STAY, Stance.STAY.defaultModifier());
             var roostEntity = (net.magister.liberanimalium.roost.RoostBlockEntity) level.getBlockEntity(roost);
             roostEntity.setPlacedBy(owner);
             roostEntity.assign(dragon);
-            var obedience = dragon.faunaMind().knowledge().obedience();
+            var obedience = Dragons.mind(dragon).knowledge().obedience();
             holdCheck(dragon);
             helper.assertTrue(obedience.compliance() == 1.0F, "The dragon is held before the plate breaks");
 
@@ -97,16 +97,16 @@ public final class SafetyGameTests {
      */
     @GameTest(template = "empty")
     public static void makingPeaceClearsAGrudgeAndKeepsTheDragonTamed(GameTestHelper helper) {
-        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
         UUID owner = UUID.randomUUID();
-        dragon.adopt(owner);
+        Dragons.adopt(dragon, owner);
         holdGrudge(dragon, owner, 0.8F, 0.5F);
         helper.assertTrue(dragon.isTame(), "Holding a grudge does not untame it");
 
         helper.assertTrue(MakingPeace.soothe(dragon, owner, 1.0F), "There was a grudge to ease");
-        var opinion = dragon.faunaMind().knowledge().social().remembered(owner);
+        var opinion = Dragons.mind(dragon).knowledge().social().remembered(owner);
         helper.assertTrue(opinion.anger() <= 0 && opinion.fear() <= 0, "Anger and fear are gone: " + opinion);
-        helper.assertTrue(dragon.isTame() && owner.equals(dragon.ownerId()), "The dragon is still tamed by its owner");
+        helper.assertTrue(dragon.isTame() && owner.equals(Dragons.ownerId(dragon)), "The dragon is still tamed by its owner");
         helper.assertFalse(MakingPeace.soothe(dragon, owner, 1.0F), "Nothing is left to ease");
         helper.succeed();
     }
@@ -115,10 +115,10 @@ public final class SafetyGameTests {
     @GameTest(template = "empty")
     public static void amnestyOnlyForDragonsTheOldBugsTouched(GameTestHelper helper) {
         UUID owner = UUID.randomUUID();
-        DragonBase touched = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
-        DragonBase untouched = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 6, 2, 6);
-        for (DragonBase dragon : new DragonBase[] {touched, untouched}) {
-            dragon.adopt(owner);
+        FaunaCreature touched = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        FaunaCreature untouched = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 6, 2, 6);
+        for (FaunaCreature dragon : new FaunaCreature[] {touched, untouched}) {
+            Dragons.adopt(dragon, owner);
             holdGrudge(dragon, owner, 0.7F, 0.0F);
         }
         ListTag friends = new ListTag();
@@ -127,14 +127,14 @@ public final class SafetyGameTests {
 
         peaceCheck(touched);
         peaceCheck(untouched);
-        helper.assertTrue(touched.faunaMind().knowledge().social().remembered(owner).anger() <= 0 && touched.isTame(),
+        helper.assertTrue(Dragons.mind(touched).knowledge().social().remembered(owner).anger() <= 0 && touched.isTame(),
             "A dragon Sagefruit touched forgives its owner and stays tamed");
-        helper.assertTrue(untouched.faunaMind().knowledge().social().remembered(owner).anger() > 0.5F,
+        helper.assertTrue(Dragons.mind(untouched).knowledge().social().remembered(owner).anger() > 0.5F,
             "A dragon the old bugs never touched keeps its own feelings");
 
         holdGrudge(touched, owner, 0.7F, 0.0F);
         peaceCheck(touched);
-        helper.assertTrue(touched.faunaMind().knowledge().social().remembered(owner).anger() > 0.5F, "The amnesty happens only once");
+        helper.assertTrue(Dragons.mind(touched).knowledge().social().remembered(owner).anger() > 0.5F, "The amnesty happens only once");
         helper.succeed();
     }
 
@@ -142,15 +142,15 @@ public final class SafetyGameTests {
     @GameTest(template = "empty")
     public static void treatsEaseAGrudgeEvenAtFullBond(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
-        dragon.adopt(player.getUUID());
-        dragon.setBond(player.getUUID(), 1000);
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        Dragons.adopt(dragon, player.getUUID());
+        Dragons.setBond(dragon, player.getUUID(), 1000);
         holdGrudge(dragon, player.getUUID(), 0.5F, 0.0F);
         ItemStack treats = new ItemStack(ModItems.DRAGON_TREAT.get(), 4);
 
         helper.assertTrue(treats.getItem().interactLivingEntity(treats, player, dragon, InteractionHand.MAIN_HAND).consumesAction(),
             "A treat is accepted at full bond while the dragon is upset");
-        float anger = dragon.faunaMind().knowledge().social().remembered(player.getUUID()).anger();
+        float anger = Dragons.mind(dragon).knowledge().social().remembered(player.getUUID()).anger();
         helper.assertTrue(Math.abs(anger - 0.25F) < 0.01F, "One treat eases a quarter: " + anger);
         treats.getItem().interactLivingEntity(treats, player, dragon, InteractionHand.MAIN_HAND);
         helper.assertTrue(!treats.getItem().interactLivingEntity(treats, player, dragon, InteractionHand.MAIN_HAND).consumesAction(),
@@ -160,19 +160,19 @@ public final class SafetyGameTests {
     }
 
     /** Sets anger and fear toward {@code who}, keeping the taming flag as it is. */
-    private static void holdGrudge(DragonBase dragon, UUID who, float anger, float fear) {
-        var social = dragon.faunaMind().knowledge().social();
+    private static void holdGrudge(FaunaCreature dragon, UUID who, float anger, float fear) {
+        var social = Dragons.mind(dragon).knowledge().social();
         social.angerTo(who, anger, social.remembered(who).ritual());
         social.fearTo(who, fear);
     }
 
-    private static void peaceCheck(DragonBase dragon) {
+    private static void peaceCheck(FaunaCreature dragon) {
         dragon.tickCount += Math.floorMod(-(dragon.tickCount + dragon.getId()), 20);
         MakingPeace.onTick(new EntityTickEvent.Post(dragon));
         dragon.tickCount += 20;
     }
 
-    private static void holdCheck(DragonBase dragon) {
+    private static void holdCheck(FaunaCreature dragon) {
         dragon.tickCount += Math.floorMod(-(dragon.tickCount + dragon.getId()), 20);
         StableEvents.onTick(new EntityTickEvent.Post(dragon));
         dragon.tickCount += 20;

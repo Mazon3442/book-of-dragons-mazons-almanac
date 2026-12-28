@@ -14,8 +14,8 @@ import local.bodaddon.item.DragonPoulticeItem;
 import local.bodaddon.stable.PlateData;
 import local.bodaddon.stable.StableEvents;
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
-import net.magister.liberanimalium.chassis.component.CommandComponent;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.liberanimalium.chassis.component.command.Stance;
 import net.magister.liberanimalium.fauna.identity.Temper;
 import net.minecraft.core.BlockPos;
@@ -63,19 +63,19 @@ public final class SaveSafetyGameTests {
             level.setBlock(roost, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("bookofdragons", "roost_controller"))
                 .defaultBlockState(), 3);
             plates.put(sign, roost);
-            DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 4, 2, 4);
+            FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 4, 2, 4);
             ServerPlayer owner = creative(helper, dragon);
-            dragon.adopt(owner.getUUID());
-            dragon.getNeedsSystem().setFoodLevel(100);
-            dragon.componentRegistry.get(CommandComponent.class).setCommandForced(Stance.STAY, Stance.STAY.defaultModifier());
+            Dragons.adopt(dragon, owner.getUUID());
+            Dragons.needs(dragon).setFoodLevel(100);
+            net.magister.liberanimalium.body.keeping.Orders.of(dragon).setCommandForced(Stance.STAY, Stance.STAY.defaultModifier());
             var roostEntity = (net.magister.liberanimalium.roost.RoostBlockEntity) level.getBlockEntity(roost);
             roostEntity.setPlacedBy(owner.getUUID());
             roostEntity.assign(dragon);
-            int bond = dragon.getBond(owner.getUUID());
+            int bond = Dragons.bond(dragon, owner.getUUID());
 
             // Everything the Almanac can leave on a dragon.
             runOurChecks(dragon);
-            helper.assertTrue(dragon.faunaMind().knowledge().obedience().compliance() == 1.0F, "The plate holds the dragon before saving");
+            helper.assertTrue(Dragons.mind(dragon).knowledge().obedience().compliance() == 1.0F, "The plate holds the dragon before saving");
             DragonEdits.handle(owner, new EditorPayloads.Act(dragon.getId(), EditAction.SET_TRAIT, 0, 0.0F));
             dragon.addEffect(new MobEffectInstance(ModEffects.CALMED, 20 * 60));
             DragonEdits.applyTraits(dragon);
@@ -88,17 +88,17 @@ public final class SaveSafetyGameTests {
             int dropped = dropOurEffects(saved);
             helper.assertTrue(dropped > 0, "The test should have put an Almanac effect on the dragon to drop");
 
-            DragonBase loaded = ModEntities.TERRIBLE_TERROR.get().create(level);
+            FaunaCreature loaded = ModEntities.TERRIBLE_TERROR.get().create(level);
             loaded.load(saved);
-            helper.assertTrue(loaded.isTame() && owner.getUUID().equals(loaded.ownerId()), "Still tamed by its owner");
-            helper.assertTrue(loaded.getBond(owner.getUUID()) >= bond, "Bond is kept: " + bond + " -> " + loaded.getBond(owner.getUUID()));
-            var opinion = loaded.faunaMind().knowledge().social().remembered(owner.getUUID());
+            helper.assertTrue(loaded.isTame() && owner.getUUID().equals(Dragons.ownerId(loaded)), "Still tamed by its owner");
+            helper.assertTrue(Dragons.bond(loaded, owner.getUUID()) >= bond, "Bond is kept: " + bond + " -> " + Dragons.bond(loaded, owner.getUUID()));
+            var opinion = Dragons.mind(loaded).knowledge().social().remembered(owner.getUUID());
             helper.assertTrue(opinion.anger() <= 0 && opinion.fear() <= 0, "No grudge toward the owner: " + opinion);
-            helper.assertTrue(loaded.faunaMind().knowledge().obedience().compliance() != 1.0F,
+            helper.assertTrue(Dragons.mind(loaded).knowledge().obedience().compliance() != 1.0F,
                 "Nothing keeps the dragon pinned once the Almanac is gone");
-            float[] natural = Temper.of(loaded.faunaId(), loaded.species()).readings();
-            helper.assertTrue(Arrays.equals(loaded.faunaMind().temper().readings(), natural),
-                "Its own personality comes back: " + Arrays.toString(loaded.faunaMind().temper().readings()) + " vs " + Arrays.toString(natural));
+            float[] natural = Temper.of(Dragons.handle(loaded).faunaId(), Dragons.handle(loaded).species()).readings();
+            helper.assertTrue(Arrays.equals(Dragons.mind(loaded).temper().readings(), natural),
+                "Its own personality comes back: " + Arrays.toString(Dragons.mind(loaded).temper().readings()) + " vs " + Arrays.toString(natural));
             helper.assertTrue(Float.isFinite(loaded.getHealth()) && loaded.getHealth() > 0, "Health is sane: " + loaded.getHealth());
         } finally {
             plates.removeSign(sign);
@@ -113,9 +113,9 @@ public final class SaveSafetyGameTests {
      */
     @GameTest(template = "empty")
     public static void dragonsFromOlderVersionsLoadAndSettle(GameTestHelper helper) {
-        DragonBase original = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        FaunaCreature original = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
         UUID owner = UUID.randomUUID();
-        original.adopt(owner);
+        Dragons.adopt(original, owner);
         CompoundTag saved = original.saveWithoutId(new CompoundTag());
         original.discard();
 
@@ -131,25 +131,25 @@ public final class SaveSafetyGameTests {
         ours.putInt("bodaddon_poultice_ticks", 100);
         putOurData(saved, ours);
 
-        DragonBase loaded = spawnFrom(helper, saved);
-        var social = loaded.faunaMind().knowledge().social();
+        FaunaCreature loaded = spawnFrom(helper, saved);
+        var social = Dragons.mind(loaded).knowledge().social();
         social.angerTo(owner, 0.8F, social.remembered(owner).ritual());
         runOurChecks(loaded);
 
-        helper.assertTrue(loaded.isTame() && owner.equals(loaded.ownerId()), "Still tamed by its owner");
+        helper.assertTrue(loaded.isTame() && owner.equals(Dragons.ownerId(loaded)), "Still tamed by its owner");
         helper.assertTrue(!StableEvents.wasHeld(loaded.getPersistentData()), "An old held mark with no plate around is cleared");
-        helper.assertTrue(loaded.faunaMind().knowledge().obedience().compliance() != 1.0F, "Nothing pins it");
+        helper.assertTrue(Dragons.mind(loaded).knowledge().obedience().compliance() != 1.0F, "Nothing pins it");
         helper.assertTrue(social.remembered(owner).anger() <= 0, "The one-time amnesty forgives the old grudge: " + social.remembered(owner));
         helper.assertTrue(loaded.getPersistentData().getList("bodaddon_friends", Tag.TAG_INT_ARRAY).size() <= 1, "Friends are kept or tidied, never duplicated");
-        helper.assertTrue(Math.abs(loaded.faunaMind().temper().readings()[0] - 0.25F) < 1.0E-6F, "Saved traits are applied");
+        helper.assertTrue(Math.abs(Dragons.mind(loaded).temper().readings()[0] - 0.25F) < 1.0E-6F, "Saved traits are applied");
         helper.succeed();
     }
 
     /** Saves damaged by bugs or hand editing: NaN and out-of-range traits, the wrong kinds of tags, negative timers. */
     @GameTest(template = "empty")
     public static void damagedSaveDataIsRepairedNotTrusted(GameTestHelper helper) {
-        DragonBase original = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
-        original.adopt(UUID.randomUUID());
+        FaunaCreature original = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        Dragons.adopt(original, UUID.randomUUID());
         CompoundTag saved = original.saveWithoutId(new CompoundTag());
         original.discard();
 
@@ -164,10 +164,10 @@ public final class SaveSafetyGameTests {
         ours.putString("bodaddon_stable_hurt", "yesterday");
         putOurData(saved, ours);
 
-        DragonBase loaded = spawnFrom(helper, saved);
+        FaunaCreature loaded = spawnFrom(helper, saved);
         try {
             runOurChecks(loaded);
-            float[] temper = loaded.faunaMind().temper().readings();
+            float[] temper = Dragons.mind(loaded).temper().readings();
             for (float t : temper) helper.assertTrue(Float.isFinite(t) && t >= 0 && t <= 1, "Every trait stays between 0 and 1: " + Arrays.toString(temper));
             helper.assertTrue(loaded.isTame() && Float.isFinite(loaded.getHealth()), "The dragon is still tamed and healthy");
             for (Safeguard.Feature feature : Safeguard.Feature.values()) {
@@ -180,7 +180,7 @@ public final class SaveSafetyGameTests {
     }
 
     /** Runs every per-dragon check the Almanac makes, across a full period of each. */
-    private static void runOurChecks(DragonBase dragon) {
+    private static void runOurChecks(FaunaCreature dragon) {
         for (int i = 0; i < 41; i++) {
             dragon.tickCount++;
             DragonFriendships.onTick(new EntityTickEvent.Pre(dragon));
@@ -215,8 +215,8 @@ public final class SaveSafetyGameTests {
         saved.put("NeoForgeData", data);
     }
 
-    private static DragonBase spawnFrom(GameTestHelper helper, CompoundTag saved) {
-        DragonBase dragon = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
+    private static FaunaCreature spawnFrom(GameTestHelper helper, CompoundTag saved) {
+        FaunaCreature dragon = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
         dragon.load(saved);
         dragon.setUUID(UUID.randomUUID());
         dragon.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 2, 2.5)));
@@ -225,7 +225,7 @@ public final class SaveSafetyGameTests {
         return dragon;
     }
 
-    private static ServerPlayer creative(GameTestHelper helper, DragonBase dragon) {
+    private static ServerPlayer creative(GameTestHelper helper, FaunaCreature dragon) {
         var level = helper.getLevel();
         ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "SaveSafety"),
             ClientInformation.createDefault()) {

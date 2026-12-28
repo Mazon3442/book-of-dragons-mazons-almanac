@@ -17,7 +17,8 @@ import local.bodaddon.editor.EditorPayloads.SketchbookPage;
 import local.bodaddon.editor.SketchbookPageItem;
 import local.bodaddon.editor.VariantRow;
 import net.magister.bookofdragons.client.gui.book.PageTurn;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -77,8 +78,8 @@ final class SketchbookScreen extends Screen {
         return ResourceLocation.fromNamespaceAndPath(BodAddon.MOD_ID, "textures/gui/sketchbook/" + file + ".png");
     }
 
-    private DragonBase dragon() {
-        return minecraft != null && minecraft.level != null && minecraft.level.getEntity(state.entityId()) instanceof DragonBase dragon
+    private FaunaCreature dragon() {
+        return minecraft != null && minecraft.level != null && Dragons.of(minecraft.level.getEntity(state.entityId())) instanceof FaunaCreature dragon
             ? dragon : null;
     }
 
@@ -156,12 +157,12 @@ final class SketchbookScreen extends Screen {
     /** Sketchbook Pages of this dragon's species in the inventory, as slot and the name they were saved from. */
     private List<SavedLook> carriedPages() {
         List<SavedLook> found = new ArrayList<>();
-        DragonBase target = dragon();
+        FaunaCreature target = dragon();
         if (target == null || minecraft == null || minecraft.player == null) return found;
         var inventory = minecraft.player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             var stack = inventory.getItem(i);
-            if (SketchbookPageItem.species(stack).equals(target.speciesId())) {
+            if (SketchbookPageItem.species(stack).equals(Dragons.speciesId(target))) {
                 found.add(new SavedLook(i, SketchbookPageItem.dragonName(stack)));
             }
         }
@@ -195,10 +196,10 @@ final class SketchbookScreen extends Screen {
 
     @Override
     public void tick() {
-        DragonBase target = dragon();
+        FaunaCreature target = dragon();
         if (target == null || !target.isAlive() || minecraft.player == null
             || !minecraft.player.canInteractWithEntity(target, 0.0)
-            || !target.isTame() || !minecraft.player.getUUID().equals(target.ownerId())) {
+            || !target.isTame() || !minecraft.player.getUUID().equals(Dragons.ownerId(target))) {
             onClose();
         } else if (variants.lookChanged(target)) {
             rebuildWidgets();
@@ -328,11 +329,11 @@ final class SketchbookScreen extends Screen {
                 Component.translatable("bodaddon.sketchbook.tier." + state.nextTier()))
             : Component.translatable("bodaddon.sketchbook.bond", state.bond());
         PAPER.drawCentered(g, font, bond, bookX + 70, bookY + 26, 101, PAPER.secondary);
-        DragonBase target = dragon();
+        FaunaCreature target = dragon();
         if (target != null) drawPortraitDragon(g, target, bookX, bookY, targetHeight);
     }
 
-    private void drawPortraitDragon(GuiGraphics g, DragonBase target, int bookX, int bookY, int targetHeight) {
+    private void drawPortraitDragon(GuiGraphics g, FaunaCreature target, int bookX, int bookY, int targetHeight) {
         int x1 = bookX + 19;
         int y1 = bookY + 51;
         int x2 = bookX + 121;

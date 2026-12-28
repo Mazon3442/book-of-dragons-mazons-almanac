@@ -5,7 +5,8 @@ import java.util.Map;
 import local.bodaddon.ModItems;
 import local.bodaddon.dragon.DragonFriendships;
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.liberanimalium.fauna.api.Relation;
 import net.magister.liberanimalium.fauna.api.RelationType;
 import net.magister.liberanimalium.fauna.core.PairSession;
@@ -30,8 +31,8 @@ public final class SagefruitGameTests {
     @GameTest(template = "sage_empty")
     public static void feedingCreatesMutualPermanentFriendships(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        DragonBase a = dragon(helper, 2);
-        DragonBase b = dragon(helper, 4);
+        FaunaCreature a = dragon(helper, 2);
+        FaunaCreature b = dragon(helper, 4);
         a.setTarget(b);
         b.setTarget(a);
         a.setLastHurtByMob(b);
@@ -46,9 +47,9 @@ public final class SagefruitGameTests {
         a.setTarget(b);
         b.setTarget(a);
         helper.assertTrue(a.getTarget() == null && b.getTarget() == null, "Friends must not reacquire each other as attack targets");
-        helper.assertTrue(!a.isTame() && !b.isTame() && a.ownerId() == null && b.ownerId() == null, "Friendship must not tame dragons");
-        DragonBase loadedA = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
-        DragonBase loadedB = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
+        helper.assertTrue(!a.isTame() && !b.isTame() && Dragons.ownerId(a) == null && Dragons.ownerId(b) == null, "Friendship must not tame dragons");
+        FaunaCreature loadedA = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
+        FaunaCreature loadedB = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
         loadedA.load(a.saveWithoutId(new CompoundTag()));
         loadedB.load(b.saveWithoutId(new CompoundTag()));
         helper.assertTrue(DragonFriendships.isFriend(loadedA, loadedB.getUUID())
@@ -60,13 +61,13 @@ public final class SagefruitGameTests {
 
     @GameTest(template = "sage_empty")
     public static void friendshipChangesNativeRivalRelation(GameTestHelper helper) throws ReflectiveOperationException {
-        DragonBase a = dragon(helper, 2);
-        DragonBase b = dragon(helper, 4);
-        Knowledge knowledge = a.faunaMind().knowledge();
+        FaunaCreature a = dragon(helper, 2);
+        FaunaCreature b = dragon(helper, 4);
+        Knowledge knowledge = Dragons.mind(a).knowledge();
         var meet = Knowledge.class.getDeclaredMethod("meet", UUID.class, String.class, boolean.class, Relation.class, Vec3.class, long.class);
         meet.setAccessible(true);
         Representation perceived = (Representation) meet.invoke(knowledge, b.getUUID(), "bookofdragons:terrible_terror", false,
-            new Relation(RelationType.RIVAL, 1.0F), b.position(), a.faunaMind().age());
+            new Relation(RelationType.RIVAL, 1.0F), b.position(), Dragons.mind(a).age());
         var known = Knowledge.class.getDeclaredField("known");
         known.setAccessible(true);
         @SuppressWarnings("unchecked")
@@ -86,8 +87,8 @@ public final class SagefruitGameTests {
 
     @GameTest(template = "sage_empty")
     public static void friendlyDragonDamageIsBlockedButOtherDamageStillWorks(GameTestHelper helper) {
-        DragonBase a = dragon(helper, 2);
-        DragonBase b = dragon(helper, 4);
+        FaunaCreature a = dragon(helper, 2);
+        FaunaCreature b = dragon(helper, 4);
         DragonFriendships.befriend(a, b);
         float health = b.getHealth();
         b.hurt(helper.getLevel().damageSources().mobAttack(a), 2.0F);
@@ -100,17 +101,17 @@ public final class SagefruitGameTests {
     @GameTest(template = "sage_empty")
     public static void fruitRequiresNewFriendsAndRespectsOwnership(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        DragonBase a = dragon(helper, 2);
+        FaunaCreature a = dragon(helper, 2);
         ItemStack fruit = new ItemStack(ModItems.SAGEFRUIT.get(), 2);
         helper.assertTrue(use(fruit, player, a) == InteractionResult.FAIL && fruit.getCount() == 2, "A lone dragon must not waste fruit");
-        DragonBase b = dragon(helper, 4);
+        FaunaCreature b = dragon(helper, 4);
         UUID owner = UUID.randomUUID();
-        a.adopt(owner);
+        Dragons.adopt(a, owner);
         helper.assertTrue(use(fruit, player, a) == InteractionResult.FAIL && !DragonFriendships.isFriend(a, b.getUUID()),
             "Other owners' dragons must not be fed");
-        a.adopt(player.getUUID());
+        Dragons.adopt(a, player.getUUID());
         helper.assertTrue(use(fruit, player, a) == InteractionResult.FAIL, "A tamed dragon must not befriend a wild one");
-        b.adopt(player.getUUID());
+        Dragons.adopt(b, player.getUUID());
         player.getAbilities().instabuild = true;
         helper.assertTrue(use(fruit, player, a).consumesAction() && fruit.getCount() == 2, "Creative owners must keep the fruit");
         var cow = helper.spawnWithNoFreeWill(EntityType.COW, 5, 2, 2);
@@ -121,13 +122,13 @@ public final class SagefruitGameTests {
 
     @GameTest(template = "sage_empty")
     public static void friendshipsAccumulateWithoutDuplicatesAndRespectRadius(GameTestHelper helper) {
-        DragonBase a = dragon(helper, 2);
-        DragonBase b = dragon(helper, 4);
-        DragonBase distant = dragon(helper, 5);
+        FaunaCreature a = dragon(helper, 2);
+        FaunaCreature b = dragon(helper, 4);
+        FaunaCreature distant = dragon(helper, 5);
         distant.setPos(a.getX() + 40, a.getY(), a.getZ());
         helper.assertTrue(DragonFriendships.befriendNearby(a) == 1, "Only nearby dragons must be befriended");
         helper.assertTrue(!DragonFriendships.isFriend(a, distant.getUUID()), "Distant dragons must not become friends");
-        DragonBase c = dragon(helper, 5);
+        FaunaCreature c = dragon(helper, 5);
         helper.assertTrue(DragonFriendships.befriendNearby(a) == 1, "Later uses must add only new friends");
         helper.assertTrue(DragonFriendships.isFriend(a, b.getUUID()) && DragonFriendships.isFriend(a, c.getUUID()),
             "New friendships must retain existing ones");
@@ -141,30 +142,30 @@ public final class SagefruitGameTests {
      */
     @GameTest(template = "sage_empty")
     public static void friendshipsNeverCrossOwnersAndOldOnesAreReleased(GameTestHelper helper) {
-        DragonBase tame = dragon(helper, 2);
-        DragonBase wild = dragon(helper, 4);
-        DragonBase otherOwners = dragon(helper, 6);
+        FaunaCreature tame = dragon(helper, 2);
+        FaunaCreature wild = dragon(helper, 4);
+        FaunaCreature otherOwners = dragon(helper, 6);
         UUID owner = UUID.randomUUID();
-        tame.adopt(owner);
-        otherOwners.adopt(UUID.randomUUID());
+        Dragons.adopt(tame, owner);
+        Dragons.adopt(otherOwners, UUID.randomUUID());
         helper.assertTrue(!DragonFriendships.befriend(tame, wild) && !DragonFriendships.befriend(tame, otherOwners),
             "A tamed dragon must not befriend a wild one or another player's dragon");
         helper.assertTrue(!DragonFriendships.isFriend(tame, wild.getUUID()) && !DragonFriendships.isFriend(wild, tame.getUUID()),
             "A refused friendship must not be stored");
 
         // A friendship saved by an older version, between two dragons where one has since been tamed.
-        DragonBase laterTamed = dragon(helper, 8);
+        FaunaCreature laterTamed = dragon(helper, 8);
         helper.assertTrue(DragonFriendships.befriend(laterTamed, wild), "Two wild dragons can be friends");
-        var social = laterTamed.faunaMind().knowledge().social();
+        var social = Dragons.mind(laterTamed).knowledge().social();
         helper.assertTrue(social.band(wild.getUUID()) != null, "The friendship holds a pack band");
-        laterTamed.adopt(owner);
+        Dragons.adopt(laterTamed, owner);
         helper.succeedWhen(() -> {
             helper.assertTrue(!DragonFriendships.isFriend(laterTamed, wild.getUUID()) && !DragonFriendships.isFriend(wild, laterTamed.getUUID()),
                 "A friendship that now crosses owners must be dropped on both sides");
             // Two Terrors are pack by nature (their species file: PACK 0.8), so the engine may already have formed its own, weaker band.
             var band = social.band(wild.getUUID());
             helper.assertTrue(band == null || band.intensity() < 1.0F, "The forced pack band must be released: band=" + social.band(wild.getUUID())
-                + " like=" + social.of(wild.getUUID()).like() + " owners=" + laterTamed.ownerId() + "/" + wild.ownerId());
+                + " like=" + social.of(wild.getUUID()).like() + " owners=" + Dragons.ownerId(laterTamed) + "/" + Dragons.ownerId(wild));
             helper.assertTrue(social.of(wild.getUUID()).like() < 0.1F, "The forced liking must be taken back");
             float health = wild.getHealth();
             wild.hurt(helper.getLevel().damageSources().mobAttack(laterTamed), 1.0F);
@@ -172,12 +173,12 @@ public final class SagefruitGameTests {
         });
     }
 
-    private static DragonBase dragon(GameTestHelper helper, int x) {
+    private static FaunaCreature dragon(GameTestHelper helper, int x) {
         // Keep the 32-block friendship radius inside this test's larger structure.
         return helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), x + 38, 2, 40);
     }
 
-    private static InteractionResult use(ItemStack fruit, Player player, DragonBase dragon) {
+    private static InteractionResult use(ItemStack fruit, Player player, FaunaCreature dragon) {
         return fruit.interactLivingEntity(player, dragon, InteractionHand.MAIN_HAND);
     }
 }

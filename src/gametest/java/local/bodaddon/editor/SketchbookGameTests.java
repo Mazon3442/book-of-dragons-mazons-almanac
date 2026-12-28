@@ -8,7 +8,8 @@ import com.mojang.authlib.GameProfile;
 import local.bodaddon.BodAddonConfig;
 import local.bodaddon.ModItems;
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -31,11 +32,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class SketchbookGameTests {
     @GameTest(template = "empty")
     public static void paidSessionChangesOnlyVariants(GameTestHelper helper) {
-        DragonBase dragon = dragon(helper);
+        FaunaCreature dragon = dragon(helper);
         ServerPlayer owner = player(helper, dragon);
         ServerPlayer stranger = player(helper, dragon);
-        dragon.adopt(owner.getUUID());
-        dragon.setBond(owner.getUUID(), 1000);   // a fully bonded dragon offers every look, so the random next option is never locked
+        Dragons.adopt(dragon, owner.getUUID());
+        Dragons.setBond(dragon, owner.getUUID(), 1000);   // a fully bonded dragon offers every look, so the random next option is never locked
         dragon.setHealth(dragon.getMaxHealth() / 2);
         holdBook(owner);
         List<Packet<?>> sent = new ArrayList<>();
@@ -77,11 +78,11 @@ public final class SketchbookGameTests {
 
     @GameTest(template = "empty")
     public static void rareLooksAreLockedUntilTheDragonIsBondedEnough(GameTestHelper helper) {
-        DragonBase dragon = dragon(helper);
+        FaunaCreature dragon = dragon(helper);
         ServerPlayer owner = player(helper, dragon);
-        dragon.adopt(owner.getUUID());
+        Dragons.adopt(dragon, owner.getUUID());
         DragonEdits.setBond(dragon, owner.getUUID(), 0);
-        helper.assertTrue(dragon.getBond(owner.getUUID()) == 0, "The test needs an unbonded dragon");
+        helper.assertTrue(Dragons.bond(dragon, owner.getUUID()) == 0, "The test needs an unbonded dragon");
         holdBook(owner);
         List<Packet<?>> sent = new ArrayList<>();
         capturePackets(owner, sent);
@@ -103,7 +104,7 @@ public final class SketchbookGameTests {
         helper.assertTrue(locked.bondNeeded()[locked.current()] == 0, "The look the dragon already wears is never locked");
         var choice = new EditorPayloads.SketchbookChoice(open.token(), locked.locus(), locked.slot(), ResourceLocation.parse(locked.ids()[lockedOption]));
         helper.assertTrue(SketchbookSessions.change(owner, choice) == null, "A locked look must be refused by the server");
-        dragon.setBond(owner.getUUID(), 1000);
+        Dragons.setBond(dragon, owner.getUUID(), 1000);
         var after = SketchbookSessions.change(owner, choice);
         helper.assertTrue(after != null, "A fully bonded dragon must accept every look");
         for (VariantRow row : after.rows()) {
@@ -114,9 +115,9 @@ public final class SketchbookGameTests {
 
     @GameTest(template = "empty")
     public static void turningOffTheBondLockUnlocksEveryLook(GameTestHelper helper) {
-        DragonBase dragon = dragon(helper);
+        FaunaCreature dragon = dragon(helper);
         ServerPlayer owner = player(helper, dragon);
-        dragon.adopt(owner.getUUID());
+        Dragons.adopt(dragon, owner.getUUID());
         DragonEdits.setBond(dragon, owner.getUUID(), 0);
         VariantRow[] withLock = VariantEdits.rows(dragon, 0);
         int lockedRow = -1, lockedOption = -1;
@@ -145,7 +146,7 @@ public final class SketchbookGameTests {
             VariantRow row = open.rows()[lockedRow];
             var choice = new EditorPayloads.SketchbookChoice(open.token(), row.locus(), row.slot(), ResourceLocation.parse(row.ids()[lockedOption]));
             helper.assertTrue(SketchbookSessions.change(owner, choice) != null, "With the lock off, the server accepts a rarer look at bond 0");
-            helper.assertTrue(dragon.getBond(owner.getUUID()) == 0, "Editing must not change the bond");
+            helper.assertTrue(Dragons.bond(dragon, owner.getUUID()) == 0, "Editing must not change the bond");
         } finally {
             BodAddonConfig.SKETCHBOOK_REQUIRE_BOND.set(true);
         }
@@ -167,13 +168,13 @@ public final class SketchbookGameTests {
 
     @GameTest(template = "empty")
     public static void sketchbookRequiresABookAndAnOwnedDragonInReach(GameTestHelper helper) {
-        DragonBase dragon = dragon(helper);
+        FaunaCreature dragon = dragon(helper);
         ServerPlayer owner = player(helper, dragon);
         ServerPlayer stranger = player(helper, dragon);
         holdBook(owner);
         helper.assertTrue(SketchbookSessions.open(owner, dragon, InteractionHand.OFF_HAND) == null, "A wild dragon should be rejected");
         helper.assertTrue(owner.getOffhandItem().is(ModItems.SKETCHBOOK.get()), "A rejected attempt should keep the book");
-        dragon.adopt(owner.getUUID());
+        Dragons.adopt(dragon, owner.getUUID());
         holdBook(stranger);
         helper.assertTrue(SketchbookSessions.open(stranger, dragon, InteractionHand.OFF_HAND) == null, "A non-owner should be rejected");
         helper.assertTrue(SketchbookSessions.open(owner, dragon, InteractionHand.MAIN_HAND) == null, "The interacting hand must hold a book");
@@ -190,7 +191,7 @@ public final class SketchbookGameTests {
 
     @GameTest(template = "empty")
     public static void creativeEditorCanStillEditWildDragons(GameTestHelper helper) {
-        DragonBase dragon = dragon(helper);
+        FaunaCreature dragon = dragon(helper);
         var level = helper.getLevel();
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "SketchbookCreative"), false);
         ServerPlayer creative = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation()) {
@@ -206,12 +207,12 @@ public final class SketchbookGameTests {
     /** What a lasso or capture item does: write the dragon to NBT, remove it, and later read it into a fresh entity. */
     @GameTest(template = "empty")
     public static void editedLooksSurviveSavingAndLoading(GameTestHelper helper) {
-        DragonBase dragon = dragon(helper);
+        FaunaCreature dragon = dragon(helper);
         VariantRow[] before = VariantEdits.rows(dragon);
         for (int i = 0; i < before.length; i++) VariantEdits.set(dragon, i, (before[i].current() + 1) % before[i].options().length);
         VariantRow[] edited = VariantEdits.rows(dragon);
 
-        DragonBase loaded = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
+        FaunaCreature loaded = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
         loaded.load(dragon.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
         VariantRow[] after = VariantEdits.rows(loaded);
         helper.assertTrue(after.length == edited.length, "The loaded dragon must offer the same rows: " + edited.length + " vs " + after.length);
@@ -225,19 +226,19 @@ public final class SketchbookGameTests {
     /** A dragon saved before palette draws existed has only a genotype: edit it, save, load, and the edit must remain. */
     @GameTest(template = "empty")
     public static void legacyDragonEditsSurviveSavingAndLoading(GameTestHelper helper) {
-        DragonBase original = dragon(helper);
+        FaunaCreature original = dragon(helper);
         net.minecraft.nbt.CompoundTag tag = original.saveWithoutId(new net.minecraft.nbt.CompoundTag());
         net.minecraft.nbt.CompoundTag genetics = tag.getCompound("Genetics");
         genetics.remove("PaletteDraws");
         genetics.remove("Layout");
 
-        DragonBase legacy = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
+        FaunaCreature legacy = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
         legacy.load(tag);
         VariantRow[] before = VariantEdits.rows(legacy);
         for (int i = 0; i < before.length; i++) VariantEdits.set(legacy, i, (before[i].current() + 1) % before[i].options().length);
         VariantRow[] edited = VariantEdits.rows(legacy);
 
-        DragonBase loaded = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
+        FaunaCreature loaded = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
         loaded.load(legacy.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
         VariantRow[] after = VariantEdits.rows(loaded);
         helper.assertTrue(before.length > 0, "A legacy dragon has no editable rows");
@@ -251,9 +252,9 @@ public final class SketchbookGameTests {
 
     @GameTest(template = "empty")
     public static void pageReportsBondAndTheNextUnlock(GameTestHelper helper) {
-        DragonBase dragon = dragon(helper);
+        FaunaCreature dragon = dragon(helper);
         ServerPlayer owner = player(helper, dragon);
-        dragon.adopt(owner.getUUID());
+        Dragons.adopt(dragon, owner.getUUID());
         DragonEdits.setBond(dragon, owner.getUUID(), 420);
         holdBook(owner);
         var open = SketchbookSessions.open(owner, dragon, InteractionHand.OFF_HAND);
@@ -261,7 +262,7 @@ public final class SketchbookGameTests {
         helper.assertTrue(open.nextNeed() > 42 && open.nextNeed() == VariantEdits.nextUnlock(open.rows()),
             "The next unlock is the smallest bond still missing: " + open.nextNeed());
         helper.assertTrue(open.nextTier() >= 1 && open.nextTier() <= 3, "The next unlock names its rarity tier: " + open.nextTier());
-        dragon.setBond(owner.getUUID(), 1000);
+        Dragons.setBond(dragon, owner.getUUID(), 1000);
         holdBook(owner);
         var full = SketchbookSessions.open(owner, dragon, InteractionHand.OFF_HAND);
         helper.assertTrue(full.bond() == 100 && full.nextNeed() == 0, "A fully bonded dragon has nothing left to unlock");
@@ -270,10 +271,10 @@ public final class SketchbookGameTests {
 
     @GameTest(template = "empty")
     public static void revertPutsBackTheLookFromWhenTheBookOpened(GameTestHelper helper) {
-        DragonBase dragon = dragon(helper);
+        FaunaCreature dragon = dragon(helper);
         ServerPlayer owner = player(helper, dragon);
-        dragon.adopt(owner.getUUID());
-        dragon.setBond(owner.getUUID(), 1000);
+        Dragons.adopt(dragon, owner.getUUID());
+        Dragons.setBond(dragon, owner.getUUID(), 1000);
         holdBook(owner);
         var open = SketchbookSessions.open(owner, dragon, InteractionHand.OFF_HAND);
         int[] opening = new int[open.rows().length];
@@ -298,18 +299,18 @@ public final class SketchbookGameTests {
      */
     @GameTest(template = "empty")
     public static void undoKeepsLooksOutsideThePoolAndHiddenPalettes(GameTestHelper helper) {
-        DragonBase dragon = dragon(helper);
+        FaunaCreature dragon = dragon(helper);
         ServerPlayer owner = player(helper, dragon);
-        dragon.adopt(owner.getUUID());
-        dragon.setBond(owner.getUUID(), 1000);
+        Dragons.adopt(dragon, owner.getUUID());
+        Dragons.setBond(dragon, owner.getUUID(), 1000);
         VariantRow row = java.util.Arrays.stream(VariantEdits.rows(dragon)).filter(VariantRow::color).findFirst().orElseThrow();
-        var locus = net.magister.liberanimalium.genetics.Locus.valueOf(row.locus());
+        var locus = net.magister.liberanimalium.genetics.config.SpeciesGeneticsConfigRegistry.getConfig(Dragons.species(dragon)).layout().find(row.locus());
         ResourceLocation essence = ResourceLocation.fromNamespaceAndPath("bodaddon", "textures/test/essence.png");
         ResourceLocation hidden = ResourceLocation.parse(row.ids()[1]);
         net.magister.liberanimalium.genetics.PalettePoolRegistry.registerHash(essence);
-        var draws = dragon.componentRegistry.get(net.magister.liberanimalium.chassis.component.GenotypeComponent.class).getPaletteDraws();
+        var draws = Dragons.looks(dragon).draws();
         draws.setColorDraw(locus, row.slot(), essence, hidden, "c2");
-        dragon.setGenotypeAndDraws(dragon.getGenotype(), draws);
+        Dragons.looks(dragon).set(Dragons.looks(dragon).genotype(), draws);
         String before = draws.toCacheString();
 
         holdBook(owner);
@@ -319,21 +320,21 @@ public final class SketchbookGameTests {
         helper.assertTrue(SketchbookSessions.change(owner, new EditorPayloads.SketchbookChoice(open.token(), row.locus(), row.slot(), hidden)) != null,
             "The look can still be changed");
         SketchbookSessions.revert(owner, open.token());
-        String after = dragon.componentRegistry.get(net.magister.liberanimalium.chassis.component.GenotypeComponent.class).getPaletteDraws().toCacheString();
+        String after = Dragons.looks(dragon).draws().toCacheString();
         helper.assertTrue(after.equals(before), "Undo must put back every palette: " + before + " -> " + after);
         helper.succeed();
     }
 
     @GameTest(template = "empty")
     public static void savedPageCanBePastedOntoAnotherDragonOfTheSameKind(GameTestHelper helper) {
-        DragonBase source = dragon(helper);
-        DragonBase target = dragon(helper);
+        FaunaCreature source = dragon(helper);
+        FaunaCreature target = dragon(helper);
         ServerPlayer owner = player(helper, source);
         capturePackets(owner, new ArrayList<>());
-        source.adopt(owner.getUUID());
-        target.adopt(owner.getUUID());
-        source.setBond(owner.getUUID(), 1000);
-        target.setBond(owner.getUUID(), 1000);
+        Dragons.adopt(source, owner.getUUID());
+        Dragons.adopt(target, owner.getUUID());
+        Dragons.setBond(source, owner.getUUID(), 1000);
+        Dragons.setBond(target, owner.getUUID(), 1000);
         holdBook(owner);
         var open = SketchbookSessions.open(owner, source, InteractionHand.OFF_HAND);
         VariantRow row = open.rows()[0];
@@ -351,7 +352,7 @@ public final class SketchbookGameTests {
                 pageSlot = i;
             }
         }
-        helper.assertTrue(!page.isEmpty() && SketchbookPageItem.species(page).equals(source.speciesId()), "Saving must give a page of the dragon's kind");
+        helper.assertTrue(!page.isEmpty() && SketchbookPageItem.species(page).equals(Dragons.speciesId(source)), "Saving must give a page of the dragon's kind");
         SketchbookSessions.close(owner, open.token());
 
         // Put the target on a different look than the page, then paste.
@@ -371,10 +372,10 @@ public final class SketchbookGameTests {
 
     @GameTest(template = "empty")
     public static void pasteSkipsLooksTheBondHasNotUnlockedAndIgnoresOtherKinds(GameTestHelper helper) {
-        DragonBase dragon = dragon(helper);
+        FaunaCreature dragon = dragon(helper);
         ServerPlayer owner = player(helper, dragon);
         capturePackets(owner, new ArrayList<>());
-        dragon.adopt(owner.getUUID());
+        Dragons.adopt(dragon, owner.getUUID());
         DragonEdits.setBond(dragon, owner.getUUID(), 0);
         VariantRow locked = null;
         int lockedOption = -1;
@@ -413,12 +414,12 @@ public final class SketchbookGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void sketchbookNeverChangesTheOwnersBondOrOpinion(GameTestHelper helper) {
-        DragonBase dragon = dragon(helper);
-        DragonBase other = dragon(helper);
+        FaunaCreature dragon = dragon(helper);
+        FaunaCreature other = dragon(helper);
         ServerPlayer owner = player(helper, dragon);
         capturePackets(owner, new ArrayList<>());
-        dragon.adopt(owner.getUUID());
-        other.adopt(owner.getUUID());
+        Dragons.adopt(dragon, owner.getUUID());
+        Dragons.adopt(other, owner.getUUID());
         DragonEdits.setBond(dragon, owner.getUUID(), 450);
         DragonEdits.setBond(other, owner.getUUID(), 450);
         String before = opinion(dragon, owner);
@@ -458,9 +459,9 @@ public final class SketchbookGameTests {
         });
     }
 
-    private static String opinion(DragonBase dragon, ServerPlayer owner) {
-        var o = dragon.faunaMind().knowledge().social().of(owner.getUUID());
-        return "bond=" + dragon.getBond(owner.getUUID()) + " like=" + o.like() + " fear=" + o.fear() + " anger=" + o.anger()
+    private static String opinion(FaunaCreature dragon, ServerPlayer owner) {
+        var o = Dragons.mind(dragon).knowledge().social().of(owner.getUUID());
+        return "bond=" + Dragons.bond(dragon, owner.getUUID()) + " like=" + o.like() + " fear=" + o.fear() + " anger=" + o.anger()
             + " familiarity=" + o.familiarity();
     }
 
@@ -472,13 +473,13 @@ public final class SketchbookGameTests {
         return n;
     }
 
-    static DragonBase dragon(GameTestHelper helper) {
-        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+    static FaunaCreature dragon(GameTestHelper helper) {
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
         dragon.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(dragon.blockPosition()), MobSpawnType.COMMAND, null);
         return dragon;
     }
 
-    static ServerPlayer player(GameTestHelper helper, DragonBase dragon) {
+    static ServerPlayer player(GameTestHelper helper, FaunaCreature dragon) {
         var level = helper.getLevel();
         ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "SketchbookTest"),
             ClientInformation.createDefault());

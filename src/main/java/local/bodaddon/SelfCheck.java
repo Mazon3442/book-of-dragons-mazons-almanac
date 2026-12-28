@@ -17,11 +17,16 @@ import java.util.Set;
 import local.bodaddon.Safeguard.Feature;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.Handle;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 
 /**
  * Checks at startup that everything the Almanac calls in Book of Dragons, the FAUNA Engine and Beyond the Bond is still there.
  *
- * <p>Book of Dragons updates often, and any version from 1.4.2 up may load alongside the Almanac. Without this check a removed
+ * <p>Book of Dragons updates often, and any version from 1.4.3 up may load alongside the Almanac. Without this check a removed
  * or renamed method is only found the first time a feature runs it, which is in the middle of play with a dragon involved. Here
  * the Almanac reads its own compiled classes, lists every method and field they use in those mods, and looks each one up in the
  * installed mods' classes. Any feature that would hit something missing is switched off before the world loads, with one log
@@ -29,6 +34,11 @@ import net.neoforged.fml.loading.FMLEnvironment;
  */
 public final class SelfCheck {
     private static final String OURS = "local/bodaddon/";
+    /**
+     * The one class that every feature reaches Book of Dragons through. It is looked at method by method: a feature depends on
+     * the methods it calls there, not on the whole class, so one missing piece only switches off the features that need it.
+     */
+    private static final String ADAPTER = OURS + "dragon/Dragons";
     private static final String[] CHECKED = {"net/magister/", "dev/beyondthebond/"};
 
     /** Where each feature starts. Every class of ours these reach (outside {@link #SHARED}) counts as part of the feature. */
@@ -45,7 +55,6 @@ public final class SelfCheck {
         ROOTS.put(Feature.RATINGS, List.of("BodAddonConfig"));
         ROOTS.put(Feature.EDITOR, List.of("editor/DragonEdits", "editor/SketchbookSessions", "editor/DragonEditEvents",
             "editor/DragonEditorItem", "editor/SketchbookItem", "client/LiveSlots", "client/SketchbookScreen"));
-        ROOTS.put(Feature.PAINTING, List.of("editor/DragonPaint", "client/PaintedSkins", "client/DragonStudio"));
         ROOTS.put(Feature.MAKING_PEACE, List.of("dragon/MakingPeace"));
         ROOTS.put(Feature.GRUDGE_WARNINGS, List.of("dragon/GrudgeWarnings"));
         ROOTS.put(Feature.MIND_REPAIR, List.of("dragon/MindRepair"));
@@ -54,18 +63,15 @@ public final class SelfCheck {
 
     /**
      * Classes every feature touches only for registries, settings or logging, and feature classes another feature only reads
-     * from behind its own Safeguard (the Stable Sign lists troughs, grudges and Beyond the Bond comfort; the Dragon Editor
-     * has the button that opens painting). Following them would
+     * from behind its own Safeguard (the Stable Sign lists troughs, grudges and Beyond the Bond comfort). Following them would
      * tie features together, so one broken piece would switch off others that merely mention it. Each is still checked as the
      * root of its own feature.
      */
     static final Set<String> SHARED = Set.of("BodAddon", "BodAddonConfig", "ModItems", "ModBlocks", "ModEffects", "ModEntities",
-        "Safeguard", "SelfCheck", "trough/FeedingTroughBlockEntity", "dragon/GrudgeWarnings", "compat/BeyondTheBond",
-        "editor/DragonPaint", "client/PaintedSkins", "client/DragonStudio");
+        "Safeguard", "SelfCheck", "dragon/Dragons", "trough/FeedingTroughBlockEntity", "dragon/GrudgeWarnings", "compat/BeyondTheBond");
 
     /** Members our code reaches by name through reflection, which the class scan cannot see: {class of ours, their class, member}. */
     static final String[][] BY_NAME = {
-        {"BodAddonConfig", "net/magister/liberanimalium/genetics/config/SpeciesGeneticsConfig", "attributeRanges"},
         {"stable/StableEvents", "net/magister/liberanimalium/fauna/know/Obedience", "forced"},
         {"dragon/MindRepair", "net/magister/liberanimalium/fauna/arbiter/Arbiter", "smoothed"},
         {"dragon/MindRepair", "net/magister/liberanimalium/fauna/know/Obedience", "value"},
@@ -73,11 +79,11 @@ public final class SelfCheck {
         {"editor/DragonEdits", "net/magister/liberanimalium/fauna/identity/Temper", "values"},
         {"editor/DragonEdits", "net/magister/liberanimalium/chassis/component/IncapacitationComponent", "stageTimerTicks"},
         {"editor/DragonEdits", "net/magister/liberanimalium/chassis/component/IncapacitationComponent", "tickInjuryStageTimer"},
-        {"editor/DragonEdits", "net/magister/bookofdragons/entity/base/dragon/DragonBase", "woundGroundedTicks"},
-        {"editor/DragonEdits", "net/magister/bookofdragons/entity/base/dragon/DragonBase", "woundDamage"},
-        {"editor/DragonEdits", "net/magister/bookofdragons/entity/base/dragon/DragonBase", "DATA_WOUND_GROUNDED"},
         {"client/LiveSlots", "net/magister/liberanimalium/genetics/client/GeneticsTextureCompositor", "loadNativeImage"},
         {"client/LiveSlots", "net/magister/liberanimalium/genetics/client/GeneticsTextureCompositor", "detectActiveChannels"},
+        {"compat/BeyondTheBond", "dev/beyondthebond/Behavior", "preference"},
+        {"compat/BeyondTheBond", "dev/beyondthebond/Behavior", "itemKey"},
+        {"compat/BeyondTheBond", "dev/beyondthebond/ClimateComfort", "conditions"},
     };
 
     /** Something we use that the installed mods do not have, and which of our classes uses it. */
@@ -151,13 +157,25 @@ public final class SelfCheck {
                 if (!checked(owner, beyondTheBond)) continue;
                 touching.add(name);
                 checked++;
-                String problem = pretendMissing.contains(owner + "." + ref[1]) ? ref[3] + " " + owner + "." + ref[1]
-                    : lookup.find(owner, ref[1], ref[2], ref[3].equals("field"));
+                String problem = problem(lookup, ref, pretendMissing);
                 if (problem != null) record(missing, missingByClass, name, problem);
+            }
+        }
+        // What is missing behind the adapter breaks the classes that call those adapter methods.
+        Map<String, List<Missing>> behind = behindAdapter(lookup, pretendMissing);
+        for (String user : seen) {
+            ClassFile file = user.equals(ADAPTER) ? null : lookup.get(user);
+            if (file == null) continue;
+            for (String[] ref : file.refs) {
+                if (!ref[0].equals(ADAPTER)) continue;
+                touching.add(user);
+                List<Missing> found = behind.get(ref[1] + ref[2]);
+                if (found != null) missingByClass.computeIfAbsent(user, u -> new ArrayList<>()).addAll(found);
             }
         }
         for (String[] byName : BY_NAME) {
             String user = OURS + byName[0];
+            if (!checked(byName[1], beyondTheBond)) continue;
             if (!seen.contains(user) || (server && user.startsWith(OURS + "client/"))) continue;
             checked++;
             String problem = lookup.findByName(byName[1], byName[2]);
@@ -176,8 +194,42 @@ public final class SelfCheck {
         }
         Set<String> unowned = new HashSet<>(touching);
         unowned.removeAll(owned);
+        unowned.remove(ADAPTER);   // answered for by the classes that call it
         unowned.removeIf(cls -> cls.startsWith(OURS + "spatial/"));   // the Spatial GUI hooks guard themselves
         return new Report(missing, broken, checked, unowned);
+    }
+
+    /** Null if the member is there; otherwise a description of what is missing. */
+    private static String problem(Lookup lookup, String[] ref, Set<String> pretendMissing) throws IOException {
+        return pretendMissing.contains(ref[0] + "." + ref[1]) ? ref[3] + " " + ref[0] + "." + ref[1]
+            : lookup.find(ref[0], ref[1], ref[2], ref[3].equals("field"));
+    }
+
+    /** For each method of the adapter (name + descriptor), what it needs that is missing, directly or through its other methods. */
+    private static Map<String, List<Missing>> behindAdapter(Lookup lookup, Set<String> pretendMissing) throws IOException {
+        Map<String, List<Missing>> missing = new HashMap<>();
+        Map<String, Set<String>> calls = new HashMap<>();
+        for (var entry : lookup.methodRefs(ADAPTER).entrySet()) {
+            for (String[] ref : entry.getValue()) {
+                if (ref[0].equals(ADAPTER)) calls.computeIfAbsent(entry.getKey(), k -> new HashSet<>()).add(ref[1] + ref[2]);
+                else if (checked(ref[0], false)) {
+                    String problem = problem(lookup, ref, pretendMissing);
+                    if (problem != null) missing.computeIfAbsent(entry.getKey(), k -> new ArrayList<>()).add(new Missing(ADAPTER, problem));
+                }
+            }
+        }
+        Map<String, List<Missing>> all = new HashMap<>();
+        for (String method : lookup.methodRefs(ADAPTER).keySet()) {
+            Set<String> reached = new HashSet<>();
+            ArrayDeque<String> queue = new ArrayDeque<>(List.of(method));
+            while (!queue.isEmpty()) {
+                String next = queue.poll();
+                if (!reached.add(next)) continue;
+                queue.addAll(calls.getOrDefault(next, Set.of()));
+                if (missing.containsKey(next)) all.computeIfAbsent(method, k -> new ArrayList<>()).addAll(missing.get(next));
+            }
+        }
+        return all;
     }
 
     private static void record(List<Missing> missing, Map<String, List<Missing>> byClass, String user, String what) {
@@ -219,6 +271,32 @@ public final class SelfCheck {
             }
             cache.put(name, file);
             return file;
+        }
+
+        /** What each method of one of our own classes uses: name + descriptor -> {owner, name, descriptor, "field" or "method"}. */
+        Map<String, List<String[]>> methodRefs(String ours) throws IOException {
+            Map<String, List<String[]>> found = new HashMap<>();
+            try (InputStream in = loader.getResourceAsStream(ours + ".class")) {
+                if (in == null) return found;
+                new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
+                    @Override public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
+                        List<String[]> refs = found.computeIfAbsent(name + desc, k -> new ArrayList<>());
+                        return new MethodVisitor(Opcodes.ASM9) {
+                            @Override public void visitMethodInsn(int op, String owner, String name, String desc, boolean isInterface) {
+                                refs.add(new String[] {owner, name, desc, "method"});
+                            }
+                            @Override public void visitFieldInsn(int op, String owner, String name, String desc) {
+                                refs.add(new String[] {owner, name, desc, "field"});
+                            }
+                            @Override public void visitInvokeDynamicInsn(String name, String desc, Handle bootstrap, Object... args) {
+                                for (Object arg : args) if (arg instanceof Handle h)
+                                    refs.add(new String[] {h.getOwner(), h.getName(), h.getDesc(), "method"});
+                            }
+                        };
+                    }
+                }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            }
+            return found;
         }
 
         /** Null if found; otherwise a description of what is missing. */

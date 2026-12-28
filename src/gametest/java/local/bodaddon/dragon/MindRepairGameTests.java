@@ -3,7 +3,7 @@ package local.bodaddon.dragon;
 import java.util.UUID;
 
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -22,10 +22,10 @@ public final class MindRepairGameTests {
 
     @GameTest(template = "empty")
     public static void liveComplianceIsRepairedBeforeAiEvenBetweenScans(GameTestHelper helper) {
-        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
         UUID owner = UUID.randomUUID();
-        dragon.adopt(owner);
-        var mind = dragon.faunaMind();
+        Dragons.adopt(dragon, owner);
+        var mind = Dragons.mind(dragon);
         var social = mind.knowledge().social();
         social.angerTo(owner, 0.0F, true);
         social.rite(owner, 0.3F);
@@ -45,10 +45,10 @@ public final class MindRepairGameTests {
 
     @GameTest(template = "empty")
     public static void savedNanIsMendedAndTamingAndBondAreKept(GameTestHelper helper) {
-        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
         UUID owner = UUID.randomUUID();
-        dragon.adopt(owner);
-        var mind = dragon.faunaMind();
+        Dragons.adopt(dragon, owner);
+        var mind = Dragons.mind(dragon);
         var social = mind.knowledge().social();
         social.angerTo(owner, 0.0F, true);   // the taming flag, as the taming ritual leaves it
         social.rite(owner, 0.3F);
@@ -81,7 +81,7 @@ public final class MindRepairGameTests {
         helper.assertTrue(fixed >= 3, "At least the three broken values are mended: " + fixed);
         helper.assertTrue(!MindRepair.broken(dragon), "Nothing is left broken");
         helper.assertTrue(after.fear() == 0 && after.anger() == 0 && after.like() == 0, "Broken feelings become neutral: " + after);
-        helper.assertTrue(after.ritual() && dragon.isTame() && owner.equals(dragon.ownerId()), "It is still tamed by its owner: " + after);
+        helper.assertTrue(after.ritual() && dragon.isTame() && owner.equals(Dragons.ownerId(dragon)), "It is still tamed by its owner: " + after);
         helper.assertTrue(after.bond() == before.bond() && after.familiarity() == before.familiarity(),
             "Bond and familiarity, which were not broken, are kept: " + before + " -> " + after);
         helper.assertTrue(MindRepair.repair(dragon) == 0, "A mended dragon is not mended again");
@@ -90,6 +90,56 @@ public final class MindRepairGameTests {
         MindRepair.onTick(new EntityTickEvent.Pre(dragon));
         helper.assertTrue(!MindRepair.broken(dragon) && after.equals(social.remembered(owner)),
             "The first tick repairs loaded memories before the AI runs");
+        helper.succeed();
+    }
+
+    /** NaN can also sit only where a dragon keeps those it has not seen for long, or what it learned about a whole kind. */
+    @GameTest(template = "empty")
+    public static void nanInLongTermMemoryAloneIsMended(GameTestHelper helper) {
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        UUID owner = UUID.randomUUID();
+        Dragons.adopt(dragon, owner);
+        var mind = Dragons.mind(dragon);
+        var social = mind.knowledge().social();
+
+        CompoundTag kept = new CompoundTag();
+        kept.putUUID("Id", owner);
+        kept.putFloat("L", 0.5F);
+        kept.putFloat("F", Float.NaN);
+        kept.putFloat("A", Float.NaN);
+        kept.putFloat("K", 1.0F);
+        kept.putFloat("B", 300.0F);
+        kept.putBoolean("R", true);
+        CompoundTag saved = new CompoundTag();
+        mind.save(saved);
+        saved.put("Social", new ListTag());
+        ListTag rows = new ListTag();
+        rows.add(kept);
+        saved.put("SocialKept", rows);
+        mind.load(saved);
+        helper.assertTrue(social.stored(owner) && !social.knows(owner), "The owner is only in long-term memory");
+        helper.assertTrue(MindRepair.broken(dragon), "The NaN there is noticed");
+        helper.assertTrue(MindRepair.repair(dragon) >= 2 && !MindRepair.broken(dragon), "And mended");
+        var after = social.remembered(owner);
+        helper.assertTrue(after.fear() == 0 && after.anger() == 0 && after.bond() == 300 && after.like() == 0.5F, "The rest is kept: " + after);
+
+        CompoundTag lesson = new CompoundTag();
+        lesson.putString("Kd", "minecraft:player");
+        lesson.putFloat("W", 0.2F);
+        lesson.putFloat("F", Float.NaN);
+        lesson.putFloat("A", Float.NaN);
+        ListTag lessons = new ListTag();
+        lessons.add(lesson);
+        saved = new CompoundTag();
+        mind.save(saved);
+        saved.put("SocialTaught", lessons);
+        mind.load(saved);
+        helper.assertTrue(Float.isNaN(social.lean("minecraft:player", null).fear()), "The test needs a broken lesson");
+        dragon.tickCount = 1;
+        MindRepair.onTick(new EntityTickEvent.Pre(dragon));
+        var lean = social.lean("minecraft:player", null);
+        helper.assertTrue(Float.isFinite(lean.fear()) && Float.isFinite(lean.anger()) && lean.warmth() > 0, "Mended as the dragon loads: " + lean);
+        helper.assertTrue(social.remembered(owner).bond() == 300, "The bond is still kept");
         helper.succeed();
     }
 
@@ -104,20 +154,20 @@ public final class MindRepairGameTests {
             ModEntities.DEADLYNADDER.get(), ModEntities.SKRILL.get(), ModEntities.MONSTROUSNIGHTMARE.get(), ModEntities.GRONCKLE.get(),
             ModEntities.HIDEOUS_ZIPPLEBACK.get(), ModEntities.WHISPERING_DEATH.get(), ModEntities.TERRIBLE_TERROR.get(),
             ModEntities.HOBGOBBLER.get(), ModEntities.SPEED_STINGER.get(), ModEntities.HOOLIGAN_DRIFTER.get());
-        var dragons = new java.util.ArrayList<DragonBase>();
+        var dragons = new java.util.ArrayList<FaunaCreature>();
         for (int i = 0; i < types.size(); i++) {
-            if (!(helper.spawn(types.get(i), 1 + (i % 4) * 2, 2, 1 + (i / 4) * 2) instanceof DragonBase dragon)) continue;
-            if (i % 2 == 0) dragon.adopt(UUID.randomUUID());
+            if (!(helper.spawn(types.get(i), 1 + (i % 4) * 2, 2, 1 + (i / 4) * 2) instanceof FaunaCreature dragon)) continue;
+            if (i % 2 == 0) Dragons.adopt(dragon, UUID.randomUUID());
             dragons.add(dragon);
         }
         helper.assertTrue(dragons.size() >= 10, "Nearly every species is a dragon: " + dragons.size());
         helper.runAfterDelay(600, () -> {
-            for (DragonBase dragon : dragons) {
+            for (FaunaCreature dragon : dragons) {
                 String name = dragon.getType().getDescriptionId();
-                helper.assertTrue(dragon.faunaMind() != null, name + " has a mind");
+                helper.assertTrue(Dragons.mind(dragon) != null, name + " has a mind");
                 helper.assertTrue(!MindRepair.broken(dragon), name + " is not seen as broken");
                 CompoundTag saved = new CompoundTag();
-                dragon.faunaMind().save(saved);
+                Dragons.mind(dragon).save(saved);
                 int nans = MindRepair.clean(saved);
                 helper.assertTrue(nans == 0, name + " saves no NaN, so the repair could not wipe out a value kept on purpose: " + nans);
                 helper.assertTrue(MindRepair.repair(dragon) == 0, name + " is left alone");

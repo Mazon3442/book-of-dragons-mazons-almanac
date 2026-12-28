@@ -3,7 +3,8 @@ package local.bodaddon.root;
 import java.util.List;
 import local.bodaddon.ModBlocks;
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -34,15 +35,15 @@ public final class DragonRootGameTests {
         helper.setBlock(root.below(), Blocks.GRASS_BLOCK);
         helper.setBlock(root, ModBlocks.DRAGON_ROOT.get());
         helper.assertTrue(helper.getBlockEntity(root) instanceof local.bodaddon.repel.RepelBlockEntity, "Root must have its block entity");
-        DragonBase wild = helper.spawn(ModEntities.TERRIBLE_TERROR.get(), 44, 2, 40);
-        DragonBase far = helper.spawn(ModEntities.TERRIBLE_TERROR.get(), 40, 2, 52);
-        DragonBase tame = helper.spawn(ModEntities.TERRIBLE_TERROR.get(), 40, 2, 45);
-        DragonBase victim = helper.spawn(ModEntities.TERRIBLE_TERROR.get(), 40, 2, 43);
-        tame.adopt(java.util.UUID.randomUUID());
+        FaunaCreature wild = helper.spawn(ModEntities.TERRIBLE_TERROR.get(), 44, 2, 40);
+        FaunaCreature far = helper.spawn(ModEntities.TERRIBLE_TERROR.get(), 40, 2, 52);
+        FaunaCreature tame = helper.spawn(ModEntities.TERRIBLE_TERROR.get(), 40, 2, 45);
+        FaunaCreature victim = helper.spawn(ModEntities.TERRIBLE_TERROR.get(), 40, 2, 43);
+        Dragons.adopt(tame, java.util.UUID.randomUUID());
         wild.setTarget(victim);
         helper.succeedWhen(() -> {
             helper.assertTrue(wild.getTarget() == null, "A wild dragon in range must lose its target");
-            var route = wild.faunaMind().route();
+            var route = Dragons.mind(wild).route();
             helper.assertTrue(route.hasRoute() || route.solving(), "A wild dragon in range must be sent away");
             var affected = local.bodaddon.repel.DragonRepel.wildDragonsNear(helper.getLevel(),
                 helper.absoluteVec(root.getCenter()), DragonRootBlock.RADIUS);

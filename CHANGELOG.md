@@ -2,29 +2,30 @@
 
 All notable changes to Book of Dragons: Mazon's Almanac. Newest first.
 
-## 0.7.0
+## 0.6.5
 
-Paint your own dragon skins, and a round of fixes for stables, troughs and the Sketchbook. Tested against Book of Dragons 1.4.2, FAUNA Engine 1.3 and NeoForge 21.1.268, with and without Beyond the Bond 0.1.4, and in the full game client. Update the server and every player together: 0.7.0 can't connect to 0.6.4 or older.
+An update for the new Book of Dragons, and a round of fixes for stables, troughs and the Sketchbook. **Needs Book of Dragons 1.4.3 and FAUNA Engine 1.4**, which were rebuilt so deeply that older Almanac versions can't run with them. Tested against both with NeoForge 21.1.268, and in the full game client with Spatial GUI 1.13.2. Update the server and every player together: 0.6.5 can't connect to 0.6.4 or older.
 
-### New
-- **Advanced Paint:** a new button in the Dragon Editor opens the Dragon Studio, where you paint straight onto a dragon's skin. Like the rest of the editor, it needs creative mode. Save puts the paint on the dragon, where it stays after a restart and other players see it too.
-  - **Views:** paint on the 3D dragon, in any of several poses, or on its flat skin.
-  - **Tools:** Brush, Shade, Fill, Replace, Erase, Pick, Select, Smooth and Blend, with undo and redo. Shift-click draws a straight line.
-  - **Helpers:** Mirror paints both sides at once, Lock keeps a stroke off whatever is behind the surface, Grid outlines the pixels and Grain varies the color like scales.
-  - **Parts:** paint only the head, a wing, the legs and so on, or hide a part to reach what is behind it. Right-click a part to fill it, paint it white or restore its own skin.
-  - **Colors:** a color picker with hex codes, shades of your color, the dragon's own main colors, and up to 16 saved colors for every dragon and world.
-  - **Copy and paste:** put one dragon's paint on another of the same kind.
+### Changed for Book of Dragons 1.4.3
+- **Everything the Almanac does with a dragon** now goes through Book of Dragons' new dragon parts. Its new yaks and its own eels are left alone.
+- **Chest feeding:** a chest now hangs from the saddle, so a dragon needs a saddle and a chest to eat from it. **Before updating, put a saddle on every dragon that wears only a chest:** Book of Dragons 1.4.3 drops that chest's contents on the ground when the dragon loads. A dragon with both keeps everything.
+- **Stat ratings:** a rating still makes a species stronger or weaker, and Light Furies have them too. It no longer changes the letters in the Book, which now compare the species with each other.
+- **Dragon Editor:** the health choices follow each species' own stats.
+- **Beyond the Bond:** 0.1.4 was made for Book of Dragons 1.4.2 and doesn't run on 1.4.3. The Almanac's support for it is kept for when it updates.
 
 ### Improved
 - **Stable Signs:** held dragons are checked every tick and let go as soon as they need food or sleep, start eating, take damage or leave their stay order. A sign also leaves a different obedience override alone.
-- **Mind repair:** dragons are checked before their first AI update after loading. If the old stable bug left a broken obedience value, it is cleared before it can spread to the dragon's memories. Valid feelings, taming and bond are kept.
+- **Mind repair:** dragons are checked before their first AI update after loading. If the old stable bug left a broken value anywhere in its mind, it is cleared before it can spread. Valid feelings, taming and bond are kept.
 - **Safety:** three more places where a future Book of Dragons or FAUNA Engine update could have crashed the game now switch off instead.
+- **Versions:** the Almanac now only starts with the Book of Dragons and FAUNA Engine versions it was made for (1.4.3 and 1.4). With a newer one the game tells you to update the Almanac, instead of risking your world.
 
 ### Fixed
 - **Sketchbook:** Undo now puts back the dragon's exact look, including the hidden colors it can pass on. A dragon wearing a look its species doesn't normally have, such as Beyond the Bond's albino and melanistic colors, is shown as it is, and Undo no longer turns it into a common color.
 - **Gronckles and gold ore:** gold ore in a chest no longer stops a Gronckle eating its other food, and the Feeding Trough no longer uses gold ore up for nothing.
 - **Feeding Trough:** it no longer walks a dragon that is asleep, incapacitated or fighting over to the food, and no longer loses the food it had set out when the area is reloaded or the trough is broken.
+- **Slow trough feeding:** a hungry dragon that didn't walk to the food got only one meal about every 20 seconds. It is now fed until it is full. A dragon told to stay or follow is also fed when another dragon eats the food that was set out; before, it could be passed over.
 - **Stat ratings:** changing one in the config can no longer revive a dragon that is dying.
+- **Stat ratings on servers:** a dragon you ride now uses the server's ratings instead of the ones in your own config.
 
 ## 0.6.4
 

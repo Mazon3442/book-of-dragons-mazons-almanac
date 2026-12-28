@@ -7,7 +7,8 @@ import local.bodaddon.ModEffects;
 import local.bodaddon.ModItems;
 import local.bodaddon.editor.DragonEdits;
 import net.magister.bookofdragons.entity.ModEntities;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.liberanimalium.fauna.identity.Trait;
 import net.magister.liberanimalium.fauna.know.Courtship;
 import local.bodaddon.ModBlocks;
@@ -45,20 +46,20 @@ public final class DragonNipGameTests {
     @GameTest(template = "empty")
     public static void rightClickCalmsWildDragonWithoutTaming(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
-        float before = Courtship.familiarityLine(dragon.faunaMind().temper());
-        int bond = dragon.getBond(player.getUUID());
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        float before = Courtship.familiarityLine(Dragons.mind(dragon).temper());
+        int bond = Dragons.bond(dragon, player.getUUID());
         dragon.setTarget(player);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DRAGON_NIP.get(), 2));
         helper.assertTrue(player.interactOn(dragon, InteractionHand.MAIN_HAND).consumesAction(), "Normal right-click must apply nip");
         helper.assertTrue(player.getMainHandItem().getCount() == 1, "Survival must consume exactly one");
         helper.assertTrue(dragon.getEffect(ModEffects.CALMED).getDuration() == 6000, "Effect must last five minutes");
-        helper.assertTrue(dragon.faunaMind().temper().get(Trait.AGGRESSION) <= 0.1F, "Aggression must be reduced");
-        helper.assertTrue(dragon.faunaMind().temper().get(Trait.SYMPATHY) >= 0.9F, "Sympathy must increase");
-        helper.assertTrue(Courtship.familiarityLine(dragon.faunaMind().temper()) <= before,
+        helper.assertTrue(Dragons.mind(dragon).temper().get(Trait.AGGRESSION) <= 0.1F, "Aggression must be reduced");
+        helper.assertTrue(Dragons.mind(dragon).temper().get(Trait.SYMPATHY) >= 0.9F, "Sympathy must increase");
+        helper.assertTrue(Courtship.familiarityLine(Dragons.mind(dragon).temper()) <= before,
             "Native taming familiarity threshold must become easier");
         helper.assertTrue(dragon.getTarget() == null, "Current attack target must clear");
-        helper.assertTrue(!dragon.isTame() && dragon.ownerId() == null && dragon.getBond(player.getUUID()) == bond,
+        helper.assertTrue(!dragon.isTame() && Dragons.ownerId(dragon) == null && Dragons.bond(dragon, player.getUUID()) == bond,
             "Calming must not grant ownership, instant taming or free bond");
         helper.assertTrue(player.interactOn(dragon, InteractionHand.MAIN_HAND) == InteractionResult.FAIL
             && player.getMainHandItem().getCount() == 1, "Reapplying must cost nothing and not refresh duration");
@@ -69,12 +70,12 @@ public final class DragonNipGameTests {
     public static void ownershipCreativeAndUnrelatedEntities(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(GameType.CREATIVE);
         player.getAbilities().instabuild = true;
-        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
-        dragon.adopt(UUID.randomUUID());
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        Dragons.adopt(dragon, UUID.randomUUID());
         ItemStack nip = new ItemStack(ModItems.DRAGON_NIP.get());
         helper.assertTrue(use(nip, player, dragon) == InteractionResult.FAIL && !dragon.hasEffect(ModEffects.CALMED),
             "Other players' dragons must be protected");
-        dragon.adopt(player.getUUID());
+        Dragons.adopt(dragon, player.getUUID());
         helper.assertTrue(use(nip, player, dragon).consumesAction() && nip.getCount() == 1,
             "Creative owners can calm their dragon without consuming nip");
         var cow = helper.spawnWithNoFreeWill(EntityType.COW, 5, 2, 2);
@@ -86,37 +87,37 @@ public final class DragonNipGameTests {
     @GameTest(template = "empty")
     public static void saveLoadAndRemovalRestoreNaturalTraits(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
-        float[] natural = dragon.faunaMind().temper().readings();
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        float[] natural = Dragons.mind(dragon).temper().readings();
         use(new ItemStack(ModItems.DRAGON_NIP.get()), player, dragon);
         dragon.getEffect(ModEffects.CALMED).tick(dragon, () -> {});
         CompoundTag saved = dragon.saveWithoutId(new CompoundTag());
-        DragonBase restored = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
+        FaunaCreature restored = ModEntities.TERRIBLE_TERROR.get().create(helper.getLevel());
         restored.load(saved);
         helper.assertTrue(restored.getEffect(ModEffects.CALMED).getDuration() == 5999, "Remaining duration must survive save/load");
         DragonNipItem.beforeTick(new EntityTickEvent.Pre(restored));
-        helper.assertTrue(restored.faunaMind().temper().get(Trait.SYMPATHY) >= 0.9F, "Loaded dragon must regain calming");
+        helper.assertTrue(Dragons.mind(restored).temper().get(Trait.SYMPATHY) >= 0.9F, "Loaded dragon must regain calming");
         restored.removeEffect(ModEffects.CALMED);
         DragonNipItem.afterTick(new EntityTickEvent.Post(restored));
-        helper.assertTrue(Arrays.equals(natural, restored.faunaMind().temper().readings()), "Removal must restore exact natural traits");
+        helper.assertTrue(Arrays.equals(natural, Dragons.mind(restored).temper().readings()), "Removal must restore exact natural traits");
         helper.succeed();
     }
 
     @GameTest(template = "empty")
     public static void expiryRestoresLatestEditorTraits(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        DragonBase dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
+        FaunaCreature dragon = helper.spawnWithNoFreeWill(ModEntities.TERRIBLE_TERROR.get(), 2, 2, 2);
         use(new ItemStack(ModItems.DRAGON_NIP.get()), player, dragon);
         ListTag edited = new ListTag();
         for (Trait trait : Trait.values()) edited.add(FloatTag.valueOf(0.7F));
         dragon.getPersistentData().put("bodaddon_traits", edited);
         DragonEdits.applyTraits(dragon);
-        helper.assertTrue(dragon.faunaMind().temper().get(Trait.AGGRESSION) <= 0.1F, "Editor reapplication must preserve calming");
+        helper.assertTrue(Dragons.mind(dragon).temper().get(Trait.AGGRESSION) <= 0.1F, "Editor reapplication must preserve calming");
         dragon.removeEffect(ModEffects.CALMED);
         dragon.addEffect(new MobEffectInstance(ModEffects.CALMED, 2));
         helper.runAfterDelay(3, () -> {
             helper.assertTrue(!dragon.hasEffect(ModEffects.CALMED), "Native status timer must expire");
-            for (float value : dragon.faunaMind().temper().readings()) {
+            for (float value : Dragons.mind(dragon).temper().readings()) {
                 helper.assertTrue(value == 0.7F, "Expiry must preserve edits made while calmed");
             }
             helper.succeed();
@@ -209,7 +210,7 @@ public final class DragonNipGameTests {
         helper.succeed();
     }
 
-    private static InteractionResult use(ItemStack stack, Player player, DragonBase dragon) {
+    private static InteractionResult use(ItemStack stack, Player player, FaunaCreature dragon) {
         return stack.interactLivingEntity(player, dragon, InteractionHand.MAIN_HAND);
     }
 }

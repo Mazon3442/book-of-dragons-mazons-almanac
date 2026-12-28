@@ -4,6 +4,7 @@ import local.bodaddon.Safeguard;
 import java.util.UUID;
 
 import local.bodaddon.BodAddon;
+import local.bodaddon.BodAddonConfig;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -16,7 +17,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public final class EditorPayloads {
-    private static final String VERSION = "4";
+    private static final String VERSION = "5";
 
     /** Server to client: open or refresh the editor menu. */
     public record Open(EditorState state) implements CustomPacketPayload {
@@ -111,7 +112,6 @@ public final class EditorPayloads {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar(VERSION);
-        DragonPaint.register(registrar);
         registrar.playToClient(Open.TYPE, Open.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> openOnClient(payload)));
         registrar.playToServer(Act.TYPE, Act.CODEC, EditorPayloads::onAct);
         registrar.playToClient(SketchbookPage.TYPE, SketchbookPage.CODEC,
@@ -139,6 +139,10 @@ public final class EditorPayloads {
                 SketchbookPage page = SketchbookSessions.paste(player, paste.token(), paste.slot());
                 if (page != null) sendSketchbook(player, page);
             });
+        }));
+        registrar.playToClient(BodAddonConfig.Ratings.TYPE, BodAddonConfig.Ratings.CODEC, (ratings, ctx) -> ctx.enqueueWork(() -> {
+            BodAddonConfig.useServerRatings(ratings);
+            Safeguard.run(Safeguard.Feature.RATINGS, local.bodaddon.client.EditorClient::refreshDragons);
         }));
         local.bodaddon.stable.StablePayloads.register(registrar);
     }

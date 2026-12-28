@@ -1,7 +1,8 @@
 package local.bodaddon.item;
 
 import local.bodaddon.Safeguard;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -18,10 +19,10 @@ abstract class DragonCareItem extends Item {
 
     @Override
     public final InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
-        if (!(target instanceof DragonBase dragon)) return InteractionResult.PASS;
+        if (!(Dragons.of(target) instanceof FaunaCreature dragon)) return InteractionResult.PASS;
         if (player.level().isClientSide) return InteractionResult.SUCCESS;
         if (stack.isEmpty() || !dragon.isAlive()) return InteractionResult.FAIL;
-        if (!dragon.isTame() || !player.getUUID().equals(dragon.ownerId())) {
+        if (!dragon.isTame() || !player.getUUID().equals(Dragons.ownerId(dragon))) {
             player.displayClientMessage(Component.translatable("bodaddon.care.owner_only"), true);
             return InteractionResult.FAIL;
         }
@@ -32,5 +33,5 @@ abstract class DragonCareItem extends Item {
         return InteractionResult.sidedSuccess(false);
     }
 
-    protected abstract boolean apply(ServerLevel level, Player player, DragonBase dragon);
+    protected abstract boolean apply(ServerLevel level, Player player, FaunaCreature dragon);
 }

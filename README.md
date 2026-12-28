@@ -11,7 +11,7 @@
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-444?style=for-the-badge">
 </p>
 
-Mazon's Almanac is an addon for [Book of Dragons](https://www.curseforge.com/minecraft/mc-mods/book-of-dragons). It adds the gear a dragon rider would actually carry: ways to win over wild dragons, treat injured ones, run a stable, and tweak every dragon to your liking.
+Mazon's Almanac is an unofficial add-on for [Book of Dragons](https://www.curseforge.com/minecraft/mc-mods/book-of-dragons), made by a different person. It isn't made or approved by Book of Dragons' creator. It adds the gear a dragon rider would actually carry: ways to win over wild dragons, treat injured ones, run a stable, and tweak every dragon to your liking.
 
 ## Quick start
 
@@ -41,7 +41,7 @@ Mazon's Almanac is an addon for [Book of Dragons](https://www.curseforge.com/min
 | <img src="docs/images/items/eel.png" width="48"> | **Eel** | A new catch when you fish in rivers and swamps. Wild dragons are scared of eels. Tamed ones are only disgusted by the item. |
 | <img src="docs/images/items/cooked_eel.png" width="48"> | **Cooked Eel** | Cook an Eel in a furnace, smoker, or campfire. Restores as much hunger as cooked cod. |
 | <img src="docs/images/items/dragon_root_seeds.png" width="48"> | **Dragon Root Seeds** | Plant them in dirt or farmland and grow your own Dragon Root. |
-| <img src="docs/images/items/dragon_editor.png" width="48"> | **Dragon Editor** | Creative only. Opens the editor below, where you can also paint a dragon's skin. |
+| <img src="docs/images/items/dragon_editor.png" width="48"> | **Dragon Editor** | Creative only. Opens the editor below. |
 | <img src="docs/images/items/sketchbook.png" width="48"> | **Sketchbook** | Edit the colors and markings of a dragon you've tamed. The more it trusts you, the more looks it offers. |
 
 Dragon Root is a plant that grows in four stages. Once it is fully grown it drives off wild dragons within 6 blocks.
@@ -120,25 +120,13 @@ Right-click any dragon with the Dragon Editor to open a work board with a live 3
   <sub>Colors and markings</sub>
 </p>
 
-### Advanced Paint
-
-The **Advanced Paint** button opens the Dragon Studio, where you paint straight onto the dragon's skin, on the 3D dragon or on its flat skin. **Save** puts the paint on the dragon for everyone to see. You need creative mode, and the dragon within 16 blocks.
-
-- **Tools:** Brush, Shade, Fill, Replace, Erase, Pick, Select, Smooth and Blend, with undo and redo. Hover over a tool to see what it does and its key.
-- **Mirror** paints both sides at once. **Lock** keeps a stroke off whatever is behind the surface you started on. **Grid** outlines the pixels.
-- **Parts:** click one, such as the head or a wing, to paint only that part, or hide it to reach what is behind. Right-click it to fill it, paint it white or restore its own skin.
-- **Colors:** pick any color, a shade of it, or one of the dragon's own, and save up to 16 for all your dragons and worlds.
-- **Copy and paste** paint between dragons of the same kind, and check it in different **poses**.
-
-To bring back the dragon's own skin, right-click **Whole dragon**, choose **Restore skin**, and then **Save**.
-
 ## Spatial GUI support
 
 If you also have [Spatial GUI](https://www.curseforge.com/minecraft/mc-mods/spatial-gui) 1.x installed, the Almanac fixes its mouse picking while you ride a flying dragon. Spatial GUI normally builds its picking ray from camera yaw and pitch, which doesn't match the dragon flight camera, so menu clicks land in the wrong place. The Almanac uses the exact matrices Spatial GUI rendered the menu with instead. It only applies in flight with a Spatial GUI menu open, and it does nothing if Spatial GUI isn't installed. It's client-side only.
 
 ## Beyond the Bond support
 
-The Almanac works alongside [Beyond the Bond](https://www.curseforge.com/minecraft/mc-mods/beyond-the-bond) 0.1.4 or newer. With it installed, the Feeding Trough and chest feeding serve each dragon the food it loves first and never a food it hates. Book of Dragons' own favourite foods still count when two foods are liked the same. Without Beyond the Bond, nothing changes.
+The Almanac works alongside [Beyond the Bond](https://www.curseforge.com/minecraft/mc-mods/beyond-the-bond). The current Beyond the Bond, 0.1.4, was made for Book of Dragons 1.4.2 and doesn't run on 1.4.3, so this needs a newer version of it. With it installed, the Feeding Trough and chest feeding serve each dragon the food it loves first and never a food it hates. Book of Dragons' own favourite foods still count when two foods are liked the same. Without Beyond the Bond, nothing changes.
 
 ## Requirements
 
@@ -147,22 +135,22 @@ The Almanac works alongside [Beyond the Bond](https://www.curseforge.com/minecra
 | Minecraft | 1.21.1 |
 | Loader | NeoForge 21.1 or newer |
 | Java | 21 |
-| Book of Dragons | 1.4.2 or newer |
-| Fauna Engine | 1.3 or newer (below 2.0) |
+| Book of Dragons | 1.4.3 |
+| Fauna Engine | 1.4 |
 | Spatial GUI (optional) | 1.x |
-| Beyond the Bond (optional) | 0.1.4 or newer |
+| Beyond the Bond (optional) | a version made for Book of Dragons 1.4.3 |
 
 <details>
 <summary>Config options</summary>
 
-You can change how far feeding troughs and stable plates reach, the food level at which a dragon starts eating from its chest, and the bond the Sketchbook asks for each rarity, or turn the Sketchbook's bond lock off altogether. You can also turn off grudge warnings. Every species also has editable letter grades for its stats.
+You can change how far feeding troughs and stable plates reach, the food level at which a dragon starts eating from its chest, and the bond the Sketchbook asks for each rarity, or turn the Sketchbook's bond lock off altogether. You can also turn off grudge warnings. Every species also has stat ratings, from S to D, that make its dragons stronger or weaker. The letters printed in the Book of Dragons don't change with them.
 
 </details>
 
 <details>
 <summary>Building from source</summary>
 
-The build compiles against the Book of Dragons and Fauna Engine jars, which aren't included here. Put `bookofdragons-1.4.2-1.21.1.jar` and `faunaengine-1.3-1.21.1-neoforge.jar` in a `libs/` folder in the project root. Add `spatial-gui-1.13.2-1.21.1-neoforge.jar` and `beyond-the-bond-0.1.4-neoforge-1.21.1.jar` there too, since the Spatial GUI fix and the Beyond the Bond support compile against them. Add `-PwithBeyondTheBond` to a run task to load Beyond the Bond in the dev client or game tests. To load Spatial GUI in the dev client, also put `yet_another_config_lib_v3-3.8.2+1.21.1-neoforge.jar` (YACL, which Spatial GUI needs) in `libs/` and add `-PwithSpatialGui`. Then run:
+The build compiles against the Book of Dragons and Fauna Engine jars, which aren't included here. Put `bookofdragons-1.4.3-1.21.1.jar` and `faunaengine-1.4-1.21.1-neoforge.jar` in a `libs/` folder in the project root. Add `spatial-gui-1.13.2-1.21.1-neoforge.jar` there too, since the Spatial GUI fix compiles against it. To load Beyond the Bond, also put its jar there and add `-PwithBeyondTheBond` to a run task; it loads in the dev client or game tests. To load Spatial GUI in the dev client, also put `yet_another_config_lib_v3-3.8.2+1.21.1-neoforge.jar` (YACL, which Spatial GUI needs) in `libs/` and add `-PwithSpatialGui`. Then run:
 
 ```bash
 ./gradlew build

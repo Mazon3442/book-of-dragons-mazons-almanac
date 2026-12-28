@@ -13,7 +13,8 @@ import net.magister.liberanimalium.chassis.component.simulation.FaunaNeedsSystem
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
+import local.bodaddon.dragon.Dragons;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.magister.liberanimalium.fauna.api.Order;
 import net.magister.liberanimalium.fauna.core.FaunaMind;
 import net.magister.liberanimalium.fauna.know.Obedience;
@@ -55,26 +56,26 @@ public final class StableEvents {
 
     @SubscribeEvent
     public static void onTick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof DragonBase dragon) || !(dragon.level() instanceof ServerLevel level)) return;
+        if (!(Dragons.of(event.getEntity()) instanceof FaunaCreature dragon) || !(dragon.level() instanceof ServerLevel level)) return;
         boolean checkRoost = (dragon.tickCount + dragon.getId()) % CHECK_PERIOD == 0;
         if (!checkRoost && !dragon.getPersistentData().getBoolean(HELD_KEY)) return;
         // If the plate ever has to switch off, each dragon it was holding is handed back to the engine on its next check.
         Safeguard.run(Safeguard.Feature.STABLE_PLATE, () -> tick(level, dragon, checkRoost), () -> release(dragon));
     }
 
-    private static void tick(ServerLevel level, DragonBase dragon, boolean checkRoost) {
-        FaunaMind mind = dragon.faunaMind();
+    private static void tick(ServerLevel level, FaunaCreature dragon, boolean checkRoost) {
+        FaunaMind mind = Dragons.mind(dragon);
         if (mind == null) return;
         CompoundTag data = dragon.getPersistentData();
         boolean recentlyHurt = level.getGameTime() - data.getLong(HURT_KEY) <= HURT_WINDOW && data.contains(HURT_KEY);
         // Only a tamed dragon that lives at the roost and is under a stay order is held: one that has been called or told to
         // follow or roam is the owner's to command, whatever is nearby.
-        boolean hold = dragon.isTame() && !recentlyHurt && dragon.order() == Order.STAY
+        boolean hold = dragon.isTame() && !recentlyHurt && Dragons.order(dragon) == Order.STAY
             && (!checkRoost || PlateData.get(level).holds(level, dragon, BodAddonConfig.STABLE_RADIUS.get()));
         if (hold) {
-            float hunger = dragon.hungerLevel();
+            float hunger = Dragons.hungerLevel(dragon);
             float sleep = mind.reservoirs().fatigue();
-            boolean resting = !Float.isFinite(hunger) || !Float.isFinite(sleep) || dragon.asleep() || dragon.isEating()
+            boolean resting = !Float.isFinite(hunger) || !Float.isFinite(sleep) || Dragons.asleep(dragon) || Dragons.isEating(dragon)
                 || (data.getBoolean(RESTING_KEY) ? hunger > SETTLED || sleep > SETTLED
                     : hunger >= HUNGER_LET_GO || sleep >= SLEEP_LET_GO);
             // Between roost scans only release an existing hold. Never acquire one without checking the link.
@@ -93,11 +94,11 @@ public final class StableEvents {
         return data.getBoolean(HELD_KEY) || data.getBoolean(RESTING_KEY);
     }
 
-    private static void release(DragonBase dragon) {
+    private static void release(FaunaCreature dragon) {
         CompoundTag data = dragon.getPersistentData();
         if (!wasHeld(data)) return;
-        if (dragon.faunaMind() == null) return;
-        pin(dragon.faunaMind(), data, false);
+        if (Dragons.mind(dragon) == null) return;
+        pin(Dragons.mind(dragon), data, false);
         data.remove(RESTING_KEY);
     }
 
@@ -160,7 +161,7 @@ public final class StableEvents {
         }
         PlateData plates = PlateData.get(level);
         int listed = 0;
-        for (DragonBase dragon : level.getEntitiesOfClass(DragonBase.class, new AABB(roost).inflate(radius))) {
+        for (FaunaCreature dragon : Dragons.in(level, new AABB(roost).inflate(radius))) {
             if (!dragon.isTame() || !plates.holds(level, dragon, radius)) continue;
             CompoundTag data = dragon.getPersistentData();
             boolean hurt = data.contains(HURT_KEY) && level.getGameTime() - data.getLong(HURT_KEY) <= HURT_WINDOW;
@@ -181,14 +182,14 @@ public final class StableEvents {
     }
 
     /** One dragon: how the stable is holding it, its food and health, whether it is asleep or tired, and any grudge. */
-    private static MutableComponent rosterLine(DragonBase dragon, String key) {
+    private static MutableComponent rosterLine(FaunaCreature dragon, String key) {
         MutableComponent line = Component.translatable("bodaddon.stable.status.dragon." + key, dragon.getDisplayName());
-        FaunaNeedsSystem needs = dragon.getNeedsSystem();
+        FaunaNeedsSystem needs = Dragons.needs(dragon);
         if (needs != null) line.append(Component.translatable("bodaddon.stable.roster.food", Math.round(needs.getFoodLevel())));
         line.append(Component.translatable("bodaddon.stable.roster.health",
             Math.round(100 * dragon.getHealth() / Math.max(1.0F, dragon.getMaxHealth()))));
-        FaunaMind mind = dragon.faunaMind();
-        if (dragon.asleep()) line.append(Component.translatable("bodaddon.stable.roster.asleep"));
+        FaunaMind mind = Dragons.mind(dragon);
+        if (Dragons.asleep(dragon)) line.append(Component.translatable("bodaddon.stable.roster.asleep"));
         else if (mind != null && mind.reservoirs().fatigue() >= SLEEP_LET_GO) line.append(Component.translatable("bodaddon.stable.roster.tired"));
         String grudge = Safeguard.call(Safeguard.Feature.GRUDGE_WARNINGS, () -> GrudgeWarnings.feeling(dragon), null);
         if (grudge != null) line.append(Component.translatable("bodaddon.stable.roster." + grudge).withStyle(ChatFormatting.GOLD));
@@ -199,7 +200,7 @@ public final class StableEvents {
      * With Beyond the Bond, a line for a dragon that dislikes the climate or weather where it stays, and what may help. Beyond
      * the Bond never moves a dragon that is told to stay, so a stable dragon cannot leave to find a better spot by itself.
      */
-    private static Component comfortLine(DragonBase dragon) {
+    private static Component comfortLine(FaunaCreature dragon) {
         BeyondTheBond.Comfort comfort = BeyondTheBond.comfort(dragon);
         if (comfort == null) return null;
         Component name = dragon.getDisplayName();
@@ -237,7 +238,7 @@ public final class StableEvents {
 
     @SubscribeEvent
     public static void onDamaged(LivingDamageEvent.Post event) {
-        if (event.getEntity() instanceof DragonBase dragon && !dragon.level().isClientSide && event.getNewDamage() > 0) {
+        if (Dragons.of(event.getEntity()) instanceof FaunaCreature dragon && !dragon.level().isClientSide && event.getNewDamage() > 0) {
             Safeguard.run(Safeguard.Feature.STABLE_PLATE,
                 () -> dragon.getPersistentData().putLong(HURT_KEY, dragon.level().getGameTime()));
         }
