@@ -24,7 +24,7 @@ An update for the new Book of Dragons, and a round of fixes for stables, troughs
 - **Gronckles and gold ore:** gold ore in a chest no longer stops a Gronckle eating its other food, and the Feeding Trough no longer uses gold ore up for nothing.
 - **Feeding Trough:** it no longer walks a dragon that is asleep, incapacitated or fighting over to the food, and no longer loses the food it had set out when the area is reloaded or the trough is broken.
 - **Slow trough feeding:** a hungry dragon that didn't walk to the food got only one meal about every 20 seconds. It is now fed until it is full. A dragon told to stay or follow is also fed when another dragon eats the food that was set out; before, it could be passed over.
-- **Stat ratings:** changing one in the config, or loading the area, can no longer revive a dragon that is dying.
+- **Stat ratings:** changing one in the config can no longer revive a dragon that is dying.
 - **Stat ratings on servers:** a dragon you ride now uses the server's ratings instead of the ones in your own config.
 
 ## 0.6.4

@@ -133,7 +133,7 @@ Book of Dragons and Fauna Engine change often. If an update breaks one of the Al
 | Loader | NeoForge 21.1 or newer |
 | Java | 21 |
 | Book of Dragons | 1.4.3 |
-| Fauna Engine | 1.4 or newer (below 2.0) |
+| Fauna Engine | 1.4 |
 | Spatial GUI (optional) | 1.x |
 | Beyond the Bond (optional) | a version made for Book of Dragons 1.4.3 |
 

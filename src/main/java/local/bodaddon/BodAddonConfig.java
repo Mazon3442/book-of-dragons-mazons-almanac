@@ -199,7 +199,7 @@ public final class BodAddonConfig {
         DragonType type = ratedType(dragon);
         if (type == null || !RATED.add(dragon)) return;
         for (PrimaryAttribute attribute : PrimaryAttribute.values()) Stats.of(dragon).add(attribute, () -> shift(dragon, type, attribute));
-        // The engine sets health when it works out stats, which would revive a dragon that was saved while dying.
+        // Working out stats also sets health, so leave a dragon that was saved while dying alone.
         if (dragon.isAlive() && Arrays.stream(PrimaryAttribute.values()).anyMatch(attribute -> shift(dragon, type, attribute) != 0)) Dragons.refreshStats(dragon);
     }
 
